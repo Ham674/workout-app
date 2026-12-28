@@ -2,6 +2,7 @@
 //   oneSided  only his right side works, except for the muscles listed; arms(t, side) then says what each arm does
 //   beside, under  a bench for a knee and a hand (or to sit on), or one to lie on face down
 //   rest     a preacher bench: the sloping pad his upper arm lies on, by its middle, half its length, its slope and half its width
+//   cup      one upright dumbbell resting on two open hands: how far the handle is past the palms towards the fingers, and the plate above them
 //   alt      what the picture shows at t = 0 and at t = 1. t = 0 is always the end reached by lowering.
 //   view     where it is seen from, and the part of the drawing that is shown
 //   works    each working muscle, by its name in body3d.js, and how much it works
@@ -34,6 +35,8 @@ const OVERHEAD = { 'Front shoulders': main(), 'Side shoulders': main(0.9), ...tr
 // When they work hardest: "peak" is the point in the movement, "start" and "end" how hard they still work at t = 0 and t = 1.
 // Dumbbells weigh least on the chest once they are straight above the shoulders, so flyes and pullovers peak on the way up.
 const PRESSING = { peak: 0.8, start: 0, end: 0.88 }, SWEEPING = { peak: 0.55, start: 0.25, end: 0.6 }, RAISING = { peak: 1, start: 0, end: 1 };
+// Extensions already pull hard with the elbows bent and the triceps stretched
+const EXTENDING = { peak: 0.85, start: 0.35, end: 0.95 };
 export function effort(movement, t) {
   const { peak, start, end } = movement.effort, ease = (x) => x * x * (3 - 2 * x);
   return t <= peak ? start + (1 - start) * ease(peak ? t / peak : 1) : end + (1 - end) * ease((1 - t) / (1 - peak));
@@ -64,6 +67,17 @@ const across = (upper, way, from, to, grip) => {
   const along = unit(upper), dot = way.reduce((s, v, i) => s + v * along[i], 0), out = unit(way.map((v, i) => v - along[i] * dot));
   return (t) => { const a = degrees(from + (to - from) * t); return { upper: along, fore: along.map((v, i) => v * Math.cos(a) + out[i] * Math.sin(a)), grip: grip(t) }; };
 };
+// A triceps extension keeps the upper arm still and swings the forearm. "a" is the forearm's angle in degrees, seen from the side: 0 is
+// straight up and 90 towards his back (or, lying down, towards the head). The thumbs stay on top, so the handle turns with the forearm.
+const extend = (upper, from, to, out) => (t) => { const a = degrees(from + (to - from) * t); return { upper: unit(upper), fore: unit([-Math.sin(a), Math.cos(a), out(t)]), grip: [Math.cos(a), Math.sin(a), 0] }; };
+// Both hands under the top plate of one upright dumbbell: palms up, fingers pointing back and inwards, thumbs round the front of the handle.
+// "flare" is how far the elbows point outwards and WRIST how far each wrist is from the middle, so the hands stay together all the way.
+const SOCKET = 19.3, UPPER = 27.35, FORE = 28.6, WRIST = 9.4, INWARDS = degrees(17);
+const cupped = (lean, flare, from, to, tip) => (t) => {
+  const a = degrees(from + (to - from) * t), b = degrees(flare[0] + (flare[1] - flare[0]) * t), l = degrees(lean), p = degrees(tip[0] + (tip[1] - tip[0]) * t), out = (WRIST - SOCKET - UPPER * Math.sin(b)) / FORE, flat = Math.sqrt(1 - out * out);
+  const [c, s] = [Math.cos(INWARDS), Math.sin(INWARDS)];
+  return { upper: [Math.sin(l) * Math.cos(b), Math.cos(l) * Math.cos(b), Math.sin(b)], fore: [-Math.sin(a) * flat, Math.cos(a) * flat, out], palm: [-Math.cos(p) * c, Math.sin(p) * c, -s], grip: [Math.cos(p) * s, -Math.sin(p) * s, -c], axis: [Math.sin(p), Math.cos(p), 0] };
+};
 // A fly swings each arm in a wide arc and keeps the same slight elbow bend. "forward" leans the arms towards the feet.
 const BEND = 30;
 const fly = (open, closed, forward, grip) => (t) => {
@@ -76,6 +90,9 @@ const DRAWN_BACK = (t) => ({ back: -4 + 19 * t * t * (3 - 2 * t) });
 // The arms hang straight down, then the elbows lead back past the body while the forearms stay close to upright
 const pull = (hang, high, fore) => move(hang, high, [0.1, -1, 0], fore, [1, 0, 0]);
 const PULL_FLAT = pull([-0.03, -1, 0.17], [-0.91, 0.12, 0.42], [0.38, -0.93, 0.01]), PULL_LEANING = pull([-0.03, -1, 0.28], [-0.88, -0.2, 0.38], [0.36, -0.93, 0.02]), PULL_WIDE = pull([-0.03, -1, 0.2], [-0.84, -0.2, 0.5], [0.36, -0.93, 0]);
+
+// The dumbbell hangs from the elbow, then swings back until the arm is straight
+const KICK = (t) => { const a = degrees(-4 + 87 * t); return { upper: unit([-0.96, 0.02, 0.2]), fore: unit([-Math.sin(a), -Math.cos(a), 0.2]), grip: [Math.cos(a), -Math.sin(a), 0] }; };
 
 const SEATED = { view: { turn: -0.95, tilt: 0.32, box: [-100, -179, 215, 203] }, angle: degrees(76), pad: [-66, 9], floor: [-62, 78] };
 const STANDING = { view: { turn: -0.95, tilt: 0.24, box: [-103, -187, 212, 201] }, standing: true, angle: degrees(90), legs: { ankle: [4, 7.7, 14] }, floor: [-46, 56] };
@@ -230,6 +247,27 @@ export const MOVEMENTS = {
     works: { 'Biceps, outer': main(), 'Biceps, inner': main(), Brachialis: help(0.8), 'Outer forearm': help(0.6) },
     arms: (() => { const path = curl([0.67, -0.74, 0.03], [0, -0.1], 56, 160, PALMS_UP);
       return (t, side) => (side === 'L' ? { lean: [33.4, 81.6, -15], elbow: [-0.2, -0.3, 1], palm: [0, 0, -1], grip: [-0.67, 0.74, 0] } : path(t)); })(),
+  },
+  // Triceps. Only the elbows move. Colours: the long head is "Triceps, inner" and the lateral head "Triceps, outer".
+  'overhead-dumbbell-triceps-extension': {
+    ...STANDING, view: { turn: -0.45, tilt: 0.2, box: [-88, -175, 200, 187] }, alt: ['Sitting upright, one dumbbell held in both hands behind the head, elbows bent and pointing up', 'Arms straight overhead, both hands under the top plate of the dumbbell'],
+    beside: [-30, 44, 0], floor: [-56, 84], effort: EXTENDING, held: 1, cup: [1, 0.6],
+    body: () => ({ angle: degrees(90), hips: [1.5, 53.6], look: degrees(0), legs: { ankle: [48, 7.7, 20], out: 14 } }),
+    works: { 'Triceps, inner': main(), 'Triceps, outer': main(0.9), 'Side shoulders': help(0.4), 'Front shoulders': help(0.4) },
+    arms: cupped(1, [8, -9.4], 118, 5, [-12, 12]),
+  },
+  'lying-dumbbell-triceps-extension': {
+    alt: ['Lying on a bench, elbows bent and pointing up, dumbbells beside the ears', 'Arms straight above the shoulders, palms facing each other'],
+    view: FROM_HEAD, effort: EXTENDING, held: 1,
+    works: { 'Triceps, inner': main(), 'Triceps, outer': main(0.85), 'Inner forearm': help(0.3), 'Outer forearm': help(0.3) },
+    arms: extend([-0.1, 0.99, 0.04], 115, 12.5, () => 0.04),
+  },
+  'dumbbell-triceps-kickback': {
+    ...STANDING, alt: ['One hand and knee on a bench, the other upper arm level with the body, forearm hanging straight down', 'Arm straight back, level with the body'],
+    view: { turn: 0.55, tilt: 0.5, box: [-100, -150, 200, 187] }, oneSided: ['Lower back'], beside: [-42, 74, -15], floor: [-78, 104],
+    effort: RAISING, held: 1, works: { 'Triceps, inner': main(), 'Triceps, outer': main(), 'Rear shoulders': help(0.6), 'Lower back': help(0.3) },
+    body: () => ({ angle: degrees(169), hips: [-6, 94.8], look: degrees(-12), legs: { R: { ankle: [-14, 7.7, 19] }, L: { hooked: { thigh: [0.06, -1, 0.06], shin: [-1, -0.03, 0.02], point: -62 } } } }),
+    arms: (t, side) => (side === 'L' ? { lean: [46, 49, -17], elbow: [-0.6, 0, 1], palm: [1, 0, 0], grip: [0, 0, 1] } : KICK(t)),
   },
   'dumbbell-squat': {
     ...STANDING, view: { turn: -0.85, tilt: 0.24, box: [-103, -190, 212, 204] }, alt: ['Squatting, thighs level with the floor', 'Standing tall, dumbbells at the sides'],

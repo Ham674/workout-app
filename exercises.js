@@ -223,4 +223,34 @@ export const EXERCISES = {
       'Breathe in and lower slowly, without letting it drop. Finish the set, then swap sides.',
     ],
   },
+  'overhead-dumbbell-triceps-extension': {
+    name: 'Overhead dumbbell triceps extension', equipment: 'Dumbbell', muscles: ['Triceps', 'Shoulders'],
+    main: 'triceps, with a long stretch', helping: 'shoulders, to hold your arms up', ends: ['Down', 'Up'],
+    steps: [
+      'Sit tall with your feet flat. Hold one dumbbell upright, both palms flat under the top plate and your thumbs round the handle.',
+      'Start with your arms straight overhead and the dumbbell just behind your head.',
+      'Breathe in and bend only your elbows to lower it slowly behind your head. Keep your upper arms still and don’t let your elbows drift wide.',
+      'Breathe out and straighten your arms, then squeeze your triceps. Don’t arch your back.',
+    ],
+  },
+  'lying-dumbbell-triceps-extension': {
+    name: 'Lying dumbbell triceps extension', equipment: 'Dumbbell', muscles: ['Triceps', 'Forearms'],
+    main: 'triceps', helping: 'forearms, to keep your wrists steady', ends: ['Down', 'Up'],
+    steps: [
+      'Lie on a bench with your feet flat. Hold the dumbbells above your shoulders, arms straight and palms facing each other.',
+      'Breathe in and bend only your elbows to lower the dumbbells slowly beside your ears.',
+      'Keep your upper arms still and your elbows pointing up, not out to the sides.',
+      'Breathe out and straighten your arms, then squeeze your triceps. Also called a skull crusher, so choose a weight you can control.',
+    ],
+  },
+  'dumbbell-triceps-kickback': {
+    name: 'Dumbbell triceps kickback', equipment: 'Dumbbell', muscles: ['Triceps', 'Shoulders'],
+    main: 'triceps', helping: 'back of shoulders, lower back', ends: ['Down', 'Up'],
+    steps: [
+      'Put your left hand and left knee on a bench, with your right foot on the floor and your back flat.',
+      'Lift your right elbow until your upper arm is level with your body. Let your forearm hang straight down, palm facing in.',
+      'Breathe out and straighten your arm behind you, moving only your forearm. Squeeze your triceps for a second.',
+      'Breathe in and lower slowly until your forearm hangs down again. Finish the set, then swap sides.',
+    ],
+  },
 };

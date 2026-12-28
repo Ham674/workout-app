@@ -85,7 +85,7 @@ export function pose(skeleton, movement, t, way = heldWay(skeleton, movement)) {
   spine.forEach((name, i) => set(name, pitch(hips + round * SHARE[i])));
   const look = body.look ?? movement.look ?? (stand ? 0 : angle > 1 ? 0 : degrees(-9)); // Lying down, the head rests on the bench
   ['neck01', 'neck02', 'head'].forEach((name, i) => set(name, pitch(angle + (look * (i + 1)) / 3)));
-  const chest = turns[index.spine01], dumbbells = [], tense = [];
+  const chest = turns[index.spine01], dumbbells = [], cups = [], tense = [];
   const flex = new Float32Array(24), lengths = {}, up = [], blades = [], bends = [], now = effort(movement, t);
   // The chest and upper back bunch up towards the top of a movement they work in
   const works = (name) => Math.max(0, ...Object.entries(movement.works).map(([muscle, [, much]]) => (name.test(muscle) ? much : 0)));
@@ -187,10 +187,16 @@ export function pose(skeleton, movement, t, way = heldWay(skeleton, movement)) {
     const half = times(about(fore, turned * 0.85), lower);
     set('lowerarm02' + s, half, along(elbow, half, 'lowerarm01' + s, 'lowerarm02' + s));
     set('wrist' + s, hand, wrist);
+    if (movement.cup) cups.push({ middle: add(wrist, apply(hand, handRest)), axis: arm.axis });
     if (!arm.palm) dumbbells.push({ middle: add(wrist, apply(hand, handRest)), axis: held });
   }
   // One dumbbell held in both hands hangs upright between them, its top plate resting on the hands
   if (movement.oneWeight) { const [a, b] = dumbbells; dumbbells.splice(0, 2, { middle: add(a.middle.map((v, i) => (v + b.middle[i]) / 2), [0, 1, 0], -movement.oneWeight), axis: [0, 1, 0] }); }
+  // Resting on two open hands, its top plate lies on the palms ("cup") and the handle hangs down between the thumbs
+  if (movement.cup) {
+    const [a, b] = cups, [along, above] = movement.cup, up = a.axis, fingers = [-up[1], up[0], 0];
+    dumbbells.push({ middle: add(add(a.middle.map((v, i) => (v + b.middle[i]) / 2), fingers, along), up, above - 7), axis: up });
+  }
   bends.fill((bends[0] + bends[1]) / 2); // Both sides share it, or the lower back would split down the middle
   const matrices = new Float32Array(list.length * 12);
   list.forEach(({ head }, i) => { const m = turns[i], p = sub(places[i], apply(m, head)); for (let r = 0; r < 3; r++) matrices.set([m[r * 3], m[r * 3 + 1], m[r * 3 + 2], p[r]], i * 12 + r * 4); });
