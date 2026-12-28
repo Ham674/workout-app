@@ -4,59 +4,65 @@
 //   works    'main' or 'help' for each working muscle, by its name in figure-body.js
 //   angle    tilt of the bench: positive lifts the head end, negative lowers it
 //   legs     only for legs that are hooked under the bar of a decline bench: which way the shins point
-//   arms(t)  for the near arm, measured from the shoulder: where the hand is, which way the elbow points and which way the handle points
-//            ("shoulders" turns the shoulder muscles when they shouldn't follow the biceps)
-// The other arm mirrors the near one. Lengths are in centimetres, so the same movement also fits another body of a similar size.
-const mix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
+//   arms(t)  the pose of the near arm: "upper" and "fore" are the directions of the upper arm and forearm, and "grip" the way the handle points.
+//            For hands that share one weight, "reach" is where the hand is from the shoulder, as a share of the arm's length
+//            (sideways in centimetres), and "elbow" the way the elbow points. "shoulder" moves the shoulder itself, and
+//            "shoulders" turns the shoulder muscles when they shouldn't follow the biceps.
+// The other arm mirrors the near one. Bone lengths come from the body, so the same movement also fits another body.
+const unit = (a) => { const l = Math.hypot(...a); return a.map((v) => v / l); };
+// Turns steadily from one direction to another.
+const turn = (from, to) => { const a = unit(from), b = unit(to), angle = Math.acos(a.reduce((s, v, i) => s + v * b[i], 0)); return (t) => a.map((v, i) => (v * Math.sin((1 - t) * angle) + b[i] * Math.sin(t * angle)) / Math.sin(angle)); };
 const degrees = (d) => d * Math.PI / 180;
 
-const FROM_HEAD = { turn: 0.62, tilt: 0.6, box: [-95, -130, 182, 170] };
-const FROM_FEET = { turn: -0.8, tilt: 0.42, box: [-92, -156, 200, 187] };
+const FROM_HEAD = { turn: 0.62, tilt: 0.6, box: [-98, -131, 184, 172] };
+const FROM_FEET = { turn: -0.8, tilt: 0.42, box: [-95, -161, 206, 192.5] };
 const PRESS = { Chest: 'main', 'Front shoulders': 'help', Triceps: 'help' };
 const FLY = { Chest: 'main', 'Front shoulders': 'help' };
 
-// A press goes from "low" to "high", swinging out a little on the way.
-const press = (low, high, elbow, grip, swing = 4) => (t) => { const reach = mix(low, high, t); reach[2] += swing * Math.sin(Math.PI * t); return { reach, elbow, grip }; };
-// A fly keeps the same slight elbow bend and swings each arm in a wide arc. "forward" is how far the hands stay towards the feet.
+// A press swings the upper arm up from "low" while the forearm stays close to upright, so the dumbbell stays above the elbow.
+const press = (low, high, foreHigh, grip) => { const upper = turn(low, high), fore = turn([0.01, 1, 0], foreHigh); return (t) => ({ upper: upper(t), fore: fore(t), grip }); };
+// A fly swings each arm in a wide arc and keeps the same slight elbow bend. "forward" leans the arms towards the feet.
+const BEND = 30;
 const fly = (open, closed, forward, grip, shoulders) => (t) => {
-  const a = degrees(open + (closed - open) * t), far = 54.6;
-  return { reach: [forward, far * Math.cos(a), far * Math.sin(a)], elbow: [0.25, -Math.sin(a), Math.cos(a)], grip, shoulders };
+  const a = open + (closed - open) * t, way = (d) => [forward, Math.cos(degrees(d)), Math.sin(degrees(d))];
+  return { upper: way(a + BEND / 2), fore: way(a - BEND / 2), grip, shoulders };
 };
 
 export const MOVEMENTS = {
   'dumbbell-bench-press': {
     alt: ['Dumbbells beside the chest, elbows bent', 'Arms straight, dumbbells above the shoulders'],
     view: FROM_HEAD, works: PRESS,
-    arms: press([12.5, 22, 21.8], [1, 55.5, 2.3], [0.5, -0.55, 0.75], [0, 0, 1]),
+    arms: press([0.45, -0.3, 0.82], [0.16, 0.95, 0.24], [-0.1, 0.98, -0.2], [0, 0, 1]),
   },
   'incline-dumbbell-press': {
     alt: ['Leaning back on a raised bench, dumbbells beside the upper chest', 'Arms straight, dumbbells above the shoulders'],
     view: FROM_FEET, works: PRESS, angle: degrees(30), farLeg: -90,
-    arms: press([12, 19, 22], [4, 55.2, 2.3], [0.4, -0.7, 0.7], [0, 0, 1]),
+    arms: press([0.36, -0.5, 0.78], [0.2, 0.95, 0.24], [-0.02, 0.98, -0.2], [0, 0, 1]),
   },
   'neutral-grip-dumbbell-press': {
     alt: ['Dumbbells beside the chest, palms facing each other, elbows close to the body', 'Arms straight, palms facing each other'],
     view: FROM_HEAD, works: PRESS,
-    arms: press([19.5, 21, 12.5], [1, 55.5, -7], [0.9, -0.6, 0.35], [1, 0, 0], 0),
+    arms: press([0.87, -0.4, 0.28], [0.17, 0.97, 0.06], [-0.12, 0.97, -0.2], [1, 0, 0]),
   },
   'decline-dumbbell-press': {
     alt: ['Head end of the bench down, dumbbells beside the lower chest', 'Arms straight, dumbbells above the chest'],
     view: FROM_HEAD, works: PRESS, angle: degrees(-20), lift: 14, pad: [-95, 34], legs: { hooked: [0.62, -0.78, 0.04] },
-    arms: press([14, 21, 21.8], [5, 55, 2.3], [0.5, -0.55, 0.75], [0, 0, 1]),
+    arms: press([0.52, -0.14, 0.83], [0.24, 0.94, 0.24], [-0.02, 0.98, -0.2], [0, 0, 1]),
   },
   'dumbbell-flyes': {
     alt: ['Arms wide, dumbbells level with the chest, elbows slightly bent', 'Dumbbells together above the chest'],
     view: FROM_HEAD, works: FLY,
-    arms: fly(84, -12, 5, [1, 0, 0], [-0.5, 1, 0]),
+    arms: fly(82, -9, 0.1, [1, 0, 0], [-0.5, 1, 0]),
   },
   'incline-dumbbell-flyes': {
     alt: ['Leaning back on a raised bench, arms wide, dumbbells level with the chest', 'Dumbbells together above the chest'],
     view: FROM_FEET, works: FLY, angle: degrees(30), farLeg: -90,
-    arms: fly(84, -12, 7, [0.87, -0.5, 0], [0.07, 1.1, 0]),
+    arms: fly(82, -9, 0.13, [0.87, -0.5, 0], [0.07, 1.1, 0]),
   },
   'dumbbell-pullover': {
     alt: ['One dumbbell held in both hands, lowered behind the head', 'Arms straight, the dumbbell above the chest'],
-    view: { ...FROM_HEAD, box: [-104, -130, 182, 170] }, works: { Chest: 'main', Lats: 'help', Triceps: 'help' }, pad: [-90, 9], oneWeight: 5,
-    arms: (t) => { const a = degrees(-78 + 82 * t); return { reach: [54.6 * Math.sin(a), 54.6 * Math.cos(a), -16.4], elbow: [0.3, 0.2, 1], grip: [0.35 * (1 - t), 1, 0] }; },
+    view: { ...FROM_HEAD, box: [-112, -132, 190, 177.5] }, works: { Chest: 'main', Lats: 'help', Triceps: 'help' }, pad: [-90, 9], oneWeight: 5,
+    // The elbows stay a little bent and the dumbbell hangs upright the whole way, passing over the head and behind it
+    arms: (t) => { const a = degrees(-88 + 92 * t); return { shoulder: [-4 * (1 - t), 2 * (1 - t), 0], reach: [0.93 * Math.sin(a), 0.93 * Math.cos(a), -16.4], elbow: [0.8 * Math.cos(a), -0.8 * Math.sin(a), 0.7], grip: [0, 1, 0] }; },
   },
 };
