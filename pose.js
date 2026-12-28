@@ -1,0 +1,150 @@
+// Works out where every bone is at one moment of a movement.
+// Bones are aimed; nothing is ever stretched, so any body with the same bone names can make the same movements.
+const add = (a, b, k = 1) => a.map((v, i) => v + b[i] * k);
+const sub = (a, b) => add(a, b, -1);
+const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const unit = (a) => { const l = Math.hypot(...a) || 1; return a.map((v) => v / l); };
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const degrees = (d) => (d * Math.PI) / 180;
+
+// Turns are 3 x 3 tables of numbers, row by row.
+const times = (a, b) => [0, 1, 2].flatMap((r) => [0, 1, 2].map((c) => a[r * 3] * b[c] + a[r * 3 + 1] * b[c + 3] + a[r * 3 + 2] * b[c + 6]));
+const apply = (m, v) => [dot(m.slice(0, 3), v), dot(m.slice(3, 6), v), dot(m.slice(6, 9), v)];
+const back = (m) => [m[0], m[3], m[6], m[1], m[4], m[7], m[2], m[5], m[8]];
+const about = (axis, angle) => { const [x, y, z] = unit(axis), c = Math.cos(angle), s = Math.sin(angle), k = 1 - c; return [c + x * x * k, x * y * k - z * s, x * z * k + y * s, y * x * k + z * s, c + y * y * k, y * z * k - x * s, z * x * k - y * s, z * y * k + x * s, c + z * z * k]; };
+// The shortest turn from one direction to another
+const swing = (from, to) => { const a = unit(from), b = unit(to), axis = cross(a, b), s = Math.hypot(...axis); return s < 1e-6 ? about([0, 1, 0], 0) : about(axis, Math.atan2(s, dot(a, b))); };
+// A frame that points along "way", with "side" as near as possible to its second direction
+const frame = (way, side) => { const x = unit(way), y = unit(add(side, x, -dot(x, side))), z = cross(x, y); return [x[0], y[0], z[0], x[1], y[1], z[1], x[2], y[2], z[2]]; };
+// Splits a turn around "axis" out of the difference between two turns
+const twist = (from, to, axis) => { const side = unit(cross(axis, Math.abs(axis[1]) > 0.9 ? [1, 0, 0] : [0, 1, 0])), moved = apply(times(to, back(from)), side), flat = unit(add(moved, axis, -dot(axis, moved))); return Math.atan2(dot(cross(side, flat), axis), dot(side, flat)); };
+
+// Finds the elbow or knee, so that limbs never change length as they move
+function bend(root, end, a, b, towards) {
+  const line = sub(end, root), length = Math.min(Math.hypot(...line), a + b - 0.05), way = unit(line);
+  const along = (a * a - b * b + length * length) / (2 * length), out = unit(add(towards, way, -dot(towards, way)));
+  return add(add(root, way, along), out, Math.sqrt(Math.max(0, a * a - along * along)));
+}
+
+const known = new WeakMap();
+export function skeleton(body) {
+  if (!known.has(body)) known.set(body, { list: body.bones.map(([name, parent, ...p]) => ({ name, parent, head: p.slice(0, 3) })), index: Object.fromEntries(body.bones.map(([name], i) => [name, i])), grip: body.grip });
+  return known.get(body);
+}
+
+// A handle can be held either way round. Each movement keeps the way that twists the forearms least from start to finish.
+const ways = new WeakMap();
+function heldWay(body, movement) {
+  if (!ways.has(movement)) {
+    const effort = (way) => [0, 0.25, 0.5, 0.75, 1].reduce((sum, t) => sum + pose(body, movement, t, way).effort, 0);
+    ways.set(movement, effort(1) <= effort(-1) ? 1 : -1);
+  }
+  return ways.get(movement);
+}
+
+const HIP = 1.5;
+export const PAD = 45, BACK = 8.6; // Height of a flat bench, and from the middle of the hip joint to the bench under it
+export function pose(skeleton, movement, t, way = heldWay(skeleton, movement)) {
+  const { list, index, grip } = skeleton; let effort = 0;
+  const rest = (name) => list[index[name]].head, turns = [], places = [];
+  const stand = movement.standing, body = movement.body ? movement.body(t) : {}, angle = body.angle ?? movement.angle ?? 0, round = body.round || 0;
+  const pitch = (a) => about([0, 0, 1], -a);
+  const set = (name, turn, place) => { const i = index[name], p = list[i].parent; turns[i] = turn; places[i] = place || add(places[p], apply(turns[p], sub(list[i].head, list[p].head))); return places[i]; };
+
+  // Where the second half of a limb starts, measured from the joint at its top
+  const along = (joint, turn, top, half) => add(joint, apply(turn, sub(rest(half), rest(top))));
+
+  // Trunk. "round" lets the back differ from the hips, spread over the spine; the head looks a little ahead of a leaning body.
+  const hips = angle - round, spine = ['spine05', 'spine04', 'spine03', 'spine02', 'spine01'];
+  const joint = [0, 1, 2].map((k) => (rest('upperleg01.L')[k] + rest('upperleg01.R')[k]) / 2);
+  const reach = (side) => { const s = `.${side}`; return [Math.hypot(...sub(rest('lowerleg01' + s), rest('upperleg01' + s))), Math.hypot(...sub(rest('foot' + s), rest('lowerleg01' + s)))]; };
+  const [thigh, shank] = reach('R'), ankleHigh = 7.7;
+  const at = body.hips || (stand ? [HIP, ankleHigh + (thigh + shank) * 0.992] : [HIP, PAD + BACK + (movement.lift || 0)]);
+  set('root', pitch(hips), add([at[0], at[1], 0], apply(pitch(hips), sub(rest('root'), joint))));
+  spine.forEach((name, i) => set(name, pitch(hips + (round * (i + 1)) / spine.length)));
+  const look = body.look ?? movement.look ?? (stand ? 0 : angle > 1 ? 0 : degrees(-9)); // Lying down, the head rests on the bench
+  ['neck01', 'neck02', 'head'].forEach((name, i) => set(name, pitch(angle + (look * (i + 1)) / 3)));
+  const chest = turns[index.spine01], dumbbells = [], tense = [];
+  let hold = null;
+
+  for (const side of ['R', 'L']) {
+    // Movements describe the near side (R, towards the viewer); the other side mirrors it.
+    const mirror = side === 'R' ? (v) => v : ([x, y, z]) => [x, y, -z], z = side === 'R' ? 1 : -1, s = `.${side}`;
+
+    // Legs: the foot stays on the floor and the knee goes where the leg lengths put it
+    const hip = (set('pelvis' + s, turns[index.root]), set('upperleg01' + s, turns[index.root]));
+    const legs = body.legs || movement.legs || {}, hooked = legs.hooked, out = degrees(legs.out ?? 8);
+    const forward = mirror(legs.knee || (stand ? [Math.cos(out), 0, Math.sin(out)] : [1, 1, 0.12]));
+    // Hooked legs lie along the bench and bend over its end; otherwise the feet are on the floor
+    const knee = hooked ? add(hip, unit(mirror(hooked.thigh)), thigh) : bend(hip, mirror(legs.ankle || [50, ankleHigh, 17]), thigh, shank, forward);
+    const ankle = hooked ? add(knee, unit(mirror(hooked.shin)), shank) : mirror(legs.ankle || [50, ankleHigh, 17]);
+    if (hooked && side === 'R') hold = { knee, ankle };
+    const legRest = [sub(rest('lowerleg01' + s), rest('upperleg01' + s)), sub(rest('foot' + s), rest('lowerleg01' + s))], front = [0, 1, 0.12 * z];
+    const upperLeg = times(frame(sub(knee, hip), forwardOf(knee, hip, ankle, forward)), back(frame(legRest[0], front)));
+    const lowerLeg = times(frame(sub(ankle, knee), forwardOf(knee, hip, ankle, forward)), back(frame(legRest[1], front)));
+    const easy = times(swing(apply(turns[index.root], legRest[0]), sub(knee, hip)), turns[index.root]), legWay = unit(sub(knee, hip));
+    set('upperleg01' + s, times(about(legWay, twist(easy, upperLeg, legWay) / 2), easy), hip);
+    set('upperleg02' + s, upperLeg, along(hip, upperLeg, 'upperleg01' + s, 'upperleg02' + s)); set('lowerleg01' + s, lowerLeg, knee); set('lowerleg02' + s, lowerLeg);
+    const foot = hooked ? times(lowerLeg, pitch(degrees(-20))) : times(about([0, 1, 0], -(out - degrees(8)) * z), pitch(Math.PI / 2));
+    set('foot' + s, foot, ankle); set('toe1-1' + s, foot);
+
+    // Arms. Every bone keeps its length and only turns in its joint. The collarbone turns at its inner end, and the shoulder
+    // socket goes only as far as that carries it: about 6 degrees up over the whole lift (Ludewig 2009), so 3 at shoulder height.
+    const arm = movement.arms(t), wayRest = sub(rest('lowerarm01' + s), rest('upperarm01' + s)), foreRest = sub(rest('wrist' + s), rest('lowerarm01' + s));
+    const girdle = (upper) => {
+      const local = apply(back(chest), upper), raised = Math.acos(clamp(local[0], -1, 1));
+      const lift = clamp((raised - degrees(45)) * 0.07, degrees(-2), degrees(6)), reachOut = clamp(local[1], -1, 1) * degrees(5);
+      const turn = times(chest, times(about([0, 1, 0], -lift * z), about([1, 0, 0], -reachOut * z)));
+      const root = places[index.spine01], collar = add(root, apply(chest, sub(rest('clavicle' + s), rest('spine01'))));
+      return { raised, turn, socket: add(collar, apply(turn, sub(rest('upperarm01' + s), rest('clavicle' + s)))) };
+    };
+    const [middle, handle] = grip[side], handRest = sub(middle, rest('wrist' + s));
+    let upper, fore;
+    if (arm.reach) {
+      // The hands go to a place, and the elbow finds its own. The socket moves a little with the arm, so this settles in a few rounds.
+      const long = Math.hypot(...wayRest), rest2 = Math.hypot(...foreRest) + Math.hypot(...handRest), whole = long + rest2;
+      upper = unit(mirror(arm.reach));
+      for (let i = 0; i < 5; i++) {
+        const { socket } = girdle(upper), goal = [socket[0] + arm.reach[0] * whole, socket[1] + arm.reach[1] * whole, arm.reach[2] * z];
+        const elbow = bend(socket, goal, long, rest2, mirror(arm.elbow));
+        upper = unit(sub(elbow, socket)); fore = unit(sub(goal, elbow));
+      }
+    } else { upper = unit(mirror(arm.upper)); fore = unit(mirror(arm.fore)); }
+    const { raised, turn: settled } = girdle(upper);
+    // As the arm rises, the traps shorten and swell, and the lats are pulled long and thin (0 to 1)
+    const high = clamp((raised - degrees(25)) / degrees(65), 0, 1), ease = high * high * (3 - 2 * high);
+    tense.push(ease * (movement.works.Traps ? 1 : 0.4), ease);
+    set('clavicle' + s, settled);
+    set('shoulder01' + s, settled);
+    const shoulder = set('upperarm01' + s, settled);
+    const hinge = unit(cross(upper, fore)), hingeRest = unit(cross(wayRest, foreRest));
+    const upperArm = times(frame(upper, hinge), back(frame(wayRest, hingeRest))), swung = times(swing(apply(settled, wayRest), upper), settled);
+    // The top of the arm swings with the socket and the twist comes in towards the elbow, as the shoulder muscles are fixed at the top
+    const roll = twist(swung, upperArm, upper), lowerHalf = times(about(upper, roll * 0.75), swung);
+    // Overhead, the front of the shoulder keeps facing forwards
+    set('upperarm01' + s, times(about(upper, -1.4 * z * clamp((raised - degrees(95)) / degrees(55), 0, 1)), swung), shoulder);
+    set('upperarm02' + s, lowerHalf, along(shoulder, lowerHalf, 'upperarm01' + s, 'upperarm02' + s));
+    const elbow = add(shoulder, apply(upperArm, wayRest)), lower = times(frame(fore, hinge), back(frame(foreRest, hingeRest)));
+    const wrist = add(elbow, apply(lower, foreRest));
+    // The hand closes round the handle, and the forearm twists only as far as it needs to
+    const held = unit(mirror(arm.grip));
+    const hand = times(frame(held.map((v) => v * way), fore), back(frame(handle, handRest))), turned = twist(lower, hand, fore);
+    effort += Math.abs(turned);
+    set('lowerarm01' + s, times(about(fore, turned * 0.2), lower), elbow);
+    const half = times(about(fore, turned * 0.6), lower);
+    set('lowerarm02' + s, half, along(elbow, half, 'lowerarm01' + s, 'lowerarm02' + s));
+    set('wrist' + s, hand, wrist);
+    dumbbells.push({ middle: add(wrist, apply(hand, handRest)), axis: held });
+  }
+  // One dumbbell held in both hands hangs upright between them, its top plate resting on the hands
+  if (movement.oneWeight) { const [a, b] = dumbbells; dumbbells.splice(0, 2, { middle: add(a.middle.map((v, i) => (v + b.middle[i]) / 2), [0, 1, 0], -movement.oneWeight), axis: [0, 1, 0] }); }
+  const matrices = new Float32Array(list.length * 12);
+  list.forEach(({ head }, i) => { const m = turns[i], p = sub(places[i], apply(m, head)); for (let r = 0; r < 3; r++) matrices.set([m[r * 3], m[r * 3 + 1], m[r * 3 + 2], p[r]], i * 12 + r * 4); });
+  return { matrices, dumbbells, places, effort, tense, hold, hips: at };
+}
+// Which way the front of the leg faces: the way the knee bends, or straight ahead when the leg is straight
+function forwardOf(knee, hip, ankle, forward) {
+  const middle = add(hip, sub(ankle, hip), dot(sub(knee, hip), sub(ankle, hip)) / dot(sub(ankle, hip), sub(ankle, hip))), out = sub(knee, middle);
+  return add(out, unit(forward), 4);
+}

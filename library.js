@@ -2,7 +2,7 @@
 // A saved exercise points here by key, in its "drawing" field, so nothing the
 // person typed is ever replaced. Never rename or remove a key once it is in use.
 import { EXERCISES } from './exercises.js';
-import { draw, muscleMap } from './figure.js';
+import { muscleMap } from './figure.js';
 import { MOVEMENTS } from './movements.js';
 
 // A new batch only adds to exercises.js (words) and movements.js (how it moves).
@@ -12,14 +12,41 @@ export const LIBRARY = Object.fromEntries(Object.entries(EXERCISES).map(([key, e
 // Undefined if there is no drawing, or if it came from a newer version of the app.
 export const readyMade = (key) => (key && Object.hasOwn(LIBRARY, key) ? LIBRARY[key] : undefined);
 
-const SEE_THROUGH = 0.72;
-export const picture = (entry, position, seeThrough) => draw(entry.movement, position, seeThrough ? SEE_THROUGH : 1);
 export const musclePicture = (entry) => muscleMap(entry.colours);
 
+// The 3D body is large, so it is fetched when the first picture is needed and
+// never holds up the rest of the app. Fails if this device can't draw it.
+let figure;
+export function loadFigure() {
+  figure ||= import('./figure3d.js').then(async (module) => { await module.load(); return module; });
+  return figure;
+}
+
+const SEE_THROUGH = 0.72;
+export const shapeOf = (entry) => { const [, , width, height] = entry.movement.view.box; return `${width} / ${height}`; };
+
+// Draws one moment on a canvas that is already on screen, as sharp as the screen allows.
+export function paintFigure({ draw }, canvas, entry, position, seeThrough) {
+  const { width, height } = canvas.getBoundingClientRect();
+  const sharp = Math.min(devicePixelRatio || 1, 3);
+  const [w, h] = [Math.round(width * sharp), Math.round(height * sharp)];
+  if (!w || !h) return;
+  if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
+  draw(canvas, entry.movement, position, seeThrough ? SEE_THROUGH : 1);
+}
+
 // A small picture for lists, kept as an image so that a long list stays light.
+const STILL = 168; // 56 points on a screen with 3 pixels to a point
 const stills = new Map();
-function still(key) {
-  if (!stills.has(key)) stills.set(key, URL.createObjectURL(new Blob([picture(LIBRARY[key], 1, true)], { type: 'image/svg+xml' })));
+async function still(key) {
+  const { draw } = await loadFigure();
+  if (!stills.has(key)) {
+    const canvas = document.createElement('canvas');
+    canvas.width = STILL;
+    canvas.height = STILL;
+    draw(canvas, LIBRARY[key].movement, 1, SEE_THROUGH);
+    stills.set(key, canvas.toDataURL());
+  }
   return stills.get(key);
 }
 
@@ -28,7 +55,7 @@ const watcher = new IntersectionObserver((seen) => {
   for (const { target, isIntersecting } of seen) {
     if (!isIntersecting) continue;
     watcher.unobserve(target);
-    target.src = still(target.dataset.drawing);
+    still(target.dataset.drawing).then((src) => { target.src = src; }, () => {}); // Without it, the box stays plain.
   }
 }, { rootMargin: '300px' });
 export function showStill(image, key) {

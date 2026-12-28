@@ -5,9 +5,9 @@ import {
   localDate, makeBackup, matchingSet, newId, newSessionItem, newSet, newestFirst, parseReps, parseWeight, readFile, sectionOf,
   showDate, showNumber, showSet, startSession, swapExercise,
 } from './model.js';
-import { AT_BOTTOM, LIBRARY, musclePicture, picture, positionAt, readyMade, showStill } from './library.js';
+import { AT_BOTTOM, LIBRARY, loadFigure, musclePicture, paintFigure, positionAt, readyMade, shapeOf, showStill } from './library.js';
 
-const APP_VERSION = '1.4.0'; // Keep the same as VERSION in sw.js.
+const APP_VERSION = '1.5.0'; // Keep the same as VERSION in sw.js.
 const app = document.getElementById('app');
 const sheet = document.getElementById('sheet');
 const toastBox = document.getElementById('toast');
@@ -283,16 +283,22 @@ function permanentNotes(exercise) {
 
 // The moving figure. It stops by itself when the sheet closes or shows something else.
 function movingFigure(entry) {
-  const stage = h('div', { class: 'figure' });
+  const { alt } = entry.movement;
+  const canvas = h('canvas', { role: 'img', style: `aspect-ratio: ${shapeOf(entry)}` });
+  const stage = h('div', { class: 'figure', 'aria-busy': 'true' }, canvas);
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   let playing = !calm;
   let seeThrough = true;
   let clock = 0;
   let before = null;
   let position = 1;
-  const paint = () => { stage.innerHTML = picture(entry, position, seeThrough); };
+  let drawer = null; // Ready a moment after the sheet opens.
+  const paint = () => {
+    canvas.setAttribute('aria-label', alt[Math.round(position)]);
+    if (drawer) paintFigure(drawer, canvas, entry, position, seeThrough);
+  };
   const frame = (now) => {
-    if (!playing || !sheet.open || !stage.isConnected) return;
+    if (!playing || !drawer || !sheet.open || !stage.isConnected) return;
     requestAnimationFrame(frame);
     if (before !== null && now - before < 30) return; // About 30 pictures a second is smooth and saves battery.
     clock += before === null ? 0 : Math.min(now - before, 100);
@@ -314,9 +320,15 @@ function movingFigure(entry) {
   function pause() { playing = false; showState(); }
   function resume() { playing = true; before = null; showState(); requestAnimationFrame(frame); }
   showState();
-  paint();
-  if (playing) requestAnimationFrame(frame); // Runs after the sheet has opened.
-  return h('div', { class: 'moving-figure' }, stage, h('div', { class: 'three' }, play, ends), glass);
+  const box = h('div', { class: 'moving-figure' }, stage, h('div', { class: 'three' }, play, ends), glass);
+  loadFigure().then((module) => {
+    drawer = module;
+    paint();
+    if (playing) requestAnimationFrame(frame);
+  }).catch(() => {
+    box.replaceChildren(h('p', { class: 'muted' }, `The moving picture can’t be shown on this device. ${alt.join('. Then: ')}.`));
+  }).finally(() => stage.removeAttribute('aria-busy'));
+  return box;
 }
 
 function howTo(entry) {

@@ -1,0 +1,72 @@
+// The floor, benches and dumbbells, as triangles: [point, outward direction for the outline, colour].
+const add = (a, b, k = 1) => a.map((v, i) => v + b[i] * k);
+const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+const unit = (a) => { const l = Math.hypot(...a) || 1; return a.map((v) => v / l); };
+const rgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
+
+// A box from its middle, three directions and three half sizes. The top is lighter than the sides.
+function block(out, middle, ways, half, top, side) {
+  const corner = (s) => ways.reduce((p, w, i) => add(p, w, s[i] * half[i]), middle), away = (s) => unit(ways.reduce((p, w, i) => add(p, w, s[i]), [0, 0, 0]));
+  for (let axis = 0; axis < 3; axis++) for (const sign of [-1, 1]) {
+    const [u, v] = [(axis + 1) % 3, (axis + 2) % 3], tint = rgb(axis === 1 && sign > 0 ? top : side);
+    const four = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => { const s = [0, 0, 0]; s[axis] = sign; s[u] = a * sign; s[v] = b; return [...corner(s), ...away(s), ...tint]; });
+    for (const i of [0, 1, 2, 0, 2, 3]) out.push(...four[i]);
+  }
+}
+// A round bar along "axis"
+function bar(out, middle, axis, from, to, r, side, face, dot) {
+  const across = unit(cross(Math.abs(axis[1]) > 0.8 ? [1, 0, 0] : [0, 1, 0], axis)), up = cross(axis, across), N = 28;
+  const way = (i) => { const a = (i / N) * 2 * Math.PI; return across.map((v, k) => v * Math.cos(a) + up[k] * Math.sin(a)); };
+  const spot = (i, along, radius, sign, tint) => [...add(add(middle, axis, along), way(i), radius), ...unit(add(way(i), axis, sign * 0.6)), ...rgb(tint)];
+  for (let i = 0; i < N; i++) {
+    out.push(...spot(i, from, r, -1, side), ...spot(i + 1, from, r, -1, side), ...spot(i + 1, to, r, 1, side), ...spot(i, from, r, -1, side), ...spot(i + 1, to, r, 1, side), ...spot(i, to, r, 1, side));
+    for (const [end, sign] of [[from, -1], [to, 1]]) for (const [size, tint, lift] of [[r, face, 0], ...(dot ? [[r * 0.3, dot, 0.05]] : [])]) {
+      const [a, b] = sign > 0 ? [i, i + 1] : [i + 1, i];
+      out.push(...add(add(middle, axis, end + sign * lift), [0, 0, 0]), ...axis.map((v) => v * sign), ...rgb(tint), ...spot(a, end + sign * lift, size, sign, tint), ...spot(b, end + sign * lift, size, sign, tint));
+    }
+  }
+}
+
+// Benches. Boards are placed along the back: "u" runs from the hips towards the feet and "v" up out of the bench.
+const HALF = 14, SEAT = 45, STEEL = 3;
+function bench(out, { angle = 0, pad = [-97, 8], standing }, { hips, hold }, C) {
+  if (standing) return;
+  const c = Math.cos(angle), s = Math.sin(angle), spot = (u, v) => [hips[0] + u * c + v * s, hips[1] - u * s + v * c];
+  // A board between two points of its top edge, seen from the side
+  const board = (a, b, thick, half, top, side) => {
+    const way = unit([b[0] - a[0], b[1] - a[1], 0]), up = [-way[1], way[0], 0], long = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    block(out, [(a[0] + b[0]) / 2 - up[0] * thick / 2, (a[1] + b[1]) / 2 - up[1] * thick / 2, 0], [way, up, [0, 0, 1]], [long / 2, thick / 2, half], top, side);
+  };
+  const foot = (x) => board([x - 3, 4], [x + 3, 4], 4, 20, C.steel, C.padSide), post = (x, high) => block(out, [x, (4 + high) / 2, 0], [[1, 0, 0], [0, 1, 0], [0, 0, 1]], [STEEL, (high - 4) / 2, STEEL], C.steel, C.padSide);
+  const BACK = 8.6, under = (u) => spot(u, -BACK - 7), pads = (from, to) => board(spot(from, -BACK), spot(to, -BACK), 7, HALF, C.pad, C.padSide);
+  if (!angle) {
+    for (const x of [-68, -6]) { foot(x); post(x, SEAT - 7); }
+    pads(...pad);
+  } else if (angle > 0) {
+    // Raised back rest with a flat seat
+    const steep = angle > 1, top = under(steep ? -34 : -52), end = steep ? -46 : -64;
+    foot(end); foot(16); board([end, 7], [16, 7], 5, 3, C.steel, C.padSide); board([end + 5, 6], top, 5, 3, C.steel, C.padSide); post(12, SEAT - 7);
+    pads(pad[0], -11); board([-5, SEAT], [26, SEAT], 7, HALF, C.pad, C.padSide);
+  } else {
+    // Head end down, with a padded bar over the shins
+    const low = under(-66), high = under(28);
+    for (const [x, y] of [low, high]) { foot(x); post(x, y + 1); }
+    board([low[0], 7], [high[0], 7], 5, 3, C.steel, C.padSide); pads(...pad);
+    const { knee, ankle } = hold, way = unit([ankle[0] - knee[0], ankle[1] - knee[1], 0]), at = [knee[0] + way[0] * 34 - way[1] * 9.6, knee[1] + way[1] * 34 + way[0] * 9.6, 0], root = spot(pad[1] - 3, -BACK - 4);
+    board(root, [root[0] + 22, root[1] + 3], 4, 2.5, C.steel, C.padSide); board([root[0] + 20, root[1] + 3], at, 4, 2.5, C.steel, C.padSide);
+    bar(out, at, [0, 0, 1], -25, 25, 4.6, C.pad, C.padSide);
+  }
+}
+
+export function props(movement, body, C) {
+  const out = [], [back, front] = movement.floor || [-108, 84], floor = rgb(C.floor);
+  for (const [x, z] of [[back, -50], [back, 50], [front, 50], [back, -50], [front, 50], [front, -50]]) out.push(x, -0.3, z, 0, 1, 0, ...floor);
+  const flat = 6;
+  bench(out, movement, body, C);
+  for (const { middle, axis } of body.dumbbells) {
+    bar(out, middle, axis, -7, 7, 1.6, C.grip, C.grip);
+    bar(out, middle, axis, -14, -7, 7.8, C.plateSide, C.plate, C.plateSide);
+    bar(out, middle, axis, 7, 14, 7.8, C.plateSide, C.plate, C.plateSide);
+  }
+  return { data: new Float32Array(out), count: out.length / 9, flat };
+}
