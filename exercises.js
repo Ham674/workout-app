@@ -76,6 +76,66 @@ export const EXERCISES = {
       'Breathe out and pull it back up over your chest, keeping the same slight bend in your elbows.',
     ],
   },
+  'dumbbell-shoulder-press': {
+    name: 'Dumbbell shoulder press', equipment: 'Dumbbell', muscles: ['Shoulders', 'Triceps'],
+    main: 'front and side of shoulders', helping: 'triceps', ends: ['Down', 'Up'],
+    steps: [
+      'Set the back of the bench almost upright. Sit back against it with your feet flat on the floor.',
+      'Hold the dumbbells beside your ears, palms facing forward, with your elbows slightly in front of your body.',
+      'Breathe out and press straight up until your arms are straight. Don’t arch your lower back.',
+      'Breathe in and lower slowly until the dumbbells are level with your ears again.',
+    ],
+  },
+  'arnold-press': {
+    name: 'Arnold press', equipment: 'Dumbbell', muscles: ['Shoulders', 'Triceps'],
+    main: 'front and side of shoulders', helping: 'triceps', ends: ['Down', 'Up'],
+    steps: [
+      'Sit back against an almost upright bench with your feet flat on the floor.',
+      'Hold the dumbbells in front of your shoulders with your elbows bent and your palms facing you.',
+      'Breathe out and press up, opening your elbows and turning your palms so they face forward at the top.',
+      'Breathe in and lower slowly, turning your palms back to face you.',
+    ],
+  },
+  'dumbbell-lateral-raise': {
+    name: 'Dumbbell lateral raise', equipment: 'Dumbbell', muscles: ['Shoulders', 'Traps'],
+    main: 'side of shoulders', helping: 'front of shoulders, traps', ends: ['Down', 'Up'],
+    steps: [
+      'Stand tall with a dumbbell at each side, palms facing your body and elbows slightly bent.',
+      'Breathe out and raise your arms out to the sides, leading with your elbows.',
+      'Stop at shoulder height. Don’t swing or shrug.',
+      'Breathe in and lower slowly to your sides.',
+    ],
+  },
+  'dumbbell-front-raise': {
+    name: 'Dumbbell front raise', equipment: 'Dumbbell', muscles: ['Shoulders'],
+    main: 'front of shoulders', helping: 'side of shoulders', ends: ['Down', 'Up'],
+    steps: [
+      'Stand tall with the dumbbells in front of your thighs, palms facing your legs and elbows slightly bent.',
+      'Breathe out and raise both arms straight out in front of you.',
+      'Stop at shoulder height. Don’t lean back or swing.',
+      'Breathe in and lower slowly to your thighs.',
+    ],
+  },
+  'dumbbell-rear-delt-raise': {
+    name: 'Dumbbell rear delt raise', equipment: 'Dumbbell', muscles: ['Shoulders', 'Upper back'],
+    main: 'back of shoulders', helping: 'upper back', ends: ['Down', 'Up'],
+    steps: [
+      'Bend your knees slightly and lean forward from your hips with a flat back.',
+      'Let the dumbbells hang under your shoulders, palms facing each other and elbows slightly bent.',
+      'Breathe out and raise your arms out to the sides until your upper arms are level with your back.',
+      'Breathe in and lower slowly. Use a light weight so you don’t have to swing.',
+    ],
+  },
+  'dumbbell-upright-row': {
+    name: 'Dumbbell upright row', equipment: 'Dumbbell', muscles: ['Shoulders', 'Traps', 'Biceps'],
+    main: 'side of shoulders', helping: 'traps, biceps', ends: ['Down', 'Up'],
+    steps: [
+      'Stand tall with the dumbbells in front of your thighs, palms facing your legs.',
+      'Breathe out and lift your elbows up and out to the sides, keeping the dumbbells close to your body.',
+      'Stop when your elbows reach shoulder height, or lower if your shoulders feel pinched.',
+      'Breathe in and lower slowly to your thighs.',
+    ],
+  },
 };
 // The muscle map uses the same working muscles as the moving figure.
 for (const [key, exercise] of Object.entries(EXERCISES)) {

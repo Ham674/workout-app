@@ -85,7 +85,8 @@ export function draw(movement, t, seeThrough = 1, body = BODY) {
   const tools = { t, solid, block, put, flat, near, hull, joined, limb, round, group, seeThrough, muscle };
   // Only the arms and dumbbells move, so everything else is drawn once and kept.
   if (still.get(movement)?.body !== body) {
-    put(-999, shape([[-108, 0, -46], [84, 0, -46], [84, 0, 50], [-108, 0, 50]].map(flat), COLOURS.floor, 'none', 0));
+    const [back, front] = movement.floor || [-108, 84];
+    put(-999, shape([[back, 0, -46], [front, 0, -46], [front, 0, 50], [back, 0, 50]].map(flat), COLOURS.floor, 'none', 0));
     bench(tools, movement);
     person(tools, movement, body, false);
     still.set(movement, { body, parts });
@@ -114,7 +115,8 @@ const HIP = 1.5; // Where along the bench the hips are.
 // Tilts a point on the bench around the hips. A positive angle lifts the head end.
 const tilted = ([x, y], angle, lift = 0) => { const dx = x - HIP, dy = y - PAD; return [HIP + dx * Math.cos(angle) + dy * Math.sin(angle), PAD + lift - dx * Math.sin(angle) + dy * Math.cos(angle)]; };
 
-function bench({ block, put, flat, hull }, { angle = 0, lift = 0, pad = [-95, 9] }) {
+function bench({ block, put, flat, hull }, { angle = 0, lift = 0, pad = [-95, 9], standing }) {
+  if (standing) return;
   const C = COLOURS;
   // A flat board or beam between two points seen from the side. "a" and "b" are the ends of its top.
   const board = (a, b, thick, half, top, side, depth) => {
@@ -131,10 +133,10 @@ function bench({ block, put, flat, hull }, { angle = 0, lift = 0, pad = [-95, 9]
   const under = (x) => tilted([x, PAD - 7], angle, lift);
   if (angle > 0) {
     // Raised back rest with a flat seat
-    const top = under(-48);
-    foot(-62); foot(12);
-    board([-62, 7], [12, 7], 5, 3, C.steel, C.padSide, -299.5);
-    board([-56, 6], top, 5, 3, C.steel, C.padSide, -299);
+    const steep = angle > 1, top = under(steep ? -30 : -48), end = steep ? -44 : -62;
+    foot(end); foot(12);
+    board([end, 7], [12, 7], 5, 3, C.steel, C.padSide, -299.5);
+    board([end + 6, 6], top, 5, 3, C.steel, C.padSide, -299);
     post(8, 38);
     board(tilted([pad[0], PAD], angle, lift), tilted([-7, PAD], angle, lift), 7, 14, C.pad, C.padSide, -200);
     board([-4, PAD], [22, PAD], 7, 14, C.pad, C.padSide, -199);
@@ -151,12 +153,13 @@ function bench({ block, put, flat, hull }, { angle = 0, lift = 0, pad = [-95, 9]
 // Draws the arms if "moving" is true, or the rest of the body if it is false.
 function person(tools, movement, { slices, profiles, lengths, parts }, moving) {
   const { t, solid, put, near, hull, joined, limb, round: ball, group, seeThrough, muscle, flat } = tools, C = COLOURS;
-  const { angle = 0, lift = 0, works, arms, legs = {}, oneWeight, farLeg = -150 } = movement;
-  const colour = (name) => (works[name] ? C[works[name]] : null);
+  const { angle = 0, lift = 0, works, arms, legs = {}, oneWeight, standing, nearLeg = -60, farLeg = -150, farArm = -102 } = movement;
+  const colour = (name) => { const part = works[name.replace('3D', '')]; return part ? C[part] : null; };
   const light = 'rgba(255,255,255,.13)', dark = 'rgba(0,0,0,.17)';
 
   // The body is measured lying flat. On a tilted bench the back tilts with it, and on a raised one the lower back curves onto the seat.
-  const LEVEL = 50, curve = (x) => angle * (angle > 0 ? 1 - 0.75 * Math.max(0, Math.min(1, (x + 16) / 26)) : 1);
+  const sit = standing || angle <= 0 ? 0 : angle > 1 ? 0.35 : 0.75;
+  const LEVEL = 50, curve = (x) => angle * (sit ? 1 - sit * Math.max(0, Math.min(1, (x + 16) / 26)) : 1);
   const spine = (x) => { let c = [HIP, 0]; const steps = 24, d = (x - HIP) / steps; for (let i = 0; i < steps; i++) { const a = curve(HIP + d * (i + 0.5)); c = [c[0] + d * Math.cos(a), c[1] - d * Math.sin(a)]; } return c; };
   const known = new Map();
   const at = (x) => { const key = Math.round(x * 20); if (!known.has(key)) known.set(key, [spine(x), curve(x)]); return known.get(key); };
@@ -178,10 +181,14 @@ function person(tools, movement, { slices, profiles, lengths, parts }, moving) {
   }
 
   for (const side of [1, -1]) {
-    const s = side > 0 ? (p) => p : flip, skin = side > 0 ? C.body : C.far, calm = side > 0 ? C.muscle : C.farMuscle;
+    const s = side > 0 ? (p) => p : flip, bright = side > 0 || farArm > 0, skin = bright ? C.body : C.far, calm = bright ? C.muscle : C.farMuscle;
     if (!moving) {
       const skinAt = ([x, a]) => { const [, w, h] = slice(x); return [place([x, middle(h) + h * Math.cos(a), side * w * Math.sin(a)]), unit(aim([0, Math.cos(a) / h, side * Math.sin(a) / w], x))]; };
-      for (const { name, part, p, q } of parts) if (part === 'torso') { muscle(p.map(skinAt), colour(name) || C.muscle, -98, C.body); muscle(q.map(skinAt), light, -97.9, 'none', 0); }
+      for (const { name, part, p, q } of parts) {
+        if (part !== 'torso') continue;
+        const layer = name === 'Glutes' ? -99.9 : -98; // The thighs of a standing figure cover the glutes, but not the abs.
+        muscle(p.map(skinAt), colour(name) || C.muscle, layer, C.body); muscle(q.map(skinAt), light, layer + 0.05, 'none', 0);
+      }
       // Shade under the ribs and waist, where the body turns away from the light
       const under = [];
       for (let i = 0; i <= 20; i++) under.push([-48 + i * 2.6, 1.45]);
@@ -208,10 +215,10 @@ function person(tools, movement, { slices, profiles, lengths, parts }, moving) {
 
     if (!moving) {
       // Feet are flat on the floor, or hooked under the bar of a decline bench. The knee goes wherever the leg lengths put it.
-      const hip = place([HIP, 54.6, 9.4]), deep = side > 0 ? -60 : farLeg, hooked = legs.hooked;
-      // Legs drawn in front of the body are both in full light
-      const lit = deep > -100, legSkin = lit ? C.body : C.far, legCalm = lit ? C.muscle : C.farMuscle;
-      const knee = hooked ? add(hip, unit([Math.cos(angle), -Math.sin(angle), 0.06]), lengths.thigh) : bend(hip, legs.ankle || [52, 8.4, 17], lengths.thigh, lengths.shank, [1, 1, 0.12]);
+      const hip = place([HIP, 54.6, 9.4]), deep = side > 0 ? nearLeg : farLeg, hooked = legs.hooked;
+      // Legs level with the body or in front of it are in full light
+      const lit = deep > -110, legSkin = lit ? C.body : C.far, legCalm = lit ? C.muscle : C.farMuscle;
+      const knee = hooked ? add(hip, unit([Math.cos(angle), -Math.sin(angle), 0.06]), lengths.thigh) : bend(hip, legs.ankle || [52, 8.4, 17], lengths.thigh, lengths.shank, standing ? [1, 0, 0.1] : [1, 1, 0.12]);
       const ankle = hooked ? add(knee, unit(hooked), lengths.shank) : legs.ankle || [52, 8.4, 17];
       // The foot is part of the leg: heel, ankle, instep, ball and toes, measured from the ankle with the sole 8.4 below it
       const point = hooked ? 0.3 : 0, out = 0.14;
@@ -222,9 +229,9 @@ function person(tools, movement, { slices, profiles, lengths, parts }, moving) {
       const foot = [[heel, joint, instep], [shin, joint, instep], [heel, instep, arch], [heel, arch, ball2], [instep, arch, ball1, ball2], ...tips.map((tip) => [ball1, ball2, tip])].map((group) => hull(group.flat()));
       limb([...balls('thigh', hip, knee), ...balls('shank', knee, ankle)], legSkin, deep, foot);
       // Lets the hip run into the thigh without a line between them
-      if (lit) put(deep + 0.05, shape(hull([[s(place([-4.5, 52.6, 9])), 4.6], [s(add(hip, [0, 0.2, 0])), 6], [s(mix(hip, knee, 0.2)), 7]].flatMap(([c, r]) => ball(c, r))), legSkin, legSkin, 0));
+      if (deep > -100) put(deep + 0.05, shape(hull([[s(place([-4.5, 52.6, 9])), 4.6], [s(add(hip, [0, 0.2, 0])), 6], [s(mix(hip, knee, 0.2)), 7]].flatMap(([c, r]) => ball(c, r))), legSkin, legSkin, 0));
       const front = hooked ? [0.6, 0.8, 0] : [1, 0, 0];
-      wrap('thigh', hip, knee, [0, 1, 0], deep + 0.1, all, null, legSkin, legCalm);
+      wrap('thigh', hip, knee, [1, 1, 0], deep + 0.1, all, null, legSkin, legCalm);
       wrap('shank', knee, ankle, front, deep + 0.1, all, null, legSkin, legCalm);
       shade('thigh', hip, knee, deep + 0.15, 1); shade('shank', knee, ankle, deep + 0.15, 0.7, 0.8);
       const gaps = toes.slice(1).map(([x, z], i) => `M${[[(x + toes[i][0]) / 2 + 0.6, -5.9, (z + toes[i][1]) / 2], [(x + toes[i][0]) / 2 - 2, -5.2, (z + toes[i][1]) / 2]].map((p) => flat(onFoot(p)).map((v) => v.toFixed(1)).join(' ')).join('L')}`).join('');
@@ -244,7 +251,7 @@ function person(tools, movement, { slices, profiles, lengths, parts }, moving) {
     const hand = pose.reach ? add(root, pose.reach.map((v, i) => (i < 2 ? v * (lengths.upper + grasp) : v))) : add(add(root, unit(pose.upper), lengths.upper), unit(pose.fore), grasp);
     const elbow = pose.reach ? bend(root, hand, lengths.upper, grasp, pose.elbow) : add(root, unit(pose.upper), lengths.upper), foreWay = unit(sub(hand, elbow)), wrist = add(elbow, foreWay, lengths.fore);
     const upperWay = unit(sub(elbow, root)), inner = sub(hand, elbow), depth = -1000;
-    group(side > 0 ? 50 : -102, 1, () => {
+    group(side > 0 ? 50 : farArm, 1, () => {
       group(depth, side > 0 ? seeThrough : 1, () => {
         limb([...balls('upper', root, elbow), ...balls('fore', elbow, wrist)], skin, depth);
         wrap('upper', root, elbow, inner, depth + 0.1, (c) => !c, pose.shoulders);

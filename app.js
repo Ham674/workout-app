@@ -7,7 +7,7 @@ import {
 } from './model.js';
 import { AT_BOTTOM, LIBRARY, musclePicture, picture, positionAt, readyMade, showStill } from './library.js';
 
-const APP_VERSION = '1.3.2'; // Keep the same as VERSION in sw.js.
+const APP_VERSION = '1.4.0'; // Keep the same as VERSION in sw.js.
 const app = document.getElementById('app');
 const sheet = document.getElementById('sheet');
 const toastBox = document.getElementById('toast');
