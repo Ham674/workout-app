@@ -2,6 +2,7 @@ import { effort } from './movements.js';
 // Works out where every bone is at one moment of a movement.
 // Bones are aimed; nothing is ever stretched, so any body with the same bone names can make the same movements.
 const add = (a, b, k = 1) => a.map((v, i) => v + b[i] * k);
+const scale = (a, k) => a.map((v) => v * k);
 const sub = (a, b) => add(a, b, -1);
 const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
@@ -58,6 +59,7 @@ const over = (from, to, middle, round) => {
 // Of the shoulder, in centimetres: how round the joint is, and how long the side part is with the arm hanging and at shoulder height
 const UP = [degrees(70), degrees(155)];
 const ROUND = 4.5, HANGING = 13.2, RAISED = 6.1;
+const LATS = [35, 32, 43]; // The lats relaxed, with the elbow drawn right back, and with the arm overhead
 const HIP = 1.5, REST = degrees(45), BENT = degrees(125); // How far the elbow is bent when the arm muscles are relaxed, and when the biceps is shortest
 export const PAD = 45, BACK = 8.6; // Height of a flat bench, and from the middle of the hip joint to the bench under it
 export function pose(skeleton, movement, t, way = heldWay(skeleton, movement)) {
@@ -81,7 +83,7 @@ export function pose(skeleton, movement, t, way = heldWay(skeleton, movement)) {
   const look = body.look ?? movement.look ?? (stand ? 0 : angle > 1 ? 0 : degrees(-9)); // Lying down, the head rests on the bench
   ['neck01', 'neck02', 'head'].forEach((name, i) => set(name, pitch(angle + (look * (i + 1)) / 3)));
   const chest = turns[index.spine01], dumbbells = [], tense = [];
-  const flex = new Float32Array(16), lengths = {}, up = [], now = effort(movement, t);
+  const flex = new Float32Array(24), lengths = {}, up = [], now = effort(movement, t);
   // The chest and upper back bunch up towards the top of a movement they work in
   const works = (name) => Math.max(0, ...Object.entries(movement.works).map(([muscle, [, much]]) => (name.test(muscle) ? much : 0)));
   const bunching = { chest: works(/chest/), back: /Infraspinatus|Teres/.test(Object.keys(movement.works)) ? 1 : 0 };
@@ -93,7 +95,7 @@ export function pose(skeleton, movement, t, way = heldWay(skeleton, movement)) {
 
     // Legs: the foot stays on the floor and the knee goes where the leg lengths put it
     const hip = (set('pelvis' + s, turns[index.root]), set('upperleg01' + s, turns[index.root]));
-    const legs = body.legs || movement.legs || {}, hooked = legs.hooked, out = degrees(legs.out ?? 8);
+    const both = body.legs || movement.legs || {}, legs = both[side] || both, hooked = legs.hooked, out = degrees(legs.out ?? 8);
     const forward = mirror(legs.knee || (stand ? [Math.cos(out), 0, Math.sin(out)] : [1, 1, 0.12]));
     // Hooked legs lie along the bench and bend over its end; otherwise the feet are on the floor
     const knee = hooked ? add(hip, unit(mirror(hooked.thigh)), thigh) : bend(hip, mirror(legs.ankle || [50, ankleHigh, 17]), thigh, shank, forward);
@@ -105,22 +107,28 @@ export function pose(skeleton, movement, t, way = heldWay(skeleton, movement)) {
     const easy = times(swing(apply(turns[index.root], legRest[0]), sub(knee, hip)), turns[index.root]), legWay = unit(sub(knee, hip));
     set('upperleg01' + s, times(about(legWay, twist(easy, upperLeg, legWay) / 2), easy), hip);
     set('upperleg02' + s, upperLeg, along(hip, upperLeg, 'upperleg01' + s, 'upperleg02' + s)); set('lowerleg01' + s, lowerLeg, knee); set('lowerleg02' + s, lowerLeg);
-    const foot = hooked ? times(lowerLeg, pitch(degrees(-20))) : times(about([0, 1, 0], -(out - degrees(8)) * z), pitch(Math.PI / 2));
-    set('foot' + s, foot, ankle); set('toe1-1' + s, foot);
+    const foot = hooked ? times(lowerLeg, pitch(degrees(hooked.point ?? -20))) : times(about([0, 1, 0], -(out - degrees(8)) * z), pitch(Math.PI / 2 + degrees(legs.heel || 0)));
+    set('foot' + s, foot, ankle); set('toe1-1' + s, legs.heel ? times(foot, pitch(-degrees(legs.heel))) : foot);
 
     // Arms. Every bone keeps its length and only turns in its joint. The collarbone turns at its inner end, and the shoulder
     // socket goes only as far as that carries it: about 6 degrees up over the whole lift (Ludewig 2009), so 3 at shoulder height.
-    const arm = movement.arms(t), wayRest = sub(rest('lowerarm01' + s), rest('upperarm01' + s)), foreRest = sub(rest('wrist' + s), rest('lowerarm01' + s));
+    // Only where an exercise really moves the shoulder blades (rows and shrugs) does "blade" add more: degrees up, and back towards the spine.
+    const arm = movement.arms(t, side), blade = arm.blade || {}, wayRest = sub(rest('lowerarm01' + s), rest('upperarm01' + s)), foreRest = sub(rest('wrist' + s), rest('lowerarm01' + s));
     const girdle = (upper) => {
       const local = apply(back(chest), upper), raised = Math.acos(clamp(local[0], -1, 1));
       const lift = clamp((raised - degrees(45)) * 0.07, degrees(-2), degrees(6)), reachOut = clamp(local[1], -1, 1) * degrees(5);
-      const turn = times(chest, times(about([0, 1, 0], -lift * z), about([1, 0, 0], -reachOut * z)));
+      const turn = times(chest, times(about([0, 1, 0], -(lift + degrees(blade.up || 0)) * z), about([1, 0, 0], -(reachOut - degrees(blade.back || 0)) * z)));
       const root = places[index.spine01], collar = add(root, apply(chest, sub(rest('clavicle' + s), rest('spine01'))));
       return { raised, turn, socket: add(collar, apply(turn, sub(rest('upperarm01' + s), rest('clavicle' + s)))) };
     };
     const [middle, handle] = grip[side], handRest = sub(middle, rest('wrist' + s));
     let upper, fore;
-    if (arm.reach) {
+    if (arm.lean) {
+      // A straight-ish arm that holds him up: the wrist stays at one place in the room
+      const goal = arm.lean, long = Math.hypot(...wayRest), fores = Math.hypot(...foreRest);
+      upper = unit(sub(goal, places[index.spine01]));
+      for (let i = 0; i < 5; i++) { const { socket } = girdle(upper), elbow = bend(socket, goal, long, fores, mirror(arm.elbow)); upper = unit(sub(elbow, socket)); fore = unit(sub(goal, elbow)); }
+    } else if (arm.reach) {
       // The hands go to a place, and the elbow finds its own. The socket moves a little with the arm, so this settles in a few rounds.
       const long = Math.hypot(...wayRest), rest2 = Math.hypot(...foreRest) + Math.hypot(...handRest), whole = long + rest2;
       upper = unit(mirror(arm.reach));
@@ -153,22 +161,28 @@ export function pose(skeleton, movement, t, way = heldWay(skeleton, movement)) {
     // Every muscle goes from stretched (-1) through relaxed (0) to tensed (1), by how far it has shortened, since a muscle keeps its
     // volume: the shoulder parts by their length, and the arm by the elbow (biceps short when it bends, triceps when it straightens).
     // One that does the work bunches up further than one that is only shortened.
-    const soft = (v) => v * (1.5 - 0.5 * v * v), works = (name) => Object.keys(movement.works).some((muscle) => muscle.startsWith(name));
+    const soft = (v) => v * (1.5 - 0.5 * v * v), works = (name) => (side === 'R' || !movement.oneSided) && Object.keys(movement.works).some((muscle) => muscle.startsWith(name));
     const state = (v, name, idle) => (v > 0 ? soft(Math.min(1, v)) * (works(name) ? 0.6 + 0.4 * now : idle) : soft(Math.max(-1, v)));
     const bent = Math.acos(clamp(dot(upper, fore), -1, 1)), short = bent < REST ? bent / REST - 1 : (bent - REST) / (BENT - REST);
     const parts = lengths[side].map((long) => (long < HANGING ? (HANGING - long) / (HANGING - RAISED) : (HANGING - long) / 2));
-    flex.set([state(short, 'Biceps', 0.35), state(-short, 'Triceps', 0.35), state(short, 'Outer forearm', 0.35), ...parts.map((v, i) => state(v, ['Front', 'Side', 'Rear'][i] + ' shoulders', 0.6)), ...['chest', 'back'].map((part) => bunching[part] * t * t * (3 - 2 * t) * (part === 'chest' ? 1 - long : 1) - (part === 'chest' ? long : 0))], side === 'R' ? 0 : 8);
+    // The lats run from the lower back to the top of the upper arm, so they are longest with the arm forward or overhead
+    const low = add(places[index.spine02], apply(turns[index.spine02], sub([-26, -8, 6 * z], rest('spine02')))), pin = add(shoulder, apply(swung, scale(wayRest, 0.2)));
+    const latLong = Math.hypot(...sub(pin, low)), latShort = (LATS[0] - latLong) / (latLong < LATS[0] ? LATS[0] - LATS[1] : LATS[2] - LATS[0]);
+    lengths[side].lats = latLong; const lats = works('Lats') ? state(latShort, 'Lats', 0) : 0;
+    flex.set([state(short, 'Biceps', 0.35), state(-short, 'Triceps', 0.35), state(short, 'Outer forearm', 0.35), ...parts.map((v, i) => state(v, ['Front', 'Side', 'Rear'][i] + ' shoulders', 0.6)), ...['chest', 'back'].map((part) => bunching[part] * (side === 'R' || !movement.oneSided) * t * t * (3 - 2 * t) * (part === 'chest' ? 1 - long : 1) - (part === 'chest' ? long : 0)), lats, clamp((blade.back || 0) / 15, 0, 1) * (0.6 + 0.4 * now), arm.palm ? 3 : 0, clamp((blade.up || 0) / 20, 0, 1)], side === 'R' ? 0 : 12);
     const elbow = add(shoulder, apply(upperArm, wayRest)), lower = times(frame(fore, hinge), back(frame(foreRest, hingeRest)));
     const wrist = add(elbow, apply(lower, foreRest));
     // The hand closes round the handle, and the forearm twists only as far as it needs to
     const held = unit(mirror(arm.grip));
-    const hand = times(frame(held.map((v) => v * way), fore), back(frame(handle, handRest))), turned = twist(lower, hand, fore);
+    const holding = back(frame(handle, handRest)), straight = times(frame(held.map((v) => v * way), fore), holding), turned = twist(lower, straight, fore);
+    // An open hand bends at the wrist, so that the palm lies flat: "palm" is the way the fingers point
+    const hand = arm.palm ? times(frame(held.map((v) => v * way), mirror(arm.palm)), holding) : straight;
     strain += Math.abs(turned);
     set('lowerarm01' + s, lower, elbow);
     const half = times(about(fore, turned * 0.85), lower);
     set('lowerarm02' + s, half, along(elbow, half, 'lowerarm01' + s, 'lowerarm02' + s));
     set('wrist' + s, hand, wrist);
-    dumbbells.push({ middle: add(wrist, apply(hand, handRest)), axis: held });
+    if (!arm.palm) dumbbells.push({ middle: add(wrist, apply(hand, handRest)), axis: held });
   }
   // One dumbbell held in both hands hangs upright between them, its top plate resting on the hands
   if (movement.oneWeight) { const [a, b] = dumbbells; dumbbells.splice(0, 2, { middle: add(a.middle.map((v, i) => (v + b.middle[i]) / 2), [0, 1, 0], -movement.oneWeight), axis: [0, 1, 0] }); }

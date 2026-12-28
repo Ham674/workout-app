@@ -30,12 +30,12 @@ const VIEW = `
 const BODY_VERTEX = `#version 300 es
   precision highp float; precision highp int;
   in vec3 point, normal0; in vec2 uv; in vec4 joints, weights; in vec4 kind; in vec4 shape; in vec3 tensed, stretched, tensedNormal, stretchedNormal, raised, raisedNormal;
-  uniform float flex[16]; // How far each muscle that changes shape is towards tensed (1) or stretched (-1): eight for his right side, then his left
+  uniform float flex[24]; // How far each muscle that changes shape is towards tensed (1) or stretched (-1): twelve for his right side, then his left
   uniform vec2 up; // How far each arm is towards overhead, right and left
   uniform vec4 tense; // Traps and lats, for his right side and then his left
-  uniform vec4 bones[${MALE.bones.length * 3}], spins[${MALE.bones.length * 2}]; invariant gl_Position; out vec2 at; out vec3 facing; out float arm; ${VIEW}
+  uniform vec4 bones[${MALE.bones.length * 3}], spins[${MALE.bones.length * 2}]; invariant gl_Position; out vec2 at; out vec3 facing; out float arm, half_; ${VIEW}
   void main() {
-    float near = kind.x, calm = kind.y, firm = kind.z, driver = kind.w * 255.;
+    half_ = point.z; float near = kind.x, calm = kind.y, firm = kind.z, driver = kind.w * 255.;
     vec4 a = vec4(0.), b = a, c = a;
     vec4 q = vec4(0.), d = q, first = spins[int(joints[0]) * 2];
     for (int i = 0; i < 4; i++) {
@@ -45,7 +45,7 @@ const BODY_VERTEX = `#version 300 es
     float size = length(q); q /= size; d /= size;
     vec2 pull = point.z > 0. ? tense.xy : tense.zw;
     // "driver" says which muscle a spot follows; a fraction shares it between two parts of the shoulder
-    float follow = driver / 30. - 1., how = 0.; if (driver > 0.) { int one = int(follow + .01) + (point.z > 0. ? 0 : 8); how = mix(flex[one], flex[min(one + 1, 15)], max(0., fract(follow + .01) - .01)); }
+    float follow = driver / 21. - 1., how = 0.; if (driver > 0.) { int one = int(follow + .01) + (point.z > 0. ? 0 : 12); how = mix(flex[one], flex[min(one + 1, 23)], max(0., fract(follow + .01) - .01)); }
     float high = point.z > 0. ? up.x : up.y;
     vec3 normal = normalize(normal0 + raisedNormal * high * 2.016 + (how > 0. ? tensedNormal * how : stretchedNormal * -how) * 2.016);
     vec3 p = point + raised * high * 8.467 + (how > 0. ? tensed * how : stretched * -how) * 4.233 + shape.xyz * 6.35 * mix(pull.y, pull.x, shape.w);
@@ -55,13 +55,14 @@ const BODY_VERTEX = `#version 300 es
     at = uv; arm = near; facing = n; gl_Position = placed(there, n, calm);
   }`;
 const BODY_COLOUR = `#version 300 es
-  precision highp float; in vec2 at; in vec3 facing; in float arm; out vec4 colour;
-  uniform sampler2D which, drawn; uniform vec4 paint[${MALE.names.length}]; uniform vec3 body, line, light; uniform float edge, clear, without;
+  precision highp float; in vec2 at; in vec3 facing; in float arm, half_; out vec4 colour;
+  uniform sampler2D which, drawn; uniform vec4 paint[${MALE.names.length * 2}]; // His right side, then his left
+  uniform vec3 body, line, light; uniform float edge, clear, without;
   void main() {
     if (without > 0. && arm > .5) discard;
     float see = mix(1., clear, smoothstep(.35, .75, arm));
     if (edge > 0.) { colour = vec4(line * see, see); return; }
-    vec4 paper = texture(drawn, at); vec4 muscle = paint[int(texture(which, at).r * 51. + .5)];
+    vec4 paper = texture(drawn, at); vec4 muscle = paint[int(texture(which, at).r * 51. + .5) + (half_ > 0. ? 0 : ${MALE.names.length})];
     float on = smoothstep(.25, .75, paper.g);
     if (!gl_FrontFacing) on = 0.;
     vec3 c = mix(body, mix(muscle.rgb, vec3(1.), .13 * smoothstep(.2, .8, paper.b)), on);
@@ -161,7 +162,7 @@ export function draw(target, movement, t, seeThrough = 1) {
   const area = [box[0] - (wide - box[2]) / 2, box[1] - (high - box[3]) / 2, wide, high];
   for (const { p, at } of [propProgram, bodyProgram]) { gl.useProgram(p); gl.uniform4f(at('turn'), Math.cos(turn), Math.sin(turn), Math.cos(tilt), Math.sin(tilt)); gl.uniform4f(at('box'), ...area); gl.uniform3f(at('line'), ...rgb(COLOURS.edge)); }
   gl.bindBuffer(gl.ARRAY_BUFFER, propBuffer); gl.bufferData(gl.ARRAY_BUFFER, things.data, gl.DYNAMIC_DRAW);
-  const { at } = bodyProgram, now = effort(movement, t), plain = [...rgb(COLOURS.muscle), 0], paint = MALE.names.flatMap((name) => { const work = movement.works[name]; return work ? working(work, now) : plain; });
+  const { at } = bodyProgram, now = effort(movement, t), plain = [...rgb(COLOURS.muscle), 0], paint = [false, true].flatMap((left) => MALE.names.flatMap((name) => { const work = movement.works[name]; return work && !(left && movement.oneSided && !movement.oneSided.includes(name)) ? working(work, now) : plain; }));
   gl.uniform4fv(at('bones'), body.matrices); gl.uniform4fv(at('spins'), body.spins); gl.uniform4f(at('tense'), ...body.tense); gl.uniform2f(at('up'), ...body.up); gl.uniform1fv(at('flex'), body.flex); gl.uniform4fv(at('paint'), paint);
   gl.uniform3f(at('body'), ...rgb(COLOURS.body));
   // The light comes from above, a little to the viewer's left

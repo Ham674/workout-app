@@ -133,6 +133,46 @@ export const EXERCISES = {
       'Breathe in and lower slowly to your thighs.',
     ],
   },
+  'one-arm-dumbbell-row': {
+    name: 'One-arm dumbbell row', equipment: 'Dumbbell', muscles: ['Lats', 'Traps', 'Upper back', 'Biceps'],
+    main: 'lats, middle of the traps', helping: 'upper back, back of shoulders, biceps', ends: ['Down', 'Up'],
+    steps: [
+      'Put your left hand and left knee on a bench, with your right foot on the floor and your back flat.',
+      'Let the dumbbell hang straight down from your right shoulder, palm facing your body.',
+      'Breathe out and pull your elbow up and back, close to your side, until the dumbbell is beside your lower ribs. Don’t twist your body.',
+      'Breathe in and lower slowly until your arm is straight. Finish the set, then swap sides.',
+    ],
+  },
+  'bent-over-dumbbell-row': {
+    name: 'Bent-over dumbbell row', equipment: 'Dumbbell', muscles: ['Lats', 'Traps', 'Upper back', 'Biceps', 'Lower back'],
+    main: 'lats, middle of the traps', helping: 'upper back, back of shoulders, biceps, lower back', ends: ['Down', 'Up'],
+    steps: [
+      'Bend your knees slightly and push your hips back until you are leaning well forward, with a flat back.',
+      'Let the dumbbells hang straight down, palms facing each other.',
+      'Breathe out and pull your elbows up and back, close to your sides, until the dumbbells are beside your waist. Squeeze your shoulder blades together.',
+      'Breathe in and lower slowly until your arms are straight. Keep your body still throughout.',
+    ],
+  },
+  'chest-supported-dumbbell-row': {
+    name: 'Chest-supported dumbbell row', equipment: 'Dumbbell', muscles: ['Lats', 'Traps', 'Upper back', 'Biceps'],
+    main: 'lats, middle of the traps', helping: 'upper back, back of shoulders, biceps', ends: ['Down', 'Up'],
+    steps: [
+      'Set the bench to about 40 degrees. Lie with your chest on it, your head above the top and the balls of your feet on the floor.',
+      'Let the dumbbells hang straight down, palms facing each other.',
+      'Breathe out and pull your elbows up and back, squeezing your shoulder blades together. Keep your chest on the bench.',
+      'Pause for a moment, then breathe in and lower slowly until your arms are straight.',
+    ],
+  },
+  'dumbbell-shrug': {
+    name: 'Dumbbell shrug', equipment: 'Dumbbell', muscles: ['Traps', 'Forearms'],
+    main: 'upper traps', helping: 'middle of the traps, forearms', ends: ['Down', 'Up'],
+    steps: [
+      'Stand tall with a dumbbell at each side, palms facing your body and arms straight.',
+      'Breathe out and lift your shoulders straight up towards your ears. Don’t roll them or bend your elbows.',
+      'Hold for a second at the top, with your neck relaxed.',
+      'Breathe in and lower slowly until your shoulders are all the way down.',
+    ],
+  },
   'dumbbell-biceps-curl': {
     name: 'Dumbbell biceps curl', equipment: 'Dumbbell', muscles: ['Biceps', 'Forearms'],
     main: 'biceps', helping: 'outer forearms, front of shoulders', ends: ['Down', 'Up'],

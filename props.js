@@ -29,8 +29,8 @@ function bar(out, middle, axis, from, to, r, side, face, dot) {
 
 // Benches. Boards are placed along the back: "u" runs from the hips towards the feet and "v" up out of the bench.
 const HALF = 14, SEAT = 45, STEEL = 3;
-function bench(out, { angle = 0, pad = [-97, 8], standing }, { hips, hold }, C) {
-  if (standing) return;
+function bench(out, { angle = 0, pad = [-97, 8], standing, beside, under: lying }, { hips, hold }, C) {
+  if (standing && !beside && !lying) return;
   const c = Math.cos(angle), s = Math.sin(angle), spot = (u, v) => [hips[0] + u * c + v * s, hips[1] - u * s + v * c];
   // A board between two points of its top edge, seen from the side
   const board = (a, b, thick, half, top, side) => {
@@ -39,7 +39,19 @@ function bench(out, { angle = 0, pad = [-97, 8], standing }, { hips, hold }, C) 
   };
   const foot = (x) => board([x - 3, 4], [x + 3, 4], 4, 20, C.steel, C.padSide), post = (x, high) => block(out, [x, (4 + high) / 2, 0], [[1, 0, 0], [0, 1, 0], [0, 0, 1]], [STEEL, (high - 4) / 2, STEEL], C.steel, C.padSide);
   const BACK = 8.6, under = (u) => spot(u, -BACK - 7), pads = (from, to) => board(spot(from, -BACK), spot(to, -BACK), 7, HALF, C.pad, C.padSide);
-  if (!angle) {
+  if (beside) {
+    // A flat bench along his left side, for one knee and one hand: "beside" is where it starts and ends
+    const [from, to, z] = beside, start = out.length;
+    for (const x of [from + 18, to - 18]) { foot(x); post(x, SEAT - 7); }
+    board([from, SEAT], [to, SEAT], 7, HALF, C.pad, C.padSide);
+    for (let i = start; i < out.length; i += 9) out[i + 2] += z;
+  } else if (lying) {
+    // A raised bench under his front: "lying" is its lower and upper end, and how high it slopes
+    const { from, to, slope } = lying, a = [from[0], from[1]], b = [from[0] + to * Math.cos(slope), from[1] + to * Math.sin(slope)], at = (k) => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k];
+    const [low, high] = [at(0.12), at(0.72)], end = high[0] + 16;
+    foot(low[0]); foot(end); board([low[0], 7], [end, 7], 5, 3, C.steel, C.padSide); post(low[0], low[1] - 8); board([end - 3, 6], [high[0], high[1] - 8], 5, 3, C.steel, C.padSide);
+    board(a, b, 7, HALF, C.pad, C.padSide);
+  } else if (!angle) {
     for (const x of [-68, -6]) { foot(x); post(x, SEAT - 7); }
     pads(...pad);
   } else if (angle > 0) {

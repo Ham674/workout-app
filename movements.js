@@ -1,4 +1,6 @@
 // How each exercise moves. Only what differs between exercises is here; figure3d.js draws them.
+//   oneSided  only his right side works, except for the muscles listed; arms(t, side) then says what each arm does
+//   beside, under  a bench for a knee and a hand, or one to lie on face down
 //   alt      what the picture shows at t = 0 and at t = 1. t = 0 is always the end reached by lowering.
 //   view     where it is seen from, and the part of the drawing that is shown
 //   works    each working muscle, by its name in body3d.js, and how much it works
@@ -53,6 +55,12 @@ const fly = (open, closed, forward, grip) => (t) => {
   const a = open + (closed - open) * t, way = (d) => [forward, Math.cos(degrees(d)), Math.sin(degrees(d))];
   return { upper: way(a + BEND / 2), fore: way(a - BEND / 2), grip };
 };
+
+const ROWING = { Lats: main(), 'Middle traps': main(0.8), 'Teres major': help(0.8), 'Rear shoulders': help(0.8), 'Lower traps': help(0.6), Infraspinatus: help(0.6), ...biceps(0.6), Brachialis: help(0.6), 'Outer forearm': help(0.4) };
+const DRAWN_BACK = (t) => ({ back: -4 + 19 * t * t * (3 - 2 * t) });
+// The arms hang straight down, then the elbows lead back past the body while the forearms stay close to upright
+const pull = (hang, high, fore) => move(hang, high, [0.1, -1, 0], fore, [1, 0, 0]);
+const PULL_FLAT = pull([-0.03, -1, 0.17], [-0.93, 0.12, 0.34], [0.36, -0.93, -0.03]), PULL_LEANING = pull([-0.03, -1, 0.17], [-0.88, -0.2, 0.38], [0.36, -0.93, -0.03]), PULL_WIDE = pull([-0.03, -1, 0.2], [-0.84, -0.2, 0.5], [0.36, -0.93, 0]);
 
 const SEATED = { view: { turn: -0.95, tilt: 0.32, box: [-100, -179, 215, 203] }, angle: degrees(76), pad: [-66, 9], floor: [-62, 78] };
 const STANDING = { view: { turn: -0.95, tilt: 0.24, box: [-103, -187, 212, 201] }, standing: true, angle: degrees(90), legs: { ankle: [4, 7.7, 14] }, floor: [-46, 56] };
@@ -140,6 +148,35 @@ export const MOVEMENTS = {
     effort: RAISING,
     works: { 'Side shoulders': main(), 'Upper traps': help(0.9), 'Middle traps': help(0.6), 'Front shoulders': help(0.7), ...biceps(0.5), Brachialis: help(0.5), 'Outer forearm': help(0.35), Serratus: help(0.4) },
     arms: move([0.21, -0.97, 0.1], [0.36, -0.06, 0.93], [0.45, -0.9, -0.04], [0.25, -0.5, -0.83], [0, 0, 1]),
+  },
+  // Rows. "blade" is how far the shoulder blades move, in degrees: in a row they draw back by about 15 (Oyama 2010), in a shrug they lift.
+  'one-arm-dumbbell-row': {
+    ...STANDING, alt: ['One hand and knee on a bench, the other arm hanging straight with a dumbbell', 'Elbow drawn back past the body, the dumbbell beside the lower ribs'],
+    view: { turn: 0.55, tilt: 0.5, box: [-100, -150, 200, 187] }, oneSided: ['Lower back'], beside: [-42, 74, -15], floor: [-78, 104],
+    effort: RAISING, works: { ...ROWING, 'Lower back': help(0.3) },
+    body: () => ({ angle: degrees(169), hips: [-6, 94.8], look: degrees(-12), legs: { R: { ankle: [-14, 7.7, 19] }, L: { hooked: { thigh: [0.06, -1, 0.06], shin: [-1, -0.03, 0.02], point: -62 } } } }),
+    arms: (t, side) => (side === 'L' ? { lean: [46, 49, -17], elbow: [-0.6, 0, 1], palm: [1, 0, 0], grip: [0, 0, 1] }
+      : { ...PULL_FLAT(t), blade: DRAWN_BACK(t) }),
+  },
+  'bent-over-dumbbell-row': {
+    ...STANDING, alt: ['Leaning forward with a flat back, arms hanging straight', 'Elbows drawn back past the body, dumbbells beside the waist'],
+    view: { turn: 0.8, tilt: 0.45, box: [-90, -164, 200, 187] },
+    body: () => ({ angle: degrees(143), hips: [-11, 92.5], look: degrees(-16), legs: { ankle: [4, 7.7, 14] } }), floor: [-46, 84],
+    effort: RAISING, works: { ...ROWING, 'Lower back': help(0.8) },
+    arms: (t) => ({ ...PULL_LEANING(t), blade: DRAWN_BACK(t) }),
+  },
+  'chest-supported-dumbbell-row': {
+    ...STANDING, alt: ['Chest on a raised bench, arms hanging straight', 'Elbows drawn back past the body, dumbbells beside the bench'],
+    view: { turn: 0.8, tilt: 0.45, box: [-112, -156, 200, 187] }, under: { from: [0, 45], to: 78, slope: degrees(40) },
+    body: () => ({ angle: degrees(140), hips: [1.5, 67.7], look: degrees(-12), legs: { ankle: [-74, 17, 13], heel: 45 } }), floor: [-100, 84],
+    effort: RAISING, works: ROWING,
+    arms: (t) => ({ ...PULL_WIDE(t), blade: DRAWN_BACK(t) }),
+  },
+  'dumbbell-shrug': {
+    ...STANDING, view: { turn: 1.1, tilt: 0.2, box: [-103, -190, 212, 201] }, alt: ['Standing, arms straight at the sides', 'Shoulders lifted straight up towards the ears, arms still straight'],
+    effort: RAISING,
+    works: { 'Upper traps': main(), 'Middle traps': help(0.5), 'Inner forearm': help(0.4), 'Outer forearm': help(0.4) },
+    arms: (t) => ({ upper: [0, -0.98, 0.2], fore: [0.1, -0.985, 0.13], grip: [1, 0, 0], blade: { up: 20 * t, back: 2 * t } }),
   },
   'dumbbell-biceps-curl': {
     // Shown from close by, so the muscles changing shape are easy to see
