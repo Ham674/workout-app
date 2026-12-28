@@ -1,6 +1,6 @@
 // Keeps a full copy of the app on the phone so it works in airplane mode.
 // Change VERSION here and in app.js together whenever any file changes.
-const VERSION = '1.8.1';
+const VERSION = '1.9.0';
 const PREFIX = 'workout-app-';
 const CACHE = PREFIX + VERSION;
 const FILES = ['./', 'index.html', 'style.css', 'app.js', 'model.js', 'storage.js', 'library.js', 'muscle-map.js',

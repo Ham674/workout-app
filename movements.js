@@ -2,7 +2,6 @@
 //   alt      what the picture shows at t = 0 and at t = 1. t = 0 is always the end reached by lowering.
 //   view     where it is seen from, and the part of the drawing that is shown
 //   works    each working muscle, by its name in body3d.js, and how much it works
-//   shapes   muscles that bunch fully when short; without it the arm muscles keep one shape (a trial, on the curl)
 //   effort   when in the movement they work hardest
 //   angle    tilt of the bench: positive lifts the head end, negative lowers it
 //   standing no bench: "angle" is then how far he leans forward, from 90 degrees when upright; "hips" and "look" place the hips and tilt the head
@@ -87,17 +86,17 @@ export const MOVEMENTS = {
     alt: ['Arms wide, dumbbells level with the chest, elbows slightly bent', 'Dumbbells together above the chest'],
     view: { ...FROM_HEAD, box: [-109, -139, 196, 183] }, effort: SWEEPING,
     works: { ...CHEST, 'Front shoulders': help(0.8), ...biceps(0.5) },
-    arms: fly(82, -9, 0.1, [1, 0, 0]),
+    arms: fly(82, -4.5, 0.1, [1, 0, 0]),
   },
   'incline-dumbbell-flyes': {
     alt: ['Leaning back on a raised bench, arms wide, dumbbells level with the chest', 'Dumbbells together above the chest'],
     view: FROM_FRONT, effort: SWEEPING,
     works: { ...UPPER_CHEST, 'Front shoulders': help(0.9), ...biceps(0.5) }, angle: degrees(30),
-    arms: fly(82, -9, 0.06, [1, 0, 0]),
+    arms: fly(82, -4.5, 0.06, [1, 0, 0]),
   },
   'dumbbell-pullover': {
     alt: ['One dumbbell held in both hands, lowered behind the head', 'Arms straight, the dumbbell above the chest'],
-    view: { ...FROM_HEAD, box: [-112, -132, 190, 177.5] }, effort: SWEEPING,
+    view: { ...FROM_HEAD, tilt: 0.85, box: [-112, -128, 190, 177.5] }, effort: SWEEPING,
     works: { ...CHEST, Lats: help(0.9), 'Triceps, inner': help(0.9), 'Teres major': help(0.6), 'Rear shoulders': help(0.5), Serratus: help(0.6) }, pad: [-88, 8], oneWeight: 5,
     // The elbows stay a little bent and the dumbbell hangs upright the whole way, passing over the head and behind it
     arms: (t) => { const a = degrees(-88 + 92 * t); return { reach: [0.9 * Math.sin(a), 0.9 * Math.cos(a), 5], elbow: [0.8 * Math.cos(a), -0.8 * Math.sin(a), 0.7], grip: [0, 0, 1] }; },
@@ -123,7 +122,7 @@ export const MOVEMENTS = {
     arms: move([0, -0.97, 0.24], [0, 0, 1], [0.12, -0.98, 0.14], [0.13, -0.03, 0.99], [1, 0, 0]),
   },
   'dumbbell-front-raise': {
-    ...STANDING, alt: ['Standing, dumbbells in front of the thighs', 'Arms straight out in front at shoulder height'],
+    ...STANDING, view: { turn: -1.25, tilt: 0.35, box: [-103, -184, 212, 201] }, alt: ['Standing, dumbbells in front of the thighs', 'Arms straight out in front at shoulder height'],
     effort: RAISING,
     works: { 'Front shoulders': main(), 'Side shoulders': help(0.6), 'Upper chest': help(0.7), 'Upper traps': help(0.4), Serratus: help(0.5) },
     arms: move([0.21, -0.97, 0.1], [0.99, -0.04, 0.06], [0.45, -0.9, -0.04], [0.98, 0.14, -0.04], [0, 0, 1]),
@@ -145,10 +144,10 @@ export const MOVEMENTS = {
   'dumbbell-biceps-curl': {
     // Shown from close by, so the muscles changing shape are easy to see
     ...STANDING, view: { turn: -0.5, tilt: 0.14, box: [-54, -188, 128, 121.3], close: true }, alt: ['Standing, arms straight at the sides, palms facing forward', 'Elbows bent, dumbbells in front of the shoulders'],
-    effort: RAISING, shapes: ['Biceps', 'Forearms'], held: 1,
+    effort: RAISING, held: 1,
     works: { 'Biceps, outer': main(), 'Biceps, inner': main(), Brachialis: help(0.9), 'Outer forearm': help(0.7), 'Front shoulders': help(0.35) },
     // Only the elbows bend: the upper arms stay by the sides. The palms turn from half to fully forward as the dumbbells leave the thighs.
-    arms: curl([0.05, -0.98, 0.16], [0.98, 0, 0.12], 17, 124, turn([0.75, 0, 0.66], [0, 0, 1])),
+    arms: curl([0.05, -0.97, 0.24], [0.98, 0, 0.12], 17, 124, turn([0.75, 0, 0.66], [0, 0, 1])),
   },
   'dumbbell-squat': {
     ...STANDING, view: { turn: -0.85, tilt: 0.24, box: [-103, -190, 212, 204] }, alt: ['Squatting, thighs level with the floor', 'Standing tall, dumbbells at the sides'],

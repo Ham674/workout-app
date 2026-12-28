@@ -35,7 +35,7 @@ function bend(root, end, a, b, towards) {
 
 const known = new WeakMap();
 export function skeleton(body) {
-  if (!known.has(body)) known.set(body, { list: body.bones.map(([name, parent, ...p]) => ({ name, parent, head: p.slice(0, 3) })), index: Object.fromEntries(body.bones.map(([name], i) => [name, i])), grip: body.grip });
+  if (!known.has(body)) known.set(body, { list: body.bones.map(([name, parent, ...p]) => ({ name, parent, head: p.slice(0, 3) })), index: Object.fromEntries(body.bones.map(([name], i) => [name, i])), grip: body.grip, delts: body.delts });
   return known.get(body);
 }
 
@@ -49,10 +49,19 @@ function heldWay(body, movement) {
   return ways.get(movement);
 }
 
+// Length of a muscle that runs from "from" to "to" over a round joint at "middle"
+const over = (from, to, middle, round) => {
+  const a = sub(from, middle), b = sub(to, middle), la = Math.hypot(...a), lb = Math.hypot(...b), angle = Math.acos(clamp(dot(a, b) / la / lb, -1, 1));
+  const wrap = angle - Math.acos(round / la) - Math.acos(round / lb);
+  return wrap > 0 ? Math.sqrt(la * la - round * round) + Math.sqrt(lb * lb - round * round) + round * wrap : Math.hypot(...sub(a, b));
+};
+// Of the shoulder, in centimetres: how round the joint is, and how long the side part is with the arm hanging and at shoulder height
+const UP = [degrees(70), degrees(155)];
+const ROUND = 4.5, HANGING = 13.2, RAISED = 6.1;
 const HIP = 1.5, REST = degrees(45), BENT = degrees(125); // How far the elbow is bent when the arm muscles are relaxed, and when the biceps is shortest
 export const PAD = 45, BACK = 8.6; // Height of a flat bench, and from the middle of the hip joint to the bench under it
 export function pose(skeleton, movement, t, way = heldWay(skeleton, movement)) {
-  way = movement.held || way; const { list, index, grip } = skeleton; let strain = 0;
+  way = movement.held || way; const { list, index, grip, delts } = skeleton; let strain = 0;
   const rest = (name) => list[index[name]].head, turns = [], places = [];
   const stand = movement.standing, body = movement.body ? movement.body(t) : {}, angle = body.angle ?? movement.angle ?? 0, round = body.round || 0;
   const pitch = (a) => about([0, 0, 1], -a);
@@ -72,7 +81,9 @@ export function pose(skeleton, movement, t, way = heldWay(skeleton, movement)) {
   const look = body.look ?? movement.look ?? (stand ? 0 : angle > 1 ? 0 : degrees(-9)); // Lying down, the head rests on the bench
   ['neck01', 'neck02', 'head'].forEach((name, i) => set(name, pitch(angle + (look * (i + 1)) / 3)));
   const chest = turns[index.spine01], dumbbells = [], tense = [];
-  let overhead = 0; const flex = new Float32Array(8), now = effort(movement, t);
+  const flex = new Float32Array(16), lengths = {}, up = [], now = effort(movement, t);
+  // The chest and upper back bunch up towards the top of a movement they work in
+  const bunching = { chest: /chest/.test(Object.keys(movement.works)), back: /Infraspinatus|Teres/.test(Object.keys(movement.works)) };
   let hold = null;
 
   for (const side of ['R', 'L']) {
@@ -121,7 +132,8 @@ export function pose(skeleton, movement, t, way = heldWay(skeleton, movement)) {
     const { raised, turn: settled } = girdle(upper);
     // As the arm rises, the traps shorten and swell, and the lats are pulled long and thin (0 to 1)
     const high = clamp((raised - degrees(25)) / degrees(65), 0, 1), ease = high * high * (3 - 2 * high);
-    overhead = Math.max(overhead, clamp((raised - degrees(60)) / degrees(80), 0, 1));
+    // Past shoulder height, the shoulder takes its overhead shape (0 to 1)
+    const above = clamp((raised - UP[0]) / (UP[1] - UP[0]), 0, 1); up.push(above * above * (3 - 2 * above));
     tense.push(ease * (movement.works['Upper traps'] ? 1 : 0.4), ease);
     set('clavicle' + s, settled);
     set('shoulder01' + s, settled);
@@ -132,13 +144,17 @@ export function pose(skeleton, movement, t, way = heldWay(skeleton, movement)) {
     // evenly from there to the elbow: the skin is shared between these two bones that way (see build.py).
     set('upperarm01' + s, swung, shoulder);
     set('upperarm02' + s, upperArm, along(shoulder, upperArm, 'upperarm01' + s, 'upperarm02' + s));
-    // As the elbow bends, the biceps goes from stretched (-1) through relaxed (0) to tensed (1), and the triceps the other way.
-    // A muscle that does the work bunches up further than one that is only shortened.
-    if (movement.shapes) {
-      const bent = Math.acos(clamp(dot(upper, fore), -1, 1)), short = bent < REST ? bent / REST - 1 : Math.min(1, (bent - REST) / (BENT - REST)), soft = (v) => v * (1.5 - 0.5 * v * v);
-      const state = (v, group) => (v > 0 ? soft(v) * (movement.shapes.includes(group) ? 0.6 + 0.4 * now : 0.35) : soft(v));
-      flex.set([state(short, 'Biceps'), state(-short, 'Triceps'), state(short, 'Forearms')], side === 'R' ? 0 : 4);
-    }
+    // The front, side and back of the shoulder run from the collarbone and shoulder blade to one spot halfway down the arm
+    const [ball, tip, ...tops] = delts[side], end = add(shoulder, apply(swung, sub(tip, ball)));
+    lengths[side] = tops.map((top) => over(add(shoulder, apply(settled, sub(top, ball))), end, shoulder, ROUND));
+    // Every muscle goes from stretched (-1) through relaxed (0) to tensed (1), by how far it has shortened, since a muscle keeps its
+    // volume: the shoulder parts by their length, and the arm by the elbow (biceps short when it bends, triceps when it straightens).
+    // One that does the work bunches up further than one that is only shortened.
+    const soft = (v) => v * (1.5 - 0.5 * v * v), works = (name) => Object.keys(movement.works).some((muscle) => muscle.startsWith(name));
+    const state = (v, name, idle) => (v > 0 ? soft(Math.min(1, v)) * (works(name) ? 0.6 + 0.4 * now : idle) : soft(Math.max(-1, v)));
+    const bent = Math.acos(clamp(dot(upper, fore), -1, 1)), short = bent < REST ? bent / REST - 1 : (bent - REST) / (BENT - REST);
+    const parts = lengths[side].map((long) => (long < HANGING ? (HANGING - long) / (HANGING - RAISED) : (HANGING - long) / 2));
+    flex.set([state(short, 'Biceps', 0.35), state(-short, 'Triceps', 0.35), state(short, 'Outer forearm', 0.35), ...parts.map((v, i) => state(v, ['Front', 'Side', 'Rear'][i] + ' shoulders', 0.6)), ...['chest', 'back'].map((part) => (bunching[part] ? t * t * (3 - 2 * t) : 0))], side === 'R' ? 0 : 8);
     const elbow = add(shoulder, apply(upperArm, wayRest)), lower = times(frame(fore, hinge), back(frame(foreRest, hingeRest)));
     const wrist = add(elbow, apply(lower, foreRest));
     // The hand closes round the handle, and the forearm twists only as far as it needs to
@@ -163,7 +179,7 @@ export function pose(skeleton, movement, t, way = heldWay(skeleton, movement)) {
     const [x, y, z, w] = q, [a, b, c] = [3, 7, 11].map((k) => matrices[i * 12 + k] / 2);
     spins.set([...q, a * w + b * z - c * y, b * w + c * x - a * z, c * w + a * y - b * x, -a * x - b * y - c * z], i * 8);
   });
-  return { matrices, spins, dumbbells, places, strain, tense, flex, overhead, hold, hips: at };
+  return { matrices, spins, dumbbells, places, strain, tense, flex, lengths, up, hold, hips: at };
 }
 // Which way the front of the leg faces: the way the knee bends, or straight ahead when the leg is straight
 function forwardOf(knee, hip, ankle, forward) {
