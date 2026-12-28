@@ -5,8 +5,9 @@ import {
   localDate, makeBackup, matchingSet, newId, newSessionItem, newSet, newestFirst, parseReps, parseWeight, readFile,
   showDate, showNumber, showSet, startSession, swapExercise,
 } from './model.js';
+import { AT_BOTTOM, LIBRARY, musclePicture, picture, positionAt, readyMade, still } from './library.js';
 
-const APP_VERSION = '1.0.1'; // Keep the same as VERSION in sw.js.
+const APP_VERSION = '1.1.0'; // Keep the same as VERSION in sw.js.
 const app = document.getElementById('app');
 const sheet = document.getElementById('sheet');
 const toastBox = document.getElementById('toast');
@@ -246,11 +247,25 @@ function routineScreen(id) {
 
 // ---------- Pieces shared by routines, workouts and history ----------
 
-function exerciseHead(exercise, item, onMenu) {
+// The person's own first image, or the moving drawing's still. A play mark shows there is something moving to open.
+function thumbnail(exercise) {
   const image = imagesOf(exercise.id)[0];
+  const moving = readyMade(exercise.drawing);
+  if (!image && !moving) return null;
+  const inside = image ? h('img', { class: 'thumb', src: image.data, alt: '' }) : svgBox('thumb', still(exercise.drawing));
+  return h('span', { class: `thumb-box ${moving ? 'moving' : ''}`, 'aria-hidden': 'true' }, inside);
+}
+
+function svgBox(style, svg) {
+  const box = h('span', { class: style });
+  box.innerHTML = svg; // Only ever our own drawings from library.js.
+  return box;
+}
+
+function exerciseHead(exercise, item, onMenu) {
   return h('div', { class: 'head' },
     h('button', { type: 'button', class: 'grow head', onclick: () => showExercise(exercise), 'aria-label': `About ${exercise.name}` },
-      image && h('img', { class: 'thumb', src: image.data, alt: '' }),
+      thumbnail(exercise),
       h('span', { class: 'grow' }, h('h2', {}, exercise.name),
         h('span', { class: 'meta' }, h('span', { class: `tag ${DEFAULT_LABELS.includes(item.label) ? item.label : ''}` }, item.label), h('span', {}, exercise.equipment)))),
     h('button', { type: 'button', class: 'icon', 'aria-label': `Options for ${exercise.name}`, onclick: onMenu }, '⋯'));
@@ -264,13 +279,65 @@ function permanentNotes(exercise) {
   ];
 }
 
+// The moving figure. It stops by itself when the sheet closes or shows something else.
+function movingFigure(entry) {
+  const stage = h('div', { class: 'figure' });
+  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let playing = !calm;
+  let seeThrough = true;
+  let clock = 0;
+  let before = null;
+  let position = 1;
+  const paint = () => { stage.innerHTML = picture(entry, position, seeThrough); };
+  const frame = (now) => {
+    if (!playing || !sheet.open || !stage.isConnected) return;
+    requestAnimationFrame(frame);
+    if (before !== null && now - before < 30) return; // About 30 pictures a second is smooth and saves battery.
+    clock += before === null ? 0 : Math.min(now - before, 100);
+    before = now;
+    const next = positionAt(clock);
+    const { bottom } = stage.getBoundingClientRect();
+    if (next === position || bottom < 0) return; // Holding still, or scrolled out of view.
+    position = next;
+    paint();
+  };
+  const play = button('', () => (playing ? pause() : resume()), 'play');
+  const ends = entry.ends.map((text, end) => button(text, () => { clock = end ? 0 : AT_BOTTOM; position = end; pause(); paint(); }));
+  const glass = button('', () => { seeThrough = !seeThrough; showState(); paint(); });
+  function showState() {
+    play.textContent = playing ? 'Pause' : 'Play';
+    ends.forEach((b, end) => b.setAttribute('aria-pressed', String(!playing && position === end)));
+    glass.textContent = `See-through arm: ${seeThrough ? 'on' : 'off'}`;
+  }
+  function pause() { playing = false; showState(); }
+  function resume() { playing = true; before = null; showState(); requestAnimationFrame(frame); }
+  showState();
+  paint();
+  if (playing) requestAnimationFrame(frame); // Runs after the sheet has opened.
+  return h('div', { class: 'moving-figure' }, stage, h('div', { class: 'three' }, play, ends), glass);
+}
+
+function howTo(entry) {
+  return [
+    h('h3', {}, 'How to do it'),
+    h('ol', { class: 'steps' }, entry.steps.map((step) => h('li', {}, step))),
+    h('h3', {}, 'Muscles'),
+    svgBox('figure map', musclePicture(entry)),
+    h('p', { class: 'key main' }, h('b', {}, 'Main: '), entry.main),
+    h('p', { class: 'key helping' }, h('b', {}, 'Helping: '), entry.helping),
+  ];
+}
+
 function showExercise(exercise) {
   const images = imagesOf(exercise.id);
+  const moving = readyMade(exercise.drawing);
   openSheet(exercise.name,
     h('p', { class: 'muted' }, [exercise.equipment, ...exercise.muscles].join(', ')),
     exercise.pinned && h('p', { class: 'pinned' }, exercise.pinned),
+    moving && movingFigure(moving),
     exercise.description && h('p', { class: 'words' }, exercise.description),
     images.map((image, i) => h('img', { class: 'full', src: image.data, alt: `${exercise.name}, image ${i + 1}` })),
+    moving && howTo(moving),
     button('Edit exercise', () => { closeSheet(); go(`exercise/${exercise.id}`); }, 'wide'));
 }
 
@@ -348,8 +415,7 @@ function pickLabel(current, onPick) {
 }
 
 function exerciseRow(exercise, onclick) {
-  const image = imagesOf(exercise.id)[0];
-  return h('button', { type: 'button', class: 'row', onclick }, image && h('img', { class: 'thumb', src: image.data, alt: '' }),
+  return h('button', { type: 'button', class: 'row', onclick }, thumbnail(exercise),
     h('span', { class: 'grow' }, h('strong', {}, exercise.name), h('span', { class: 'muted' }, [exercise.equipment, ...exercise.muscles].join(', '))));
 }
 
@@ -367,19 +433,59 @@ function searchableList(onPick) {
   return [data.exercises.length > 5 && search, list];
 }
 
+// Ready-made exercises that aren't in the person's list yet.
+function readyMadeList(onDone) {
+  const used = new Set(data.exercises.filter((e) => !e.archived).map((e) => e.drawing));
+  const left = Object.keys(LIBRARY).filter((key) => !used.has(key));
+  return left.length > 0 && [
+    h('h2', { class: 'list-title' }, 'Ready-made'),
+    h('div', { class: 'list' }, left.map((key) => h('button', { type: 'button', class: 'row', onclick: () => showReadyMade(key, onDone) },
+      h('span', { class: 'thumb-box moving', 'aria-hidden': 'true' }, svgBox('thumb', still(key))),
+      h('span', { class: 'grow' }, h('strong', {}, LIBRARY[key].name), h('span', { class: 'muted' }, 'Moving picture, how-to and muscles'))))),
+  ];
+}
+
+function showReadyMade(key, onDone) {
+  const entry = LIBRARY[key];
+  const own = data.exercises.filter((e) => !e.archived).sort(byName);
+  const addNew = () => {
+    const exercise = { id: newId(), name: entry.name, equipment: entry.equipment, muscles: [...entry.muscles], pinned: '', description: '',
+      drawing: key, createdAt: new Date().toISOString(), archived: false };
+    data.exercises.push(exercise);
+    save('exercises', exercise);
+    closeSheet();
+    onDone(exercise);
+  };
+  const link = (exercise) => {
+    exercise.drawing = key;
+    save('exercises', exercise);
+    closeSheet();
+    onDone(exercise);
+  };
+  openSheet(entry.name,
+    movingFigure(entry),
+    button('Add as a new exercise', addNew, 'main wide'),
+    own.length > 0 && button('Add to one I already have', () => openSheet('Which exercise?',
+      h('p', { class: 'muted' }, 'It only gains the moving picture and how-to. Your name, notes, images and history stay as they are.'),
+      h('div', { class: 'list' }, own.map((e) => exerciseRow(e, () => link(e))))), 'wide'),
+    howTo(entry));
+}
+
 function pickExercise(title, onPick) {
   openSheet(title,
     button('New exercise', () => {
       const form = exerciseForm(null);
       openSheet('New exercise', form.fields, button('Save and use', () => { const e = form.finish(); if (e) { closeSheet(); onPick(e); } }, 'main wide'));
     }, 'wide'),
-    searchableList((exercise) => { closeSheet(); onPick(exercise); }));
+    searchableList((exercise) => { closeSheet(); onPick(exercise); }),
+    readyMadeList(onPick));
 }
 
 // ---------- Exercises ----------
 
 function exercisesScreen() {
-  return [topBar('Exercises'), h('main', {}, button('New exercise', () => go('exercise/new'), 'wide main'), searchableList((e) => go(`exercise/${e.id}`))), tabs('exercises')];
+  return [topBar('Exercises'), h('main', {}, button('New exercise', () => go('exercise/new'), 'wide main'), searchableList((e) => go(`exercise/${e.id}`)),
+    readyMadeList((exercise) => { refresh(); showExercise(exercise); toast(`${exercise.name} is ready to use.`); })), tabs('exercises')];
 }
 
 // Shrinks a photo so that backups stay small enough to share.
@@ -461,6 +567,9 @@ function exerciseForm(existing) {
   const equipment = [...new Set([...EQUIPMENT, exercise.equipment])];
   const select = h('select', { onchange: (e) => { exercise.equipment = e.target.value; changed(); } }, equipment.map((e) => h('option', { value: e }, e)));
   select.value = exercise.equipment;
+  const moving = h('select', { onchange: (e) => { if (e.target.value) exercise.drawing = e.target.value; else delete exercise.drawing; changed(); } },
+    h('option', { value: '' }, 'None'), Object.entries(LIBRARY).map(([key, entry]) => h('option', { value: key }, entry.name)));
+  moving.value = readyMade(exercise.drawing) ? exercise.drawing : '';
   const muscles = [...new Set([...MUSCLES, ...exercise.muscles])];
   return {
     fields: [
@@ -477,6 +586,7 @@ function exerciseForm(existing) {
       text('Pinned note', 'pinned', { placeholder: 'Always shown, such as seat position 4', rows: 2 }, 'textarea'),
       text('Description', 'description', { placeholder: 'How to do it', rows: 3 }, 'textarea'),
       h('div', { class: 'field' }, h('span', {}, 'Images'), photos, picker),
+      h('label', { class: 'field' }, h('span', {}, 'Moving picture and how-to'), moving),
     ],
     finish() {
       if (!nameField.querySelector('input').value.trim()) { toast('Give the exercise a name.'); nameField.querySelector('input').focus(); return null; }

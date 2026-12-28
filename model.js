@@ -240,6 +240,7 @@ function checkData(data) {
   };
   for (const e of data.exercises) {
     if (!isText(e.name) || !isText(e.equipment) || !isText(e.pinned) || !isText(e.description) || !Array.isArray(e.muscles) || !e.muscles.every(isText)) bad('exercises');
+    if (e.drawing !== undefined && !isText(e.drawing)) bad('exercises');
   }
   for (const i of data.images) {
     if (!known.has(i.exerciseId) || !isTime(i.addedAt) || !isText(i.data) || !/^data:image\/(jpeg|png|webp);base64,/.test(i.data)) bad('images');
