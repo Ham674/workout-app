@@ -1,15 +1,17 @@
 // Draws a jointed 3D figure as flat SVG shapes. Units are centimetres:
 // x runs from head to feet along the bench, y is up, z is towards the viewer.
+// Everything every exercise shares is here: the body, benches and dumbbells. What differs is in movements.js.
 import { BODY, DRAWING } from './figure-body.js';
 
 const add = (a, b, k = 1) => a.map((v, i) => v + b[i] * k);
 const sub = (a, b) => add(a, b, -1);
+const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 const dot = (a, b) => a.reduce((s, v, i) => s + v * b[i], 0);
 const unit = (a) => { const l = Math.hypot(...a) || 1; return a.map((v) => v / l); };
 const mix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
 const flip = ([x, y, z]) => [x, y, -z];
 
-const COLOURS = { body: '#5a5d54', muscle: '#8f9287', far: '#4a4d45', farMuscle: '#747769', edge: '#161714', shoe: '#4c5260', main: '#ff7a7d', help: '#f5c518',
+export const COLOURS = { body: '#5a5d54', muscle: '#8f9287', far: '#4a4d45', farMuscle: '#747769', edge: '#161714', shoe: '#4c5260', main: '#ff7a7d', help: '#f5c518',
   pad: '#43473f', padSide: '#32352e', steel: '#5a5e53', plate: '#7db0ff', plateSide: '#4e7cc4', grip: '#cfd2c6', floor: '#262824' };
 
 // Finds the elbow (or knee), so that limbs never change length as they move.
@@ -43,13 +45,14 @@ function rounded(points, steps = 6) {
 const shape = (points, fill, edge = COLOURS.edge, width = 1.1) =>
   `<path d="M${points.map((p) => `${p[0].toFixed(1)} ${p[1].toFixed(1)}`).join('L')}Z" fill="${fill}" stroke="${edge}" stroke-width="${width}" stroke-linejoin="round"/>`;
 
+const still = new WeakMap();
 // t runs from 0 (first position) to 1 (second position). The skin of the near arm can be see-through; its working muscles and dumbbell stay solid.
-export function draw(exercise, t, seeThrough = 1) {
-  const { turn, tilt, box } = exercise.view;
+export function draw(movement, t, seeThrough = 1, body = BODY) {
+  const { turn, tilt, box } = movement.view;
   const [ct, st, ce, se] = [Math.cos(turn), Math.sin(turn), Math.cos(tilt), Math.sin(tilt)];
   const flat = ([x, y, z]) => { const d = z * ct - x * st; return [x * ct + z * st, -(y * ce - d * se)]; };
   const near = ([x, y, z]) => (z * ct - x * st) * ce + y * se;
-  const parts = [];
+  let parts = [];
   // Parts put down inside a group stay together, so that a see-through group doesn't show its own insides.
   let open = null;
   const put = (depth, svg) => (open || parts).push([depth, svg]);
@@ -68,8 +71,8 @@ export function draw(exercise, t, seeThrough = 1) {
     put(depth, hulls.map((h) => shape(h, fill, COLOURS.edge, 2.2)).join('') + hulls.map((h) => shape(h, fill, fill, 0.2)).join(''));
   };
   const limb = (balls, fill, depth) => joined(balls.map(([c, r]) => round(c, r)), fill, depth);
-  // Paints the part of a surface patch that faces the viewer. Each point is [position, outward direction].
   // Paints one muscle: the part of its outline that faces the viewer, cut off where the body curves away.
+  // Each point is [position, outward direction].
   const muscle = (points, fill, depth, edge, width = 0.7) => {
     const facing = points.map(([, out]) => dot(out, view)), kept = [];
     points.forEach(([p], i) => {
@@ -79,16 +82,22 @@ export function draw(exercise, t, seeThrough = 1) {
     });
     if (kept.length > 5) put(depth, shape(kept, fill, edge, width));
   };
-  const patch = (points, fill, depth, edge = COLOURS.body) => {
-    const seen = points.filter(([, out]) => dot(out, view) > 0.04).map(([p]) => flat(p));
-    if (seen.length > 5) put(depth, shape(hull(seen), fill, edge, 1));
-  };
-  exercise.scene({ t, solid, block, put, flat, near, shape, hull, joined, limb, patch, round, group, seeThrough, muscle });
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${box.join(' ')}" role="img" aria-label="${exercise.alt[Math.round(t)]}">${sorted(parts)}</svg>`;
+  const tools = { t, solid, block, put, flat, near, hull, joined, limb, round, group, seeThrough, muscle };
+  // Only the arms and dumbbells move, so everything else is drawn once and kept.
+  if (still.get(movement)?.body !== body) {
+    put(-999, shape([[-108, 0, -46], [84, 0, -46], [84, 0, 50], [-108, 0, 50]].map(flat), COLOURS.floor, 'none', 0));
+    bench(tools, movement);
+    person(tools, movement, body, false);
+    still.set(movement, { body, parts });
+  }
+  parts = [...still.get(movement).parts];
+  person(tools, movement, body, true);
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${box.join(' ')}" role="img" aria-label="${movement.alt[Math.round(t)]}">${sorted(parts)}</svg>`;
 }
 
-function dumbbell({ put, flat, near, shape, hull }, middle, axis) {
-  const across = unit([axis[2], 0, -axis[0]]), up = [0, 1, 0];
+// "middle" is the centre of the handle, and "axis" is the way the handle points.
+function dumbbell({ put, flat, near, hull }, middle, axis) {
+  const across = unit(cross(Math.abs(axis[1]) > 0.8 ? [1, 0, 0] : [0, 1, 0], axis)), up = cross(axis, across);
   const ring = (c, r) => Array.from({ length: 28 }, (_, i) => flat(add(add(c, across, r * Math.cos(i * Math.PI / 14)), up, r * Math.sin(i * Math.PI / 14))));
   const bar = (from, to, r, side, face) => {
     const a = add(middle, axis, from), b = add(middle, axis, to), front = near(a) > near(b) ? a : b;
@@ -99,91 +108,155 @@ function dumbbell({ put, flat, near, shape, hull }, middle, axis) {
   bar(7, 14, 7.8, COLOURS.plateSide, COLOURS.plate);
 }
 
+const PAD = 45; // Height of a flat bench.
+const HIP = 1.5; // Where along the bench the hips are.
+// Tilts a point on the bench around the hips. A positive angle lifts the head end.
+const tilted = ([x, y], angle, lift = 0) => { const dx = x - HIP, dy = y - PAD; return [HIP + dx * Math.cos(angle) + dy * Math.sin(angle), PAD + lift - dx * Math.sin(angle) + dy * Math.cos(angle)]; };
 
-export const benchPress = {
-  alt: ['Dumbbells beside the chest, elbows bent', 'Arms straight, dumbbells above the shoulders'],
-  view: { turn: 0.62, tilt: 0.6, box: [-95, -130, 182, 170] },
-  scene(tools) {
-    const { t, solid, block, put, flat, near, shape, hull, joined, limb, round: ball, patch, group, seeThrough, muscle } = tools, C = COLOURS;
-    put(-999, shape([[-98, 0, -46], [78, 0, -46], [78, 0, 50], [-98, 0, 50]].map(flat), C.floor, 'none', 0));
-    for (const x of [-68, -6]) { block(x - 3, x + 3, 0, 4, -20, 20, C.steel, C.padSide, -300); block(x - 3, x + 3, 4, 38, -3, 3, C.steel, C.padSide, -299); }
-    block(-95, 9, 38, 45, -14, 14, C.pad, C.padSide, -200);
-    const at = (list, x) => { let i = list.findIndex((c) => c[0] >= x); i = Math.max(1, i < 0 ? list.length - 1 : i); const a = list[i - 1], b = list[i]; return mix(a, b, Math.max(0, Math.min(1, (x - a[0]) / (b[0] - a[0])))); };
-    const { slices, profiles, lengths, parts } = BODY;
-    const middle = (h) => 45 + Math.max(h, 0) * 0.55 + 4.6;
-    joined(slices.map(([x, w, h]) => Array.from({ length: 36 }, (_, i) => flat([x, middle(h) + h * Math.sin(i * Math.PI / 18), w * Math.cos(i * Math.PI / 18)]))), C.body, -100);
-    // Shade under the ribs and waist, where the body turns away from the light
-    const light = 'rgba(255,255,255,.13)', dark = 'rgba(0,0,0,.17)';
+function bench({ block, put, flat, hull }, { angle = 0, lift = 0, pad = [-95, 9] }) {
+  const C = COLOURS;
+  // A flat board or beam between two points seen from the side. "a" and "b" are the ends of its top.
+  const board = (a, b, thick, half, top, side, depth) => {
+    const way = unit(sub(b, a)), down = [way[1] * thick, -way[0] * thick], ends = [a, b, add(b, down), add(a, down)];
+    put(depth, shape(hull(ends.flatMap(([x, y]) => [flat([x, y, -half]), flat([x, y, half])])), side) + shape([[...a, -half], [...b, -half], [...b, half], [...a, half]].map(flat), top));
+  };
+  const foot = (x, depth = -300) => block(x - 3, x + 3, 0, 4, -20, 20, C.steel, C.padSide, depth);
+  const post = (x, height) => block(x - 3, x + 3, 4, height, -3, 3, C.steel, C.padSide, -299);
+  if (!angle) {
+    for (const x of [-68, -6]) { foot(x); post(x, 38); }
+    block(...pad, 38, PAD, -14, 14, C.pad, C.padSide, -200);
+    return;
+  }
+  const under = (x) => tilted([x, PAD - 7], angle, lift);
+  if (angle > 0) {
+    // Raised back rest with a flat seat
+    const top = under(-48);
+    foot(-62); foot(12);
+    board([-62, 7], [12, 7], 5, 3, C.steel, C.padSide, -299.5);
+    board([-56, 6], top, 5, 3, C.steel, C.padSide, -299);
+    post(8, 38);
+    board(tilted([pad[0], PAD], angle, lift), tilted([-7, PAD], angle, lift), 7, 14, C.pad, C.padSide, -200);
+    board([-4, PAD], [22, PAD], 7, 14, C.pad, C.padSide, -199);
+  } else {
+    // Head end down, with a padded bar that holds the shins
+    const low = under(-66), high = under(22);
+    foot(low[0]); foot(high[0]);
+    post(low[0], low[1]); post(high[0], high[1]);
+    board([low[0], 7], [high[0], 7], 5, 3, C.steel, C.padSide, -299.5);
+    board(tilted([pad[0], PAD], angle, lift), tilted([pad[1], PAD], angle, lift), 7, 14, C.pad, C.padSide, -200);
+  }
+}
+
+// Draws the arms if "moving" is true, or the rest of the body if it is false.
+function person(tools, movement, { slices, profiles, lengths, parts }, moving) {
+  const { t, solid, put, near, hull, joined, limb, round: ball, group, seeThrough, muscle, flat } = tools, C = COLOURS;
+  const { angle = 0, lift = 0, works, arms, legs = {}, oneWeight, farLeg = -150 } = movement;
+  const colour = (name) => (works[name] ? C[works[name]] : null);
+  const light = 'rgba(255,255,255,.13)', dark = 'rgba(0,0,0,.17)';
+
+  // The body is measured lying flat. On a tilted bench the back tilts with it, and on a raised one the lower back curves onto the seat.
+  const LEVEL = 50, curve = (x) => angle * (angle > 0 ? 1 - 0.75 * Math.max(0, Math.min(1, (x + 16) / 26)) : 1);
+  const spine = (x) => { let c = [HIP, 0]; const steps = 24, d = (x - HIP) / steps; for (let i = 0; i < steps; i++) { const a = curve(HIP + d * (i + 0.5)); c = [c[0] + d * Math.cos(a), c[1] - d * Math.sin(a)]; } return c; };
+  const known = new Map();
+  const at = (x) => { const key = Math.round(x * 20); if (!known.has(key)) known.set(key, [spine(x), curve(x)]); return known.get(key); };
+  const place = ([x, y, z]) => { if (!angle) return [x, y, z]; const [c, a] = at(x), up = y - LEVEL; return [c[0] + up * Math.sin(a), LEVEL + lift + c[1] + up * Math.cos(a), z]; };
+  const aim = ([dx, dy, dz], x) => { const a = curve(x); return [dx * Math.cos(a) + dy * Math.sin(a), dy * Math.cos(a) - dx * Math.sin(a), dz]; };
+
+  const slice = (x) => { let i = slices.findIndex((c) => c[0] >= x); i = Math.max(1, i < 0 ? slices.length - 1 : i); const a = slices[i - 1], b = slices[i]; return mix(a, b, Math.max(0, Math.min(1, (x - a[0]) / (b[0] - a[0])))); };
+  const middle = (h) => PAD + h * 0.55 + 4.6;
+  if (!moving) {
+    joined(slices.map(([x, w, h]) => Array.from({ length: 36 }, (_, i) => flat(place([x, middle(h) + h * Math.sin(i * Math.PI / 18), w * Math.cos(i * Math.PI / 18)])))), C.body, -100);
+
     // Head: one plain shape made of the skull, jaw and nose, plus the near ear
+    const headBall = ([c, r]) => ball(place(c), r);
     const face = [[[-78, 55.6, 0], 9.8], [[-77.6, 59.6, 0], 9.4], [[-69, 57.6, 4], 5], [[-69, 57.6, -4], 5], [[-65.2, 64, 1.8], 3.2], [[-65.2, 64, -1.8], 3.2]];
     const nose = [[[-72.4, 69.2, 0], 1.7], [[-75.5, 66, 0], 2.6]];
-    const plain = [face, nose].map((balls) => hull(balls.flatMap(([c, r]) => ball(c, r))));
+    const plain = [face, nose].map((balls) => hull(balls.flatMap(headBall)));
     put(-97.6, plain.map((h) => shape(h, C.body, C.edge, 2.2)).join('') + plain.map((h) => shape(h, C.body, C.body, 0.2)).join(''));
-    put(-97.3, shape(hull([...ball([-75.2, 57.6, 9.8], 2.5), ...ball([-72, 57.4, 9], 1.5)]), C.body, C.edge, 1));
+    put(-97.3, shape(hull([...headBall([[-75.2, 57.6, 9.8], 2.5]), ...headBall([[-72, 57.4, 9], 1.5])]), C.body, C.edge, 1));
+  }
 
-    for (const side of [1, -1]) {
-      const s = side > 0 ? (p) => p : flip, skin = side > 0 ? C.body : C.far, calm = side > 0 ? C.muscle : C.farMuscle;
-      const colour = (name) => name === 'Chest' ? C.main : name === 'Triceps' || name === 'Front shoulders' ? C.help : null;
-      const skinAt = ([x, a]) => { const [, w, h] = at(slices, x); return [[x, middle(h) + h * Math.cos(a), side * w * Math.sin(a)], unit([0, Math.cos(a) / h, side * Math.sin(a) / w])]; };
+  for (const side of [1, -1]) {
+    const s = side > 0 ? (p) => p : flip, skin = side > 0 ? C.body : C.far, calm = side > 0 ? C.muscle : C.farMuscle;
+    if (!moving) {
+      const skinAt = ([x, a]) => { const [, w, h] = slice(x); return [place([x, middle(h) + h * Math.cos(a), side * w * Math.sin(a)]), unit(aim([0, Math.cos(a) / h, side * Math.sin(a) / w], x))]; };
       for (const { name, part, p, q } of parts) if (part === 'torso') { muscle(p.map(skinAt), colour(name) || C.muscle, -98, C.body); muscle(q.map(skinAt), light, -97.9, 'none', 0); }
+      // Shade under the ribs and waist, where the body turns away from the light
       const under = [];
       for (let i = 0; i <= 20; i++) under.push([-48 + i * 2.6, 1.45]);
       for (let i = 20; i >= 0; i--) under.push([-48 + i * 2.6, 2.7]);
       muscle(under.map(skinAt), dark, -97.8, 'none', 0);
-
-      const around = (way, facing) => { const one = unit(add(facing, way, -dot(facing, way))); return [one, [way[1] * one[2] - way[2] * one[1], way[2] * one[0] - way[0] * one[2], way[0] * one[1] - way[1] * one[0]]]; };
-      // Wraps the muscles of one limb around its bone. "facing" is where the front of the limb points.
-      const wrap = (part, from, to, facing, depth, only) => {
-        const way = unit(sub(to, from)), [front, out] = around(way, facing);
-        const place = ([a, u, f]) => { const off = add(out.map((v) => v * u), front, f); return [s(add(add(from, way, a), off)), s(unit(a < 0 ? add(off, way, a) : off))]; };
-        for (const m of parts) if (m.part === part && only(colour(m.name))) { muscle(m.p.map(place), colour(m.name) || calm, depth, skin); muscle(m.q.map(place), light, depth, 'none', 0); }
-      };
-      // Shades the side of a limb that is turned away from the light, which makes it look round
-      const shade = (part, from, to, depth, spread = 1.1, length = lengths[part]) => {
-        const way = unit(sub(to, from)), [down, across] = around(way, [0.35, -1, 0.1]), rows = profiles[part], points = [];
-        const edge = (list, angle) => { for (const [k, r] of list) { const d = add(down.map((v) => v * Math.cos(angle)), across, Math.sin(angle)); points.push([s(add(add(from, way, k * length), d, r)), s(d)]); } };
-        edge(rows, -spread); edge([...rows].reverse(), spread);
-        muscle(points, dark, depth, 'none', 0);
-      };
-      const balls = (part, from, to, length = lengths[part]) => { const way = unit(sub(to, from)); return profiles[part].map(([k, r]) => [s(add(from, way, k * length)), r]); };
-      const all = () => true;
-
-      // The foot is flat on the floor, and the knee goes wherever the thigh and shin lengths put it
-      const hip = [1.5, 54.6, 9.4], ankle = [52, 8.4, 17], knee = bend(hip, ankle, lengths.thigh, lengths.shank, [1, 1, 0.12]), deep = side > 0 ? -60 : -150;
-      limb([...balls('thigh', hip, knee), ...balls('shank', knee, ankle)], skin, deep);
-      wrap('thigh', hip, knee, [0, 1, 0], deep + 0.1, all);
-      wrap('shank', knee, ankle, [1, 0, 0], deep + 0.1, all);
-      shade('thigh', hip, knee, deep + 0.15, 1); shade('shank', knee, ankle, deep + 0.15, 0.7);
-      const foot = add(ankle, [0, 0, 0]);
-      put(deep + 0.2, shape(hull([...ball(s([foot[0] - 1.5, 4.6, foot[2]]), 3.6), ...ball(s([foot[0] + 6, 5, foot[2] + 0.5]), 3.2), ...ball(s([foot[0] + 17, 2.4, foot[2] + 2]), 2.2), ...ball(s([foot[0] - 1.5, 2.2, foot[2]]), 2.1)]), C.shoe));
-
-      const shoulder = [-43.5, 57, 20.2], low = [-31, 79, 42], high = [-42.5, 112.5, 22.5];
-      const hand = add(mix(low, high, t), [0, 0, 1], 4 * Math.sin(Math.PI * t));
-      const elbow = bend(shoulder, hand, lengths.upper, 30, [0.5, -0.55, 0.75]), wrist = add(elbow, unit(sub(hand, elbow)), lengths.fore);
-      const upperWay = unit(sub(elbow, shoulder)), inner = sub(hand, elbow), depth = -1000;
-      group(side > 0 ? 50 : -102, 1, () => {
-        group(depth, side > 0 ? seeThrough : 1, () => {
-          limb([...balls('upper', shoulder, elbow), ...balls('fore', elbow, wrist)], skin, depth);
-          wrap('upper', shoulder, elbow, inner, depth + 0.1, (c) => !c);
-          wrap('fore', elbow, wrist, upperWay.map((v) => -v), depth + 0.1, all);
-          shade('upper', shoulder, elbow, depth + 0.3); shade('fore', elbow, wrist, depth + 0.3);
-        });
-        wrap('upper', shoulder, elbow, inner, depth + 0.2, (c) => c);
-        dumbbell(tools, s(hand), s([0, 0, 1]));
-        solid([[s(add(hand, [1, 0.6, 3.4])), 3], [s(add(hand, [1, 0.6, -3.4])), 3], [s(add(hand, [-1, -2.8, 2.2])), 3], [s(add(hand, [-1, -2.8, -2.2])), 3]], skin, near(s(hand)) + 0.5);
-      });
     }
-  },
-};
+
+    const around = (way, facing) => { const one = unit(add(facing, way, -dot(facing, way))); return [one, cross(way, one)]; };
+    // Wraps the muscles of one limb around its bone. "facing" is where the front of the limb points.
+    const wrap = (part, from, to, facing, depth, only, shoulders) => {
+      const way = unit(sub(to, from)), turned = around(way, facing), cap = shoulders ? around(way, shoulders) : turned;
+      const put = ([front, out]) => ([a, u, f]) => { const off = add(out.map((v) => v * u), front, f); return [s(add(add(from, way, a), off)), s(unit(a < 0 ? add(off, way, a) : off))]; };
+      for (const m of parts) if (m.part === part && only(colour(m.name))) { muscle(m.p.map(put(m.name.endsWith('shoulders') ? cap : turned)), colour(m.name) || calm, depth, skin); muscle(m.q.map(put(m.name.endsWith('shoulders') ? cap : turned)), light, depth, 'none', 0); }
+    };
+    // Shades the side of a limb that is turned away from the light, which makes it look round
+    const shade = (part, from, to, depth, spread = 1.1, length = lengths[part]) => {
+      const way = unit(sub(to, from)), [down, across] = around(way, [0.35, -1, 0.1]), rows = profiles[part], points = [];
+      const edge = (list, angle) => { for (const [k, r] of list) { const d = add(down.map((v) => v * Math.cos(angle)), across, Math.sin(angle)); points.push([s(add(add(from, way, k * length), d, r)), s(d)]); } };
+      edge(rows, -spread); edge([...rows].reverse(), spread);
+      muscle(points, dark, depth, 'none', 0);
+    };
+    const balls = (part, from, to, length = lengths[part]) => { const way = unit(sub(to, from)); return profiles[part].map(([k, r]) => [s(add(from, way, k * length)), r]); };
+    const all = () => true;
+
+    if (!moving) {
+      // Feet are flat on the floor, or hooked under the bar of a decline bench. The knee goes wherever the leg lengths put it.
+      const hip = place([HIP, 54.6, 9.4]), deep = side > 0 ? -60 : farLeg, hooked = legs.hooked;
+      const knee = hooked ? add(hip, unit([Math.cos(angle), -Math.sin(angle), 0.06]), lengths.thigh) : bend(hip, legs.ankle || [52, 8.4, 17], lengths.thigh, lengths.shank, [1, 1, 0.12]);
+      const ankle = hooked ? add(knee, unit(hooked), lengths.shank) : legs.ankle || [52, 8.4, 17];
+      limb([...balls('thigh', hip, knee), ...balls('shank', knee, ankle)], skin, deep);
+      const front = hooked ? [0.6, 0.8, 0] : [1, 0, 0];
+      wrap('thigh', hip, knee, [0, 1, 0], deep + 0.1, all);
+      wrap('shank', knee, ankle, front, deep + 0.1, all);
+      shade('thigh', hip, knee, deep + 0.15, 1); shade('shank', knee, ankle, deep + 0.15, 0.7);
+      const point = hooked ? 0.25 : 0, toe = ([x, y, z, r]) => ball(s([ankle[0] + x * Math.cos(point) - y * Math.sin(point), ankle[1] + x * Math.sin(point) + y * Math.cos(point), ankle[2] + z]), r);
+      put(deep + 0.2, shape(hull([[-1.5, -3.8, 0, 3.6], [6, -3.4, 0.5, 3.2], [17, -6, 2, 2.2], [-1.5, -6.2, 0, 2.1]].flatMap(toe)), C.shoe));
+      if (hooked && side > 0) {
+        const way = unit(sub(ankle, knee)), roll = add(add(knee, way, lengths.shank * 0.82), unit([-way[1], way[0], 0]), 8.5);
+        const ends = [-24, 24].map((z) => Array.from({ length: 24 }, (_, i) => flat([roll[0] + 4.6 * Math.cos(i * Math.PI / 12), roll[1] + 4.6 * Math.sin(i * Math.PI / 12), z])));
+        const [from, to] = [knee, roll].map(([x, y]) => [-2, 2].flatMap((z) => ball([x, y - 2, z], 2)));
+        put(-61, shape(hull([...from, ...to]), C.steel));
+        put(-58, shape(hull(ends.flat()), C.pad) + shape(ends[1], C.padSide));
+      }
+      continue;
+    }
+
+    const shoulder = place([-43.5, 57, 20.2]), pose = arms(t), hand = add(shoulder, pose.reach), grip = unit(pose.grip);
+    const elbow = bend(shoulder, hand, lengths.upper, 30, pose.elbow), foreWay = unit(sub(hand, elbow)), wrist = add(elbow, foreWay, lengths.fore);
+    const upperWay = unit(sub(elbow, shoulder)), inner = sub(hand, elbow), depth = -1000;
+    group(side > 0 ? 50 : -102, 1, () => {
+      group(depth, side > 0 ? seeThrough : 1, () => {
+        limb([...balls('upper', shoulder, elbow), ...balls('fore', elbow, wrist)], skin, depth);
+        wrap('upper', shoulder, elbow, inner, depth + 0.1, (c) => !c, pose.shoulders);
+        wrap('fore', elbow, wrist, upperWay.map((v) => -v), depth + 0.1, all);
+        shade('upper', shoulder, elbow, depth + 0.3); shade('fore', elbow, wrist, depth + 0.3);
+      });
+      wrap('upper', shoulder, elbow, inner, depth + 0.2, (c) => c, pose.shoulders);
+      if (!oneWeight) dumbbell(tools, s(hand), s(grip));
+      // The fist closes around the handle
+      const beside = cross(foreWay, grip), knuckle = (along, out, up) => [s(add(add(add(hand, grip, along), beside, out), foreWay, up)), 3];
+      solid([knuckle(3.4, 1, 0.6), knuckle(-3.4, 1, 0.6), knuckle(2.2, -1, -2.8), knuckle(-2.2, -1, -2.8)], skin, near(s(hand)) + 0.5);
+    });
+    // One dumbbell held by both hands sits between the two arms
+    if (oneWeight && side > 0) group(49, 1, () => dumbbell(tools, add([hand[0], hand[1], 0], grip, -oneWeight), grip));
+  }
+}
+
 // Our own front and back figures: one half is drawn and mirrored.
-export function muscleMap(colours) {
+export function muscleMap(colours, drawing = DRAWING) {
   const path = (p) => `M${p.map((q) => q.join(' ')).join('L')}Z`, C = COLOURS;
   // One plain shape, with the ears in its outline
   const head = 'M0-16C10.500-16 17.800-11 19.200-3C19.800 2 19.300 7 18.300 11.500C20.700 10.300 22.500 11.800 22.200 15C21.900 18.500 20.500 22.300 17.900 22.800C17.500 25.300 16.900 27.500 16.200 29.500C15 34.500 11 39.500 7 42.500Q0 45.500-7 42.500C-11 39.500-15 34.500-16.200 29.500C-16.900 27.500-17.500 25.300-17.900 22.800C-20.500 22.300-21.900 18.500-22.200 15C-22.500 11.800-20.700 10.300-18.300 11.500C-19.300 7-19.800 2-19.200-3C-17.800-11-10.500-16 0-16Z';
   const chin = '<path d="M-12.700 34H12.700V43Q0 53.500-12.700 43Z" fill="rgba(0,0,0,.2)"/>';
   const figure = (muscles, x, under) => {
-    const half = `<path d="${path(DRAWING.outline)}" fill="${C.body}"/><g clip-path="url(#own-half)" stroke="${C.body}" stroke-width="1.3" stroke-linejoin="round">` + muscles.map(([n, p]) => `<path d="${path(p)}" fill="${colours[n] || C.muscle}"/>`).join('') + `</g><path d="${path(DRAWING.outline.slice(0, -10)).slice(0, -1)}" fill="none" stroke="${C.body}" stroke-width="1.6"/>`;
+    const half = `<path d="${path(drawing.outline)}" fill="${C.body}"/><g clip-path="url(#own-half)" stroke="${C.body}" stroke-width="1.3" stroke-linejoin="round">` + muscles.map(([n, p]) => `<path d="${path(p)}" fill="${colours[n] || C.muscle}"/>`).join('') + `</g><path d="${path(drawing.outline.slice(0, -10)).slice(0, -1)}" fill="none" stroke="${C.body}" stroke-width="1.6"/>`;
     return `<g transform="translate(${x} 0)">${half}<g transform="scale(-1 1)">${half}</g>${under}<path d="${head}" fill="${C.body}"/></g>`;
   };
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -25 420 449" role="img" aria-label="Front and back of the body, with working muscles coloured"><clipPath id="own-half"><path d="${path(DRAWING.outline)}"/></clipPath>${figure(DRAWING.front, 105, chin)}${figure(DRAWING.back, 315, '')}</svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -25 420 449" role="img" aria-label="Front and back of the body, with working muscles coloured"><clipPath id="own-half"><path d="${path(drawing.outline)}"/></clipPath>${figure(drawing.front, 105, chin)}${figure(drawing.back, 315, '')}</svg>`;
 }

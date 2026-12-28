@@ -1,29 +1,13 @@
 // The ready-made exercises: our own moving drawing, muscles and how-to steps.
 // A saved exercise points here by key, in its "drawing" field, so nothing the
 // person typed is ever replaced. Never rename or remove a key once it is in use.
-import { benchPress, draw, muscleMap } from './figure.js';
+import { EXERCISES } from './exercises.js';
+import { draw, muscleMap } from './figure.js';
+import { MOVEMENTS } from './movements.js';
 
-const MAIN = '#ff7a7d';
-const HELPING = '#f5c518';
-
-export const LIBRARY = {
-  'dumbbell-bench-press': {
-    name: 'Dumbbell bench press',
-    equipment: 'Dumbbell',
-    muscles: ['Chest', 'Shoulders', 'Triceps'], // From MUSCLES in model.js, main one first: it decides the section.
-    main: 'chest',
-    helping: 'front of shoulders, triceps',
-    colours: { Chest: MAIN, 'Front shoulders': HELPING, Triceps: HELPING },
-    movement: benchPress,
-    ends: ['Down', 'Up'],
-    steps: [
-      'Lie back with a dumbbell in each hand, feet flat on the floor and shoulder blades pulled back and down.',
-      'Start with your arms straight, the dumbbells above your shoulders and your palms facing your feet.',
-      'Breathe in and lower slowly to the sides of your chest, with your elbows partway out.',
-      'Breathe out and press up until your arms are straight. Don’t bang the dumbbells together.',
-    ],
-  },
-};
+// A new batch only adds to exercises.js (words) and movements.js (how it moves).
+// Fixes there reach everyone who already added the exercise.
+export const LIBRARY = Object.fromEntries(Object.entries(EXERCISES).map(([key, entry]) => [key, { ...entry, movement: MOVEMENTS[key] }]));
 
 // Undefined if there is no drawing, or if it came from a newer version of the app.
 export const readyMade = (key) => (key && Object.hasOwn(LIBRARY, key) ? LIBRARY[key] : undefined);

@@ -1,10 +1,10 @@
 // Keeps a full copy of the app on the phone so it works in airplane mode.
 // Change VERSION here and in app.js together whenever any file changes.
-const VERSION = '1.2.0';
+const VERSION = '1.3.0';
 const PREFIX = 'workout-app-';
 const CACHE = PREFIX + VERSION;
 const FILES = ['./', 'index.html', 'style.css', 'app.js', 'model.js', 'storage.js', 'library.js', 'figure.js',
-  'figure-body.js', 'manifest.webmanifest',
+  'figure-body.js', 'movements.js', 'exercises.js', 'manifest.webmanifest',
   'icon-180.png', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', (event) => {
