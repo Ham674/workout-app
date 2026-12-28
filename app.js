@@ -7,7 +7,7 @@ import {
 } from './model.js';
 import { AT_BOTTOM, LIBRARY, loadFigure, musclePicture, paintFigure, positionAt, readyMade, shapeOf, showStill } from './library.js';
 
-const APP_VERSION = '1.8.0'; // Keep the same as VERSION in sw.js.
+const APP_VERSION = '1.8.1'; // Keep the same as VERSION in sw.js.
 const app = document.getElementById('app');
 const sheet = document.getElementById('sheet');
 const toastBox = document.getElementById('toast');
@@ -340,7 +340,7 @@ function movingFigure(entry) {
       learnedTurning();
       return;
     }
-    spin = drag.spin - across * TURN_PER_POINT;
+    spin = drag.spin + across * TURN_PER_POINT; // The side facing the person follows the finger.
     repaint();
   });
   for (const end of ['pointerup', 'pointercancel']) stage.addEventListener(end, (e) => { if (e.isPrimary) drag = null; });
