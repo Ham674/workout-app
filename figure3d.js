@@ -68,7 +68,7 @@ const BODY_COLOUR = `#version 300 es
     if (!gl_FrontFacing) on = 0.;
     vec3 c = mix(body, mix(muscle.rgb, vec3(1.), .13 * smoothstep(.2, .8, paper.b)), on);
     c *= 1. - .2 * smoothstep(.12, -.12, dot(normalize(facing), light));
-    c = mix(c, vec3(1.), .2 * on * smoothstep(.5, .62, relief)) * (1. - .3 * smoothstep(.3, .5, -relief)); // Bunched muscle: a light crest beside dark grooves
+    c = mix(c, vec3(1.), .13 * on * smoothstep(.45, .75, relief)) * (1. - .15 * smoothstep(.25, .65, -relief)); // Bunched muscle: a light crest beside dark grooves
     float a = max(see, on * muscle.a); colour = vec4(c * a, a);
   }`;
 const PROP_VERTEX = `#version 300 es
