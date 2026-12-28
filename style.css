@@ -157,9 +157,10 @@ dialog::backdrop { background: rgb(0 0 0 / .65); }
 h3 { margin: 8px 0 0; font-size: 19px; line-height: 1.2; }
 .steps { margin: 0; padding-left: 26px; display: grid; gap: 10px; }
 .steps li::marker { color: var(--dust); font-weight: 700; }
+.key { padding-left: 26px; text-indent: -26px; }
 .key::before { content: ''; display: inline-block; width: 16px; height: 16px; border-radius: 5px; margin-right: 10px; vertical-align: -2px; }
-.key.main::before { background: var(--red); }
-.key.helping::before { background: var(--yellow); }
+.key.main::before { background: #ff3336; } /* The same colours as the figure and muscle map */
+.key.helping::before { background: #ffd84a; }
 .sections { display: grid; gap: 18px; }
 .sections section { display: grid; gap: 8px; }
 .ready { display: block; color: var(--blue); font-size: 16px; font-weight: 600; }

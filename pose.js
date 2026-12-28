@@ -121,7 +121,7 @@ export function pose(skeleton, movement, t, way = heldWay(skeleton, movement)) {
     // As the arm rises, the traps shorten and swell, and the lats are pulled long and thin (0 to 1)
     const high = clamp((raised - degrees(25)) / degrees(65), 0, 1), ease = high * high * (3 - 2 * high);
     overhead = Math.max(overhead, clamp((raised - degrees(60)) / degrees(80), 0, 1));
-    tense.push(ease * (movement.works.Traps ? 1 : 0.4), ease);
+    tense.push(ease * (movement.works['Upper traps'] ? 1 : 0.4), ease);
     set('clavicle' + s, settled);
     set('shoulder01' + s, settled);
     const shoulder = set('upperarm01' + s, settled);

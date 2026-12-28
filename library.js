@@ -2,8 +2,8 @@
 // A saved exercise points here by key, in its "drawing" field, so nothing the
 // person typed is ever replaced. Never rename or remove a key once it is in use.
 import { EXERCISES } from './exercises.js';
-import { muscleMap } from './figure.js';
 import { MOVEMENTS } from './movements.js';
+import { muscleMap } from './muscle-map.js';
 
 // A new batch only adds to exercises.js (words) and movements.js (how it moves).
 // Fixes there reach everyone who already added the exercise.
@@ -12,7 +12,7 @@ export const LIBRARY = Object.fromEntries(Object.entries(EXERCISES).map(([key, e
 // Undefined if there is no drawing, or if it came from a newer version of the app.
 export const readyMade = (key) => (key && Object.hasOwn(LIBRARY, key) ? LIBRARY[key] : undefined);
 
-export const musclePicture = (entry) => muscleMap(entry.colours);
+export const musclePicture = (entry) => muscleMap(entry.movement.works);
 
 // The 3D body is large, so it is fetched when the first picture is needed and
 // never holds up the rest of the app. Fails if this device can't draw it.

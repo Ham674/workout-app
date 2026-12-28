@@ -8,14 +8,17 @@
 import { MALE } from './body3d.js';
 import { pose, skeleton } from './pose.js';
 import { props } from './props.js';
+import { effort } from './movements.js';
 
-export const COLOURS = { body: '#5a5d54', muscle: '#8f9287', edge: '#161714', main: '#ff7a7d', help: '#f5c518',
+export const COLOURS = { body: '#5a5d54', muscle: '#8f9287', edge: '#161714', main: '#ff3336', help: '#ffd84a',
   pad: '#43473f', padSide: '#32352e', steel: '#5a5e53', plate: '#7db0ff', plateSide: '#4e7cc4', grip: '#cfd2c6', floor: '#262824' };
 const rgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
 const OUTLINE = 1.05; // Width of the dark outline
 // With the arm overhead the shoulder muscles are short and round. The other working muscles bunch up towards the top of the movement. Shoulders, traps and lats do so with the skin instead (see pose.js).
 const BUNCH = { Chest: 1.1, Triceps: 0.8, Biceps: 0.9, 'Upper back': 0.7 };
-const NAME = { Traps3D: 'Traps' };
+// A working muscle keeps a faint tint when it is relaxed, so it can always be found, and fills with colour as it works.
+const FAINT = 0.24;
+export const working = ([part, much], now) => { const k = FAINT + (1 - FAINT) * much * now, from = rgb(COLOURS.muscle); return [...rgb(COLOURS[part]).map((v, i) => from[i] + (v - from[i]) * k), k]; };
 
 // Shared by both shaders: turns a point into its place in the picture. "edge" pushes the back of the shape outwards to make the outline.
 const VIEW = `
@@ -29,7 +32,7 @@ const VIEW = `
 const BODY_VERTEX = `#version 300 es
   precision highp float; precision highp int;
   in vec3 point, normal; in vec2 uv; in vec4 joints, weights; in float near, calm, firm; in vec4 shape;
-  uniform sampler2D which, drawn; uniform float swell[${MALE.names.length}]; // How much each muscle bunches up, in centimetres
+  uniform sampler2D which, drawn; uniform vec4 swell[${Math.ceil(MALE.names.length / 4)}]; // How much each muscle bunches up, in centimetres
   uniform vec4 tense; // Traps and lats, for his right side and then his left
   uniform vec4 bones[${MALE.bones.length * 3}], spins[${MALE.bones.length * 2}]; invariant gl_Position; out vec2 at; out vec3 facing; out float arm; ${VIEW}
   void main() {
@@ -41,7 +44,7 @@ const BODY_VERTEX = `#version 300 es
     }
     float size = length(q); q /= size; d /= size;
     vec2 pull = point.z > 0. ? tense.xy : tense.zw;
-    float bunch = swell[int(textureLod(which, uv, 0.).r * 25.5 + .5)] * textureLod(drawn, uv, 4.).b;
+    int me = int(textureLod(which, uv, 0.).r * 51. + .5); float bunch = swell[me / 4][me % 4] * textureLod(drawn, uv, 4.).b;
     vec3 p = point + normal * bunch + shape.xyz * 6.35 * mix(pull.y, pull.x, shape.w);
     // Arms and trunk bend by dual quaternions, which keep their thickness; "firm" is 0 for the legs, which bend by simple blending
     vec3 there = mix(vec3(dot(a, vec4(p, 1.)), dot(b, vec4(p, 1.)), dot(c, vec4(p, 1.))), p + 2. * cross(q.xyz, cross(q.xyz, p) + q.w * p) + 2. * (q.w * d.xyz - d.w * q.xyz + cross(q.xyz, d.xyz)), firm);
@@ -55,7 +58,7 @@ const BODY_COLOUR = `#version 300 es
     if (without > 0. && arm > .5) discard;
     float see = mix(1., clear, smoothstep(.35, .75, arm));
     if (edge > 0.) { colour = vec4(line * see, see); return; }
-    vec4 paper = texture(drawn, at); vec4 muscle = paint[int(texture(which, at).r * 25.5 + .5)];
+    vec4 paper = texture(drawn, at); vec4 muscle = paint[int(texture(which, at).r * 51. + .5)];
     float on = smoothstep(.25, .75, paper.g);
     if (!gl_FrontFacing) on = 0.;
     vec3 c = mix(body, mix(muscle.rgb, vec3(1.), .13 * smoothstep(.2, .8, paper.b)), on);
@@ -147,8 +150,10 @@ export function draw(target, movement, t, seeThrough = 1) {
   const area = [box[0] - (wide - box[2]) / 2, box[1] - (high - box[3]) / 2, wide, high];
   for (const { p, at } of [propProgram, bodyProgram]) { gl.useProgram(p); gl.uniform4f(at('turn'), Math.cos(turn), Math.sin(turn), Math.cos(tilt), Math.sin(tilt)); gl.uniform4f(at('box'), ...area); gl.uniform3f(at('line'), ...rgb(COLOURS.edge)); }
   gl.bindBuffer(gl.ARRAY_BUFFER, propBuffer); gl.bufferData(gl.ARRAY_BUFFER, things.data, gl.DYNAMIC_DRAW);
-  const { at } = bodyProgram, paint = MALE.names.flatMap((name) => { const part = movement.works[NAME[name] || name]; return [...rgb(part ? COLOURS[part] : COLOURS.muscle), part ? 1 : 0]; });
-  gl.uniform4fv(at('bones'), body.matrices); gl.uniform4fv(at('spins'), body.spins); gl.uniform4f(at('tense'), ...body.tense); gl.uniform4fv(at('paint'), paint); gl.uniform1fv(at('swell'), MALE.names.map((name) => (/shoulders/.test(name) ? body.overhead * 1.7 : movement.works[name] ? (BUNCH[name] || 0) * t * t * (3 - 2 * t) : 0))); gl.uniform3f(at('body'), ...rgb(COLOURS.body));
+  const { at } = bodyProgram, now = effort(movement, t), plain = [...rgb(COLOURS.muscle), 0], paint = MALE.names.flatMap((name) => { const work = movement.works[name]; return work ? working(work, now) : plain; });;
+  gl.uniform4fv(at('bones'), body.matrices); gl.uniform4fv(at('spins'), body.spins); gl.uniform4f(at('tense'), ...body.tense); gl.uniform4fv(at('paint'), paint); const swell = new Float32Array(Math.ceil(MALE.names.length / 4) * 4);
+  MALE.names.forEach((name, i) => { swell[i] = /shoulders/.test(name) ? body.overhead * 1.7 : movement.works[name] ? (BUNCH[MALE.groups[i - 1]] || 0) * t * t * (3 - 2 * t) : 0; });
+  gl.uniform4fv(at('swell'), swell); gl.uniform3f(at('body'), ...rgb(COLOURS.body));
   // The light comes from above, a little to the viewer's left
   const light = [-0.35, 0.85, 0.4], l = Math.hypot(...light), [ct, st, ce, se] = [Math.cos(turn), Math.sin(turn), Math.cos(tilt), Math.sin(tilt)];
   const d = light[2] * ce - light[1] * 0; gl.uniform3f(at('light'), (light[0] * ct - d * st) / l, light[1] / l, (light[0] * st + d * ct) / l);

@@ -1,10 +1,7 @@
 // What the app says about each exercise. The keys match movements.js, and saved exercises point to them, so never rename or remove one.
 //   muscles   names from MUSCLES in the app, main one first: it decides the section
+//   main, helping  the muscles in words. The coloured ones are in "works" in movements.js
 //   ends      the names of the two ends of the movement, at t = 0 and t = 1
-import { MOVEMENTS } from './movements.js';
-
-const MAIN = '#ff7a7d', HELPING = '#f5c518';
-
 export const EXERCISES = {
   'dumbbell-bench-press': {
     name: 'Dumbbell bench press', equipment: 'Dumbbell', muscles: ['Chest', 'Shoulders', 'Triceps'],
@@ -48,7 +45,7 @@ export const EXERCISES = {
   },
   'dumbbell-flyes': {
     name: 'Dumbbell flyes', equipment: 'Dumbbell', muscles: ['Chest', 'Shoulders'],
-    main: 'chest', helping: 'front of shoulders', ends: ['Open', 'Together'],
+    main: 'chest', helping: 'front of shoulders, biceps', ends: ['Open', 'Together'],
     steps: [
       'Lie back with your feet flat on the floor. Hold the dumbbells above your chest, palms facing each other.',
       'Bend your elbows slightly and keep that same bend throughout.',
@@ -58,7 +55,7 @@ export const EXERCISES = {
   },
   'incline-dumbbell-flyes': {
     name: 'Incline dumbbell flyes', equipment: 'Dumbbell', muscles: ['Chest', 'Shoulders'],
-    main: 'chest, mostly the upper part', helping: 'front of shoulders', ends: ['Open', 'Together'],
+    main: 'chest, mostly the upper part', helping: 'front of shoulders, biceps', ends: ['Open', 'Together'],
     steps: [
       'Set the bench to about 30 degrees. Sit back with your feet flat and the dumbbells above your chest, palms facing each other.',
       'Bend your elbows slightly and keep that same bend throughout.',
@@ -68,7 +65,7 @@ export const EXERCISES = {
   },
   'dumbbell-pullover': {
     name: 'Dumbbell pullover', equipment: 'Dumbbell', muscles: ['Chest', 'Lats', 'Triceps'],
-    main: 'chest', helping: 'lats, triceps', ends: ['Behind', 'Above'],
+    main: 'chest', helping: 'lats, triceps, back of shoulders', ends: ['Behind', 'Above'],
     steps: [
       'Lie along the bench with your feet flat on the floor. Hold one dumbbell upright in both hands, just under its top end.',
       'Start with it above your chest, arms almost straight.',
@@ -78,7 +75,7 @@ export const EXERCISES = {
   },
   'dumbbell-shoulder-press': {
     name: 'Dumbbell shoulder press', equipment: 'Dumbbell', muscles: ['Shoulders', 'Triceps'],
-    main: 'front and side of shoulders', helping: 'triceps', ends: ['Down', 'Up'],
+    main: 'front and side of shoulders', helping: 'triceps, upper traps, upper chest', ends: ['Down', 'Up'],
     steps: [
       'Set the back of the bench almost upright. Sit back against it with your feet flat on the floor.',
       'Hold the dumbbells beside your ears, palms facing forward, with your elbows slightly in front of your body.',
@@ -88,7 +85,7 @@ export const EXERCISES = {
   },
   'arnold-press': {
     name: 'Arnold press', equipment: 'Dumbbell', muscles: ['Shoulders', 'Triceps'],
-    main: 'front and side of shoulders', helping: 'triceps', ends: ['Down', 'Up'],
+    main: 'front and side of shoulders', helping: 'triceps, upper traps, upper chest', ends: ['Down', 'Up'],
     steps: [
       'Sit back against an almost upright bench with your feet flat on the floor.',
       'Hold the dumbbells in front of your shoulders with your elbows bent and your palms facing you.',
@@ -98,7 +95,7 @@ export const EXERCISES = {
   },
   'dumbbell-lateral-raise': {
     name: 'Dumbbell lateral raise', equipment: 'Dumbbell', muscles: ['Shoulders', 'Traps'],
-    main: 'side of shoulders', helping: 'front of shoulders, traps', ends: ['Down', 'Up'],
+    main: 'side of shoulders', helping: 'traps, front and back of shoulders', ends: ['Down', 'Up'],
     steps: [
       'Stand tall with a dumbbell at each side, palms facing your body and elbows slightly bent.',
       'Breathe out and raise your arms out to the sides, leading with your elbows.',
@@ -108,7 +105,7 @@ export const EXERCISES = {
   },
   'dumbbell-front-raise': {
     name: 'Dumbbell front raise', equipment: 'Dumbbell', muscles: ['Shoulders'],
-    main: 'front of shoulders', helping: 'side of shoulders', ends: ['Down', 'Up'],
+    main: 'front of shoulders', helping: 'upper chest, side of shoulders, traps', ends: ['Down', 'Up'],
     steps: [
       'Stand tall with the dumbbells in front of your thighs, palms facing your legs and elbows slightly bent.',
       'Breathe out and raise both arms straight out in front of you.',
@@ -118,7 +115,7 @@ export const EXERCISES = {
   },
   'dumbbell-rear-delt-raise': {
     name: 'Dumbbell rear delt raise', equipment: 'Dumbbell', muscles: ['Shoulders', 'Upper back'],
-    main: 'back of shoulders', helping: 'upper back', ends: ['Down', 'Up'],
+    main: 'back of shoulders', helping: 'middle of the traps, upper back, side of shoulders', ends: ['Down', 'Up'],
     steps: [
       'Bend your knees slightly and lean forward from your hips with a flat back.',
       'Let the dumbbells hang under your shoulders, palms facing each other and elbows slightly bent.',
@@ -128,7 +125,7 @@ export const EXERCISES = {
   },
   'dumbbell-upright-row': {
     name: 'Dumbbell upright row', equipment: 'Dumbbell', muscles: ['Shoulders', 'Traps', 'Biceps'],
-    main: 'side of shoulders', helping: 'traps, biceps', ends: ['Down', 'Up'],
+    main: 'side of shoulders', helping: 'traps, front of shoulders, biceps', ends: ['Down', 'Up'],
     steps: [
       'Stand tall with the dumbbells in front of your thighs, palms facing your legs.',
       'Breathe out and lift your elbows up and out to the sides, keeping the dumbbells close to your body.',
@@ -137,7 +134,3 @@ export const EXERCISES = {
     ],
   },
 };
-// The muscle map uses the same working muscles as the moving figure.
-for (const [key, exercise] of Object.entries(EXERCISES)) {
-  exercise.colours = Object.fromEntries(Object.entries(MOVEMENTS[key].works).map(([name, part]) => [name, part === 'main' ? MAIN : HELPING]));
-}
