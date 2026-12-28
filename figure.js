@@ -191,10 +191,10 @@ function person(tools, movement, { slices, profiles, lengths, parts }, moving) {
 
     const around = (way, facing) => { const one = unit(add(facing, way, -dot(facing, way))); return [one, cross(way, one)]; };
     // Wraps the muscles of one limb around its bone. "facing" is where the front of the limb points.
-    const wrap = (part, from, to, facing, depth, only, shoulders) => {
+    const wrap = (part, from, to, facing, depth, only, shoulders, edge = skin, plain = calm) => {
       const way = unit(sub(to, from)), turned = around(way, facing), cap = shoulders ? around(way, shoulders) : turned;
       const put = ([front, out]) => ([a, u, f]) => { const off = add(out.map((v) => v * u), front, f); return [s(add(add(from, way, a), off)), s(unit(a < 0 ? add(off, way, a) : off))]; };
-      for (const m of parts) if (m.part === part && only(colour(m.name))) { muscle(m.p.map(put(m.name.endsWith('shoulders') ? cap : turned)), colour(m.name) || calm, depth, skin); muscle(m.q.map(put(m.name.endsWith('shoulders') ? cap : turned)), light, depth, 'none', 0); }
+      for (const m of parts) if (m.part === part && only(colour(m.name))) { muscle(m.p.map(put(m.name.endsWith('shoulders') ? cap : turned)), colour(m.name) || plain, depth, edge); muscle(m.q.map(put(m.name.endsWith('shoulders') ? cap : turned)), light, depth, 'none', 0); }
     };
     // Shades the side of a limb that is turned away from the light, which makes it look round
     const shade = (part, from, to, depth, spread = 1.1, until = 1) => {
@@ -209,6 +209,8 @@ function person(tools, movement, { slices, profiles, lengths, parts }, moving) {
     if (!moving) {
       // Feet are flat on the floor, or hooked under the bar of a decline bench. The knee goes wherever the leg lengths put it.
       const hip = place([HIP, 54.6, 9.4]), deep = side > 0 ? -60 : farLeg, hooked = legs.hooked;
+      // Legs drawn in front of the body are both in full light
+      const lit = deep > -100, legSkin = lit ? C.body : C.far, legCalm = lit ? C.muscle : C.farMuscle;
       const knee = hooked ? add(hip, unit([Math.cos(angle), -Math.sin(angle), 0.06]), lengths.thigh) : bend(hip, legs.ankle || [52, 8.4, 17], lengths.thigh, lengths.shank, [1, 1, 0.12]);
       const ankle = hooked ? add(knee, unit(hooked), lengths.shank) : legs.ankle || [52, 8.4, 17];
       // The foot is part of the leg: heel, ankle, instep, ball and toes, measured from the ankle with the sole 8.4 below it
@@ -218,10 +220,12 @@ function person(tools, movement, { slices, profiles, lengths, parts }, moving) {
       const toes = [[22.3, -3.7, 1.9], [21.8, -0.9, 1.45], [20.7, 1.2, 1.4], [19.2, 3, 1.35], [17.4, 4.6, 1.3]], tips = toes.map(([x, z, r]) => ball(onFoot([x, r - 8.4, z]), r));
       const shin = ball(s(mix(knee, ankle, 0.86)), 3.9);
       const foot = [[heel, joint, instep], [shin, joint, instep], [heel, instep, arch], [heel, arch, ball2], [instep, arch, ball1, ball2], ...tips.map((tip) => [ball1, ball2, tip])].map((group) => hull(group.flat()));
-      limb([...balls('thigh', hip, knee), ...balls('shank', knee, ankle)], skin, deep, foot);
+      limb([...balls('thigh', hip, knee), ...balls('shank', knee, ankle)], legSkin, deep, foot);
+      // Lets the hip run into the thigh without a line between them
+      if (lit) put(deep + 0.05, shape(hull([[s(place([-4.5, 52.6, 9])), 4.6], [s(add(hip, [0, 0.2, 0])), 6], [s(mix(hip, knee, 0.2)), 7]].flatMap(([c, r]) => ball(c, r))), legSkin, legSkin, 0));
       const front = hooked ? [0.6, 0.8, 0] : [1, 0, 0];
-      wrap('thigh', hip, knee, [0, 1, 0], deep + 0.1, all);
-      wrap('shank', knee, ankle, front, deep + 0.1, all);
+      wrap('thigh', hip, knee, [0, 1, 0], deep + 0.1, all, null, legSkin, legCalm);
+      wrap('shank', knee, ankle, front, deep + 0.1, all, null, legSkin, legCalm);
       shade('thigh', hip, knee, deep + 0.15, 1); shade('shank', knee, ankle, deep + 0.15, 0.7, 0.8);
       const gaps = toes.slice(1).map(([x, z], i) => `M${[[(x + toes[i][0]) / 2 + 0.6, -5.9, (z + toes[i][1]) / 2], [(x + toes[i][0]) / 2 - 2, -5.2, (z + toes[i][1]) / 2]].map((p) => flat(onFoot(p)).map((v) => v.toFixed(1)).join(' ')).join('L')}`).join('');
       put(deep + 0.2, `<path d="${gaps}" fill="none" stroke="${C.edge}" stroke-opacity=".5" stroke-width="0.6" stroke-linecap="round"/>`);

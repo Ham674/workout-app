@@ -8,6 +8,8 @@
 //            For hands that share one weight, "reach" is where the hand is from the shoulder, as a share of the arm's length
 //            (sideways in centimetres), and "elbow" the way the elbow points. "shoulder" moves the shoulder itself, and
 //            "shoulders" turns the shoulder muscles when they shouldn't follow the biceps.
+// Free weights are pulled straight down, so they move up and down relative to the floor whatever the bench angle:
+// presses and flyes keep to an upright plane, and handles stay level. Cables and machines follow their own line of pull.
 // The other arm mirrors the near one. Bone lengths come from the body, so the same movement also fits another body.
 const unit = (a) => { const l = Math.hypot(...a); return a.map((v) => v / l); };
 // Turns steadily from one direction to another.
@@ -16,6 +18,8 @@ const degrees = (d) => d * Math.PI / 180;
 
 const FROM_HEAD = { turn: 0.62, tilt: 0.6, box: [-98, -131, 184, 172] };
 const FROM_FEET = { turn: -0.8, tilt: 0.42, box: [-95, -161, 206, 192.5] };
+// Seen more from the front, where a wide arc is easiest to follow
+const FROM_FRONT = { turn: -1.02, tilt: 0.34, box: [-105, -161, 212, 198] };
 const PRESS = { Chest: 'main', 'Front shoulders': 'help', Triceps: 'help' };
 const FLY = { Chest: 'main', 'Front shoulders': 'help' };
 
@@ -37,7 +41,7 @@ export const MOVEMENTS = {
   'incline-dumbbell-press': {
     alt: ['Leaning back on a raised bench, dumbbells beside the upper chest', 'Arms straight, dumbbells above the shoulders'],
     view: FROM_FEET, works: PRESS, angle: degrees(30), farLeg: -90,
-    arms: press([0.36, -0.5, 0.78], [0.2, 0.95, 0.24], [-0.02, 0.98, -0.2], [0, 0, 1]),
+    arms: press([0.2, -0.52, 0.83], [0.17, 0.95, 0.24], [0.03, 0.98, -0.2], [0, 0, 1]),
   },
   'neutral-grip-dumbbell-press': {
     alt: ['Dumbbells beside the chest, palms facing each other, elbows close to the body', 'Arms straight, palms facing each other'],
@@ -47,7 +51,7 @@ export const MOVEMENTS = {
   'decline-dumbbell-press': {
     alt: ['Head end of the bench down, dumbbells beside the lower chest', 'Arms straight, dumbbells above the chest'],
     view: FROM_HEAD, works: PRESS, angle: degrees(-20), lift: 14, pad: [-95, 34], legs: { hooked: [0.62, -0.78, 0.04] },
-    arms: press([0.52, -0.14, 0.83], [0.24, 0.94, 0.24], [-0.02, 0.98, -0.2], [0, 0, 1]),
+    arms: press([0.42, -0.2, 0.88], [0.22, 0.94, 0.24], [0.17, 0.96, -0.2], [0, 0, 1]),
   },
   'dumbbell-flyes': {
     alt: ['Arms wide, dumbbells level with the chest, elbows slightly bent', 'Dumbbells together above the chest'],
@@ -56,8 +60,8 @@ export const MOVEMENTS = {
   },
   'incline-dumbbell-flyes': {
     alt: ['Leaning back on a raised bench, arms wide, dumbbells level with the chest', 'Dumbbells together above the chest'],
-    view: FROM_FEET, works: FLY, angle: degrees(30), farLeg: -90,
-    arms: fly(82, -9, 0.13, [0.87, -0.5, 0], [0.07, 1.1, 0]),
+    view: FROM_FRONT, works: FLY, angle: degrees(30), farLeg: -90,
+    arms: fly(82, -9, 0.06, [1, 0, 0], [0.07, 1.1, 0]),
   },
   'dumbbell-pullover': {
     alt: ['One dumbbell held in both hands, lowered behind the head', 'Arms straight, the dumbbell above the chest'],
