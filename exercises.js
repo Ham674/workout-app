@@ -253,4 +253,74 @@ export const EXERCISES = {
       'Breathe in and lower slowly until your forearm hangs down again. Finish the set, then swap sides.',
     ],
   },
+  // Legs. "Thighs" at the front are the quads.
+  'dumbbell-squat': {
+    name: 'Dumbbell squat', equipment: 'Dumbbell', muscles: ['Quads', 'Glutes', 'Adductors', 'Hamstrings'],
+    main: 'quads (front of thighs), glutes', helping: 'inner thighs, hamstrings, lower back', ends: ['Down', 'Up'],
+    steps: [
+      'Stand with your feet shoulder-width apart, toes turned out a little, a dumbbell at each side.',
+      'Breathe in, sit your hips back and bend your knees. Keep your chest up, your back flat and your knees in line with your toes.',
+      'Go down until your thighs are about level with the floor, letting your arms hang straight.',
+      'Breathe out and push through your whole foot to stand tall.',
+    ],
+  },
+  'goblet-squat': {
+    name: 'Goblet squat', equipment: 'Dumbbell', muscles: ['Quads', 'Glutes', 'Adductors', 'Core'],
+    main: 'quads (front of thighs), glutes', helping: 'inner thighs, hamstrings, lower back, abs', ends: ['Down', 'Up'],
+    steps: [
+      'Hold one dumbbell upright close to your chest, both palms under the top plate. Stand a little wider than your hips, toes turned out.',
+      'Breathe in and squat down between your hips, chest up. Your elbows go down inside your knees.',
+      'Stop when your thighs are level with the floor, or a little lower if your back stays flat and your heels stay down.',
+      'Breathe out and push through your whole foot to stand, keeping the dumbbell close.',
+    ],
+  },
+  'dumbbell-romanian-deadlift': {
+    name: 'Dumbbell Romanian deadlift', equipment: 'Dumbbell', muscles: ['Hamstrings', 'Glutes', 'Lower back', 'Adductors'],
+    main: 'hamstrings (back of thighs), glutes', helping: 'lower back, inner thighs, forearms', ends: ['Down', 'Up'],
+    steps: [
+      'Stand with your feet hip-width apart, dumbbells in front of your thighs, palms facing you and knees slightly bent.',
+      'Breathe in and push your hips straight back. Keep your back flat and the dumbbells close to your legs.',
+      'Keep the same small knee bend. Stop when your hamstrings feel a strong stretch, usually just below the knees.',
+      'Breathe out and drive your hips forward to stand tall. Don’t lean back at the top.',
+    ],
+  },
+  'dumbbell-bulgarian-split-squat': {
+    name: 'Dumbbell Bulgarian split squat', equipment: 'Dumbbell', muscles: ['Quads', 'Glutes', 'Hamstrings', 'Adductors'],
+    main: 'quads and glutes of the front leg', helping: 'hamstrings, side of the hip, inner thigh', ends: ['Down', 'Up'],
+    steps: [
+      'Stand a long step in front of a bench with a dumbbell at each side. Rest the top of your back foot on the bench.',
+      'Breathe in and bend your front knee to lower straight down, leaning forward only slightly.',
+      'Stop when your front thigh is about level with the floor, front heel down and knee in line with your toes.',
+      'Breathe out and push through your front foot to rise. Finish the set, then swap legs.',
+    ],
+  },
+  'dumbbell-reverse-lunge': {
+    name: 'Dumbbell reverse lunge', equipment: 'Dumbbell', muscles: ['Quads', 'Glutes', 'Hamstrings', 'Adductors'],
+    main: 'quads and glutes of the front leg', helping: 'hamstrings, side of the hip, inner thigh', ends: ['Down', 'Up'],
+    steps: [
+      'Stand tall with your feet hip-width apart and a dumbbell at each side.',
+      'Breathe in and take a long step back onto the ball of your foot. Lower until both knees are bent to about 90 degrees.',
+      'Stop with your back knee just above the floor. Keep your body upright and your front heel down.',
+      'Breathe out, push through your front foot and bring your back foot forward again. Swap legs each rep, or finish one side first.',
+    ],
+  },
+  'dumbbell-hip-thrust': {
+    name: 'Dumbbell hip thrust', equipment: 'Dumbbell', muscles: ['Glutes', 'Hamstrings', 'Quads', 'Adductors'],
+    main: 'glutes', helping: 'hamstrings, quads, inner thighs, lower back', ends: ['Down', 'Up'],
+    steps: [
+      'Sit on the floor with the bottom of your shoulder blades against a bench, feet flat. Rest a dumbbell across your hips and hold it there.',
+      'Breathe out and push through your heels to lift your hips.',
+      'Stop when your shoulders, hips and knees are in line and your shins are upright. Squeeze your glutes, chin tucked, without arching your back.',
+      'Breathe in and lower slowly until your hips are just above the floor.',
+    ],
+  },
+  'dumbbell-calf-raise': {
+    name: 'Dumbbell calf raise', equipment: 'Dumbbell', muscles: ['Calves', 'Forearms'],
+    main: 'calves', helping: 'forearms, to hold the dumbbells', ends: ['Down', 'Up'],
+    steps: [
+      'Stand with the balls of your feet on a low step, heels over the edge, a dumbbell at each side. A flat floor works too.',
+      'Breathe out and rise as high as you can on the balls of your feet, knees straight. Squeeze for a second.',
+      'Breathe in and lower slowly until your heels are just below the step and your calves feel a stretch. Don’t bounce.',
+    ],
+  },
 };

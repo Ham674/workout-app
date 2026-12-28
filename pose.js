@@ -86,11 +86,13 @@ export function pose(skeleton, movement, t, way = heldWay(skeleton, movement)) {
   const look = body.look ?? movement.look ?? (stand ? 0 : angle > 1 ? 0 : degrees(-9)); // Lying down, the head rests on the bench
   ['neck01', 'neck02', 'head'].forEach((name, i) => set(name, pitch(angle + (look * (i + 1)) / 3)));
   const chest = turns[index.spine01], dumbbells = [], cups = [], tense = [];
-  const flex = new Float32Array(24), lengths = {}, up = [], blades = [], bends = [], now = effort(movement, t);
+  const flex = new Float32Array(48), lengths = {}, up = [], blades = [], bends = [], now = effort(movement, t);
   // The chest and upper back bunch up towards the top of a movement they work in
   const works = (name) => Math.max(0, ...Object.entries(movement.works).map(([muscle, [, much]]) => (name.test(muscle) ? much : 0)));
   const bunching = { chest: works(/chest/), back: /Infraspinatus|Teres/.test(Object.keys(movement.works)) ? 1 : 0 };
   let hold = null;
+
+  const leggy = [[1, /quads/], [2, /hamstrings/], [3, /calves/], [4, /Glutes/]].map(([, name]) => Object.keys(movement.works).some((muscle) => name.test(muscle)));
 
   for (const side of ['R', 'L']) {
     // Movements describe the near side (R, towards the viewer); the other side mirrors it.
@@ -112,8 +114,14 @@ export function pose(skeleton, movement, t, way = heldWay(skeleton, movement)) {
     const easy = times(swing(apply(turns[index.root], legRest[0]), sub(knee, hip)), turns[index.root]), legWay = unit(sub(knee, hip));
     set('upperleg01' + s, times(about(legWay, twist(easy, upperLeg, legWay) / 2), easy), hip);
     set('upperleg02' + s, upperLeg, along(hip, upperLeg, 'upperleg01' + s, 'upperleg02' + s)); set('lowerleg01' + s, lowerLeg, knee); set('lowerleg02' + s, lowerLeg);
-    const foot = hooked ? times(lowerLeg, pitch(degrees(hooked.point ?? -20))) : times(about([0, 1, 0], -(out - degrees(8)) * z), pitch(Math.PI / 2 + degrees(legs.heel || 0)));
-    set('foot' + s, foot, ankle); set('toe1-1' + s, legs.heel ? times(foot, pitch(-degrees(legs.heel))) : foot);
+    // "heel" lifts the heel while the toes stay flat, unless "toes" says how far they bend: 0 for a foot that lies on its laces
+    const toes = legs.toes ?? legs.heel, foot = hooked ? times(lowerLeg, pitch(degrees(hooked.point ?? -20))) : times(about([0, 1, 0], -(out - degrees(8)) * z), pitch(Math.PI / 2 + degrees(legs.heel || 0)));
+    set('foot' + s, foot, ankle); set('toe1-1' + s, toes ? times(foot, pitch(-degrees(toes))) : foot);
+    // The leg muscles, only where the exercise works them, so legs that just stand there keep their relaxed shape. The quads are short with
+    // the knee straight, the hamstrings with the knee bent and the hip straight, the calves on tiptoe, and the glutes with the hip straight.
+    const down = unit(sub(ankle, knee)), hipBent = Math.atan2(dot(legWay, apply(turns[index.root], [0, 1, 0])), dot(legWay, apply(turns[index.root], [1, 0, 0]))) / degrees(1), kneeBent = Math.acos(clamp(dot(legWay, down), -1, 1)) / degrees(1), tiptoe = 90 - Math.acos(clamp(dot(down, apply(foot, [0, 1, 0])), -1, 1)) / degrees(1);
+    const drawnIn = [(55 - kneeBent) / 45, 0.5 - (hipBent - 0.8 * kneeBent) / 40, tiptoe / 32, Math.max(0, (40 - hipBent) / 35)], idle = side === 'L' && movement.oneSided;
+    flex.set(drawnIn.map((v, i) => { const w = clamp(v, -1, 1), much = w * (1.5 - 0.5 * w * w); return !leggy[i] || idle ? 0 : much * (w > 0 ? 0.4 + 0.6 * now : 1 - 0.4 * now); }), side === 'R' ? 24 : 36);
 
     // Arms. Every bone keeps its length and only turns in its joint. The collarbone turns at its inner end, and the shoulder
     // socket goes only as far as that carries it: about 6 degrees up over the whole lift (Ludewig 2009), so 3 at shoulder height.
@@ -133,6 +141,15 @@ export function pose(skeleton, movement, t, way = heldWay(skeleton, movement)) {
       const goal = arm.lean, long = Math.hypot(...wayRest), fores = Math.hypot(...foreRest);
       upper = unit(sub(goal, places[index.spine01]));
       for (let i = 0; i < 5; i++) { const { socket } = girdle(upper), elbow = bend(socket, goal, long, fores, mirror(arm.elbow)); upper = unit(sub(elbow, socket)); fore = unit(sub(goal, elbow)); }
+    } else if (arm.hang) {
+      // An almost straight arm that hangs down to a dumbbell held at one distance from the legs: "hang" is how far forward and sideways it is
+      const long = Math.hypot(...wayRest), rest2 = Math.hypot(...foreRest) + Math.hypot(...handRest), whole = (long + rest2) * 0.997;
+      upper = [0, -1, 0];
+      for (let i = 0; i < 5; i++) {
+        const { socket } = girdle(upper), x = arm.hang[0] - socket[0], y = arm.hang[1] * z - socket[2], goal = [arm.hang[0], socket[1] - Math.sqrt(whole * whole - x * x - y * y), arm.hang[1] * z];
+        const elbow = bend(socket, goal, long, rest2, mirror(arm.elbow || [-0.4, 0, 1]));
+        upper = unit(sub(elbow, socket)); fore = unit(sub(goal, elbow));
+      }
     } else if (arm.reach) {
       // The hands go to a place, and the elbow finds its own. The socket moves a little with the arm, so this settles in a few rounds.
       const long = Math.hypot(...wayRest), rest2 = Math.hypot(...foreRest) + Math.hypot(...handRest), whole = long + rest2;
@@ -199,6 +216,7 @@ export function pose(skeleton, movement, t, way = heldWay(skeleton, movement)) {
     const [a, b] = cups, [along, above] = movement.cup, up = a.axis, fingers = [-up[1], up[0], 0];
     dumbbells.push({ middle: add(add(a.middle.map((v, i) => (v + b.middle[i]) / 2), fingers, along), up, above - 7), axis: up });
   }
+  if (body.weight) dumbbells.push(body.weight); // One that lies on him, with his hands resting on it
   bends.fill((bends[0] + bends[1]) / 2); // Both sides share it, or the lower back would split down the middle
   const matrices = new Float32Array(list.length * 12);
   list.forEach(({ head }, i) => { const m = turns[i], p = sub(places[i], apply(m, head)); for (let r = 0; r < 3; r++) matrices.set([m[r * 3], m[r * 3 + 1], m[r * 3 + 2], p[r]], i * 12 + r * 4); });

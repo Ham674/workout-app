@@ -95,6 +95,20 @@ const PULL_FLAT = pull([-0.03, -1, 0.17], [-0.91, 0.12, 0.42], [0.38, -0.93, 0.0
 // The dumbbell hangs from the elbow, then swings back until the arm is straight
 const KICK = (t) => { const a = degrees(-4 + 87 * t); return { upper: unit([-0.96, 0.02, 0.2]), fore: unit([-Math.sin(a), -Math.cos(a), 0.2]), grip: [Math.cos(a), -Math.sin(a), 0] }; };
 
+// Legs. "tip" is where the ankle is when the foot tips over its ball: "ball" is where that rests, and "lift" how far the heel is up, in degrees.
+const SHOULDER = 42; // From the hip joint to where the bench meets his back in a hip thrust
+const tip = (x, floor, lift) => { const a = degrees(lift), c = Math.cos(a), s = Math.sin(a); return [x - 15 * c + 4.1 * s, floor + 3.6 + 15 * s + 4.1 * c]; };
+const blend = (a, b, k) => a + (b - a) * k;
+// One upright dumbbell in front of the chest, both palms up under its top plate, fingers pointing forward and thumbs out. "lean" is how far
+// forward the upper arms point; the forearms lean in so that the hands stay together.
+const goblet = (lean) => (t) => {
+  const l = degrees(lean(t)), b = degrees(9), out = (GOBLET - SOCKET - UPPER * Math.sin(b)) / FORE, up = 0.85, c = Math.cos(degrees(-30)), s = Math.sin(degrees(-30));
+  return { upper: [Math.sin(l) * Math.cos(b), -Math.cos(l) * Math.cos(b), Math.sin(b)], fore: [Math.sqrt(1 - out * out - up * up), up, out], palm: [c, 0, s], grip: [-s, 0, c], axis: [0, 1, 0] };
+}, GOBLET = 10.5;
+const AT_SIDES = (t) => ({ upper: [0.02, -0.97, 0.3], fore: [0.1, -0.985, 0.13], grip: [1, 0, 0] });
+const QUADS = { 'Middle quads': main(), 'Outer quads': main(), 'Inner quads': main() }, SQUATTING = { peak: 0.3, start: 0.85, end: 0 };
+const hamstrings = (much) => ({ 'Outer hamstrings': help(much), 'Inner hamstrings': help(much * 0.85) });
+
 const SEATED = { view: { turn: -0.95, tilt: 0.32, box: [-100, -179, 215, 203] }, angle: degrees(76), pad: [-66, 9], floor: [-62, 78] };
 const STANDING = { view: { turn: -0.95, tilt: 0.24, box: [-103, -187, 212, 201] }, standing: true, angle: degrees(90), legs: { ankle: [4, 7.7, 14] }, floor: [-46, 56] };
 
@@ -278,6 +292,56 @@ export const MOVEMENTS = {
     works: { 'Middle quads': main(), 'Outer quads': main(), 'Inner quads': main(), Glutes: main(), Adductors: help(0.7), 'Outer hamstrings': help(0.4), 'Inner hamstrings': help(0.4), 'Lower back': help(0.5) },
     // Hips travel back and down while the feet stay put; the arms hang straight down throughout
     body: (t) => { const a = degrees(92 * (1 - t)), s = Math.sin(a) ** 1; return { angle: degrees(90) + degrees(33) * s, hips: [1.5 - 31 * s, 100.3 - 48.8 * (1 - Math.cos(a))], look: degrees(-20) * s, legs: { ankle: [0, 7.7, 16], out: 14 } }; },
-    arms: (t) => ({ upper: [0.02, -0.97, 0.36 - 0.12 * t], fore: [0.14, -0.98, 0.2 - 0.1 * t], grip: [1, 0, 0] }),
+    arms: (t) => ({ upper: [0.02, -0.97, 0.42 - 0.17 * t], fore: [0.14, -0.98, 0.2 - 0.1 * t], grip: [1, 0, 0] }),
+  },
+  'goblet-squat': {
+    ...STANDING, view: { turn: -0.85, tilt: 0.24, box: [-103, -190, 212, 204] }, alt: ['Squatting with the elbows inside the knees, one dumbbell held upright against the chest', 'Standing tall, one dumbbell held upright against the chest'],
+    effort: SQUATTING, held: 1, cup: [3, 0.6],
+    works: { ...QUADS, Glutes: main(0.9), Adductors: help(0.7), ...hamstrings(0.4), 'Lower back': help(0.4), 'Upper abs': help(0.3) },
+    // The weight in front lets him stay more upright than with dumbbells at the sides
+    body: (t) => { const a = degrees(96 * (1 - t)), s = Math.sin(Math.min(a, Math.PI / 2)); return { angle: degrees(90 + 22 * s), hips: [1.5 - 25 * s, 99.6 - 47.5 * (1 - Math.cos(a))], look: degrees(-12) * s, legs: { ankle: [0, 7.7, 20], out: 27 } }; },
+    arms: goblet((t) => 24),
+  },
+  'dumbbell-romanian-deadlift': {
+    ...STANDING, view: { turn: 0.6, tilt: 0.2, box: [-103, -190, 212, 204] }, alt: ['Bent forward from the hips with a flat back, dumbbells close to the shins', 'Standing tall, dumbbells in front of the thighs'],
+    effort: { peak: 0.2, start: 0.9, end: 0.1 }, floor: [-56, 74],
+    works: { 'Outer hamstrings': main(), 'Inner hamstrings': main(), Glutes: main(0.85), 'Lower back': help(0.8), Adductors: help(0.5), 'Inner forearm': help(0.3), 'Outer forearm': help(0.3) },
+    // The knees keep the same soft bend while the hips travel straight back; the dumbbells stay close to the legs
+    body: (t) => { const k = 1 - t, back = degrees(17 * k), leg = 92.75 - 1 * SWEEP(Math.min(1, k * 2)); return { angle: degrees(90 + 68 * k), hips: [1.5 - Math.sin(back) * leg, 7.7 + Math.cos(back) * leg], look: degrees(-14 * k), legs: { ankle: [0, 7.7, 13] } }; },
+    arms: (t) => ({ hang: [blend(12, 23.5, smooth(0.08, 1)(t)), 17], grip: [0, 0, 1] }),
+  },
+  'dumbbell-bulgarian-split-squat': {
+    ...STANDING, view: { turn: -0.7, tilt: 0.24, box: [-120, -180, 212, 204] }, alt: ['Front thigh level with the floor, back foot on the bench behind', 'Front leg almost straight, back foot still on the bench'],
+    oneSided: ['Lower back'], across: [-66, 42], floor: [-92, 60], effort: SQUATTING,
+    works: { ...QUADS, Glutes: main(0.95), ...hamstrings(0.7), 'Side glutes': help(0.6), Adductors: help(0.5), 'Lower back': help(0.3) },
+    body: (t) => { const a = degrees(90 * (1 - t)), s = Math.sin(a), roll = degrees(blend(10, 38, t));
+      return { angle: degrees(90 + blend(8, 16, s)), hips: [blend(1, -20, s), 95.5 - 42 * (1 - Math.cos(a))], look: degrees(-10), legs: { R: { ankle: [16, 7.7, 11], out: 4 }, L: { ankle: [-73 + 20 * Math.cos(roll), 42.9 + 20 * Math.sin(roll) - 5 * Math.sin(Math.PI / 2 * Math.min(1, t / 0.75)), 11], heel: 180 - blend(10, 38, t), toes: 0, out: 4 } } }; },
+    arms: AT_SIDES,
+  },
+  'dumbbell-reverse-lunge': {
+    ...STANDING, view: { turn: -0.7, tilt: 0.24, box: [-120, -182, 212, 204] }, alt: ['One foot stepped back, both knees bent to about 90 degrees, the back knee just above the floor', 'Standing tall with the feet together, dumbbells at the sides'],
+    oneSided: ['Lower back'], floor: [-108, 56], effort: SQUATTING,
+    works: { ...QUADS, Glutes: main(0.85), ...hamstrings(0.45), 'Side glutes': help(0.5), Adductors: help(0.4), 'Lower back': help(0.3) },
+    // The back foot pushes off the floor first and then swings forward beside the front one
+    body: (t) => { const k = SWEEP(t), step = smooth(0.3, 1)(t), lift = blend(58, 0, step), [x, y] = tip(blend(-72, 15, step), 0, lift);
+      return { angle: degrees(90 + 10 * Math.sin(Math.PI * Math.min(1, 0.5 + t / 2))), hips: [blend(-33, 1.5, k), blend(56, 100, k)], look: 0, legs: { R: { ankle: [0, 7.7, 11], out: 5 }, L: { ankle: [x, y + 9 * Math.sin(Math.PI * step) ** 2, 11], heel: lift, out: 5 } } }; },
+    arms: AT_SIDES,
+  },
+  'dumbbell-hip-thrust': {
+    ...STANDING, view: { turn: -0.35, tilt: 0.16, box: [-75, -130, 200, 187] }, alt: ['Shoulder blades against a bench, hips lowered, a dumbbell across the hips', 'Hips lifted until shoulders, hips and knees are level, shins upright'],
+    across: [-14, 42], floor: [-56, 116], effort: { peak: 1, start: 0.2, end: 1 },
+    works: { Glutes: main(), 'Side glutes': help(0.5), ...hamstrings(0.7), 'Outer quads': help(0.5), 'Inner quads': help(0.45), Adductors: help(0.4), 'Lower back': help(0.5) },
+    // He turns over the edge of the bench, which stays under the bottom of the shoulder blades, while the feet stay flat
+    body: (t) => { const a = degrees(blend(42, 0, SWEEP(t))), c = Math.cos(a), s = Math.sin(a), hips = [SHOULDER * c + 9 * s, 42 - SHOULDER * s + 9 * c], fold = 0;
+      const way = [Math.sin(fold), Math.cos(fold)], off = 21.4 + 8.9 * (1 - SWEEP(Math.min(1, t * 1.2))), middle = [hips[0] + way[0] * off, hips[1] + way[1] * off, 0];
+      return { angle: a, hips, round: 0, look: degrees(blend(8, 22, t)), weight: { middle, axis: [0, 0, 1] }, legs: { ankle: [87, 7.7, 15], knee: [0.3, 1, 0.12] } }; },
+    arms(t, side) { const { weight: { middle }, angle } = this.body(t); return { lean: [middle[0] - 8, middle[1] + 9, side === 'L' ? -11 : 11], elbow: [-0.5, 0, 1], palm: [Math.cos(angle * 0.5), -Math.sin(angle * 0.5), 0], grip: [0, 0, -1] }; }, held: 1,
+  },
+  'dumbbell-calf-raise': {
+    ...STANDING, view: { turn: 0.75, tilt: 0.2, box: [-103, -208, 212, 212] }, alt: ['Standing with the balls of the feet on a step, heels lowered below its edge', 'Up on the balls of the feet, heels as high as they go'],
+    step: [13, 51, 10], floor: [-46, 62], effort: RAISING,
+    works: { 'Outer calves': main(), 'Inner calves': main(), Soleus: main(0.8), 'Inner forearm': help(0.3), 'Outer forearm': help(0.3) },
+    body: (t) => { const lift = blend(-12, 36, t), [x, y] = tip(15, 10 + 0.8 * Math.max(0, 1 - 4 * t), lift); return { angle: degrees(90), hips: [x + 3, y + 92.75], legs: { ankle: [x, y, 13], heel: lift } }; },
+    arms: AT_SIDES,
   },
 };

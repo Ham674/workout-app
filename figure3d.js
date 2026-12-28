@@ -30,7 +30,8 @@ const VIEW = `
 const BODY_VERTEX = `#version 300 es
   precision highp float; precision highp int;
   in vec3 point, normal0; in vec2 uv; in vec4 joints, weights; in vec4 kind; in vec4 shape; in vec3 tensed, stretched, tensedNormal, stretchedNormal, raised, raisedNormal, drawnNormal; in vec4 drawn;
-  uniform float flex[24]; // How far each muscle that changes shape is towards tensed (1) or stretched (-1): twelve for his right side, then his left
+  uniform vec4 flex[12]; // How far each muscle that changes shape is towards tensed (1) or stretched (-1): twelve numbers for his right side, twelve for his left, then the same for the legs
+  float state(int i) { return flex[i / 4][i % 4]; }
   uniform vec4 blades; // How far each shoulder blade is drawn in towards the spine, right and left, and how far each hip is bent
   uniform vec2 up; // How far each arm is towards overhead, right and left
   uniform vec4 tense; // Traps and lats, for his right side and then his left
@@ -46,8 +47,8 @@ const BODY_VERTEX = `#version 300 es
     float size = length(q); q /= size; d /= size;
     vec2 pull = point.z > 0. ? tense.xy : tense.zw;
     // "driver" says which muscle a spot follows; a fraction shares it between two parts of the shoulder
-    float follow = driver / 21. - 1., how = 0.; if (driver > 0.) { int one = int(follow + .01) + (point.z > 0. ? 0 : 12); how = mix(flex[one], flex[min(one + 1, 23)], max(0., fract(follow + .01) - .01)); }
-    float high = point.z > 0. ? up.x : up.y, blade = point.x > -37.5 ? (point.z > 0. ? blades.z : blades.w) : (point.z > 0. ? blades.x : blades.y); relief = drawn.w * blade;
+    float follow = driver / 21. - 1., how = 0.; if (driver > 0.) { int one = int(follow + .01) + (point.z > 0. ? 0 : 12) + (firm < .5 ? 24 : 0); how = mix(state(one), state(min(one + 1, 47)), max(0., fract(follow + .01) - .01)); }
+    float high = point.z > 0. ? up.x : up.y, blade = point.x > -37.5 ? (point.z > 0. ? blades.z : blades.w) : (point.z > 0. ? blades.x : blades.y); relief = drawn.w * (firm < .5 ? max(how, 0.) : blade);
     vec3 normal = normalize(normal0 + raisedNormal * high * 2.016 + drawnNormal * blade * 2.016 + (how > 0. ? tensedNormal * how : stretchedNormal * -how) * 2.016);
     vec3 p = point + raised * high * 8.467 + drawn.xyz * blade * 4.233 + (how > 0. ? tensed * how : stretched * -how) * 4.233 + shape.xyz * 6.35 * mix(pull.y, pull.x, shape.w);
     // Arms and trunk bend by dual quaternions, which keep their thickness; "firm" is 0 for the legs, which bend by simple blending
@@ -172,7 +173,7 @@ export function draw(target, movement, t, seeThrough = 1) {
   for (const { p, at } of [propProgram, bodyProgram]) { gl.useProgram(p); gl.uniform4f(at('turn'), Math.cos(turn), Math.sin(turn), Math.cos(tilt), Math.sin(tilt)); gl.uniform4f(at('box'), ...area); gl.uniform3f(at('line'), ...rgb(COLOURS.edge)); }
   gl.bindBuffer(gl.ARRAY_BUFFER, propBuffer); gl.bufferData(gl.ARRAY_BUFFER, things.data, gl.DYNAMIC_DRAW);
   const { at } = bodyProgram, now = effort(movement, t), plain = [...rgb(COLOURS.muscle), 0], paint = [false, true].flatMap((left) => MALE.names.flatMap((name) => { const work = movement.works[name]; return work && !(left && movement.oneSided && !movement.oneSided.includes(name)) ? working(work, now) : plain; }));
-  gl.uniform4fv(at('bones'), body.matrices); gl.uniform4fv(at('spins'), body.spins); gl.uniform4f(at('tense'), ...body.tense); gl.uniform2f(at('up'), ...body.up); gl.uniform4f(at('blades'), ...body.blades, ...body.bends); gl.uniform1fv(at('flex'), body.flex); gl.uniform4fv(at('paint'), paint);
+  gl.uniform4fv(at('bones'), body.matrices); gl.uniform4fv(at('spins'), body.spins); gl.uniform4f(at('tense'), ...body.tense); gl.uniform2f(at('up'), ...body.up); gl.uniform4f(at('blades'), ...body.blades, ...body.bends); gl.uniform4fv(at('flex'), body.flex); gl.uniform4fv(at('paint'), paint);
   gl.uniform3f(at('body'), ...rgb(COLOURS.body));
   // The light comes from above, a little to the viewer's left
   const light = [-0.35, 0.85, 0.4], l = Math.hypot(...light), [ct, st, ce, se] = [Math.cos(turn), Math.sin(turn), Math.cos(tilt), Math.sin(tilt)];
