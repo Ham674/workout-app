@@ -7,6 +7,14 @@ export const DEFAULT_LABELS = ['Heavy', 'Maintenance', 'Light'];
 export const EQUIPMENT = ['Barbell', 'Dumbbell', 'Machine', 'Cable', 'Bodyweight', 'Smith machine', 'Kettlebell', 'Other'];
 export const MUSCLES = ['Chest', 'Shoulders', 'Triceps', 'Biceps', 'Forearms', 'Upper back', 'Lats', 'Traps',
   'Lower back', 'Core', 'Glutes', 'Quads', 'Hamstrings', 'Adductors', 'Calves'];
+// The headings on the exercise list, in order, and the muscles under each.
+export const SECTIONS = {
+  Chest: ['Chest'], Back: ['Upper back', 'Lats', 'Traps', 'Lower back'], Shoulders: ['Shoulders'], Biceps: ['Biceps'], Triceps: ['Triceps'],
+  Forearms: ['Forearms'], Legs: ['Quads', 'Hamstrings', 'Glutes', 'Adductors', 'Calves'], Core: ['Core'],
+};
+export const NO_SECTION = 'No muscle chosen';
+// The first muscle picked is the main one, and decides the section.
+export const sectionOf = (muscles) => Object.keys(SECTIONS).find((name) => SECTIONS[name].includes(muscles[0])) || NO_SECTION;
 const FILE_MARK = 'workout-app';
 
 export function newId() {

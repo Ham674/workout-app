@@ -10,18 +10,17 @@ export const LIBRARY = {
   'dumbbell-bench-press': {
     name: 'Dumbbell bench press',
     equipment: 'Dumbbell',
-    muscles: ['Chest', 'Shoulders', 'Triceps'], // From MUSCLES in model.js, for search.
+    muscles: ['Chest', 'Shoulders', 'Triceps'], // From MUSCLES in model.js, main one first: it decides the section.
     main: 'chest',
     helping: 'front of shoulders, triceps',
     colours: { Chest: MAIN, 'Front shoulders': HELPING, Triceps: HELPING },
     movement: benchPress,
     ends: ['Down', 'Up'],
     steps: [
-      'Sit on the bench with the dumbbells on your thighs. Lie back, bringing them up with you.',
-      'Plant both feet. Pull your shoulder blades back and down, and keep your head, shoulders and hips on the bench.',
-      'Start with your arms straight and the dumbbells above your shoulders, palms facing your feet.',
-      'Breathe in and lower slowly until the dumbbells are beside your chest. Keep your wrists straight, with your elbows angled partway out from your sides.',
-      'Breathe out and press up until your arms are straight again. Don’t bounce at the bottom or bang the dumbbells together.',
+      'Lie back with a dumbbell in each hand, feet flat on the floor and shoulder blades pulled back and down.',
+      'Start with your arms straight, the dumbbells above your shoulders and your palms facing your feet.',
+      'Breathe in and lower slowly to the sides of your chest, with your elbows partway out.',
+      'Breathe out and press up until your arms are straight. Don’t bang the dumbbells together.',
     ],
   },
 };

@@ -161,7 +161,9 @@ h3 { margin: 8px 0 0; font-size: 19px; line-height: 1.2; }
 .key::before { content: ''; display: inline-block; width: 16px; height: 16px; border-radius: 5px; margin-right: 10px; vertical-align: -2px; }
 .key.main::before { background: var(--red); }
 .key.helping::before { background: var(--yellow); }
-.list-title { margin-top: 8px; }
+.sections { display: grid; gap: 18px; }
+.sections section { display: grid; gap: 8px; }
+.ready { display: block; color: var(--blue); font-size: 16px; font-weight: 600; }
 
 #toast {
   position: fixed; z-index: 20; left: 16px; right: 16px; bottom: calc(var(--bottom) + 92px); margin: auto; max-width: 420px; width: fit-content;

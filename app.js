@@ -1,13 +1,13 @@
 // The screens. Rules about data are in model.js and saving is in storage.js.
 import * as store from './storage.js';
 import {
-  DEFAULT_LABELS, EQUIPMENT, MUSCLES, SET_TYPES, copyTemplate, countSets, fillSets, finishSession, lastNote, lastTime,
-  localDate, makeBackup, matchingSet, newId, newSessionItem, newSet, newestFirst, parseReps, parseWeight, readFile,
+  DEFAULT_LABELS, EQUIPMENT, MUSCLES, NO_SECTION, SECTIONS, SET_TYPES, copyTemplate, countSets, fillSets, finishSession, lastNote, lastTime,
+  localDate, makeBackup, matchingSet, newId, newSessionItem, newSet, newestFirst, parseReps, parseWeight, readFile, sectionOf,
   showDate, showNumber, showSet, startSession, swapExercise,
 } from './model.js';
 import { AT_BOTTOM, LIBRARY, musclePicture, picture, positionAt, readyMade, still } from './library.js';
 
-const APP_VERSION = '1.1.0'; // Keep the same as VERSION in sw.js.
+const APP_VERSION = '1.2.0'; // Keep the same as VERSION in sw.js.
 const app = document.getElementById('app');
 const sheet = document.getElementById('sheet');
 const toastBox = document.getElementById('toast');
@@ -419,30 +419,41 @@ function exerciseRow(exercise, onclick) {
     h('span', { class: 'grow' }, h('strong', {}, exercise.name), h('span', { class: 'muted' }, [exercise.equipment, ...exercise.muscles].join(', '))));
 }
 
-function searchableList(onPick) {
-  const list = h('div', { class: 'list' });
-  const fill = (text = '') => {
-    const words = text.toLowerCase().split(/\s+/).filter(Boolean);
-    const found = data.exercises.filter((e) => !e.archived)
-      .filter((e) => { const all = [e.name, e.equipment, ...e.muscles].join(' ').toLowerCase(); return words.every((w) => all.includes(w)); }).sort(byName);
-    list.replaceChildren(...found.map((e) => exerciseRow(e, () => onPick(e))));
-    if (!found.length) list.append(h('p', { class: 'row muted' }, text ? 'No exercise matches that.' : 'No exercises yet.'));
-  };
-  fill();
-  const search = h('input', { class: 'search', type: 'search', placeholder: 'Search name, muscle or equipment', 'aria-label': 'Search exercises', autocomplete: 'off', oninput: (e) => fill(e.target.value) });
-  return [data.exercises.length > 5 && search, list];
+// Everything on the exercise list: the person's own, and ready-made ones they haven't added yet.
+function listEntries(onPick, onReadyMade) {
+  const own = data.exercises.filter((e) => !e.archived);
+  const added = new Set(own.map((e) => e.drawing));
+  return [
+    ...own.map((e) => ({ name: e.name, equipment: e.equipment, muscles: e.muscles.length ? e.muscles : readyMade(e.drawing)?.muscles || [],
+      row: () => exerciseRow(e, () => onPick(e)) })),
+    ...Object.entries(LIBRARY).filter(([key]) => !added.has(key)).map(([key, e]) => ({ name: e.name, equipment: e.equipment, muscles: e.muscles,
+      row: () => readyMadeRow(key, () => showReadyMade(key, onReadyMade)) })),
+  ].sort(byName);
 }
 
-// Ready-made exercises that aren't in the person's list yet.
-function readyMadeList(onDone) {
-  const used = new Set(data.exercises.filter((e) => !e.archived).map((e) => e.drawing));
-  const left = Object.keys(LIBRARY).filter((key) => !used.has(key));
-  return left.length > 0 && [
-    h('h2', { class: 'list-title' }, 'Ready-made'),
-    h('div', { class: 'list' }, left.map((key) => h('button', { type: 'button', class: 'row', onclick: () => showReadyMade(key, onDone) },
-      h('span', { class: 'thumb-box moving', 'aria-hidden': 'true' }, svgBox('thumb', still(key))),
-      h('span', { class: 'grow' }, h('strong', {}, LIBRARY[key].name), h('span', { class: 'muted' }, 'Moving picture, how-to and muscles'))))),
-  ];
+function readyMadeRow(key, onclick) {
+  const entry = LIBRARY[key];
+  return h('button', { type: 'button', class: 'row', onclick },
+    h('span', { class: 'thumb-box moving', 'aria-hidden': 'true' }, svgBox('thumb', still(key))),
+    h('span', { class: 'grow' }, h('strong', {}, entry.name), h('span', { class: 'muted' }, [entry.equipment, ...entry.muscles].join(', ')),
+      h('span', { class: 'ready' }, 'Ready-made, tap to add')));
+}
+
+function searchableList(onPick, onReadyMade) {
+  const entries = listEntries(onPick, onReadyMade);
+  const list = h('div', { class: 'sections' });
+  const fill = (text = '') => {
+    const words = text.toLowerCase().split(/\s+/).filter(Boolean);
+    const found = entries.filter((e) => { const all = [e.name, e.equipment, sectionOf(e.muscles), ...e.muscles].join(' ').toLowerCase(); return words.every((w) => all.includes(w)); });
+    list.replaceChildren(...[...Object.keys(SECTIONS), NO_SECTION].flatMap((name) => {
+      const rows = found.filter((e) => sectionOf(e.muscles) === name).map((e) => e.row());
+      return rows.length ? [h('section', { 'aria-label': name }, h('h3', {}, name), h('div', { class: 'list' }, rows))] : [];
+    }));
+    if (!found.length) list.append(h('p', { class: 'muted' }, text ? 'No exercise matches that.' : 'No exercises yet.'));
+  };
+  fill();
+  const search = h('input', { class: 'search', type: 'search', placeholder: 'Name, muscle or equipment', 'aria-label': 'Search exercises', autocomplete: 'off', oninput: (e) => fill(e.target.value) });
+  return [entries.length > 5 && search, list];
 }
 
 function showReadyMade(key, onDone) {
@@ -473,19 +484,20 @@ function showReadyMade(key, onDone) {
 
 function pickExercise(title, onPick) {
   openSheet(title,
-    button('New exercise', () => {
+    button('Create your own', () => {
       const form = exerciseForm(null);
       openSheet('New exercise', form.fields, button('Save and use', () => { const e = form.finish(); if (e) { closeSheet(); onPick(e); } }, 'main wide'));
     }, 'wide'),
-    searchableList((exercise) => { closeSheet(); onPick(exercise); }),
-    readyMadeList(onPick));
+    searchableList((exercise) => { closeSheet(); onPick(exercise); }, onPick));
 }
 
 // ---------- Exercises ----------
 
 function exercisesScreen() {
-  return [topBar('Exercises'), h('main', {}, button('New exercise', () => go('exercise/new'), 'wide main'), searchableList((e) => go(`exercise/${e.id}`)),
-    readyMadeList((exercise) => { refresh(); showExercise(exercise); toast(`${exercise.name} is ready to use.`); })), tabs('exercises')];
+  // One with a moving picture opens that first. It has its own Edit button.
+  const open = (e) => (readyMade(e.drawing) ? showExercise(e) : go(`exercise/${e.id}`));
+  const added = (e) => { refresh(); showExercise(e); toast(`${e.name} is ready to use.`); };
+  return [topBar('Exercises'), h('main', {}, button('Create your own', () => go('exercise/new'), 'wide main'), searchableList(open, added)), tabs('exercises')];
 }
 
 // Shrinks a photo so that backups stay small enough to share.
@@ -571,15 +583,21 @@ function exerciseForm(existing) {
     h('option', { value: '' }, 'None'), Object.entries(LIBRARY).map(([key, entry]) => h('option', { value: key }, entry.name)));
   moving.value = readyMade(exercise.drawing) ? exercise.drawing : '';
   const muscles = [...new Set([...MUSCLES, ...exercise.muscles])];
+  const place = h('p', { class: 'hint' });
+  const showPlace = () => {
+    place.textContent = exercise.muscles.length ? `Listed under ${sectionOf(exercise.muscles)}, from the first muscle you picked.` : 'Pick the main one first. It decides the section on your list.';
+  };
+  showPlace();
   return {
     fields: [
       nameField,
       h('label', { class: 'field' }, h('span', {}, 'Equipment'), select),
-      h('fieldset', {}, h('legend', {}, 'Muscles'), h('div', { class: 'chips' }, muscles.map((m) => h('button', {
+      h('fieldset', {}, h('legend', {}, 'Muscles'), place, h('div', { class: 'chips' }, muscles.map((m) => h('button', {
         type: 'button', 'aria-pressed': String(exercise.muscles.includes(m)), onclick: (e) => {
           const on = !exercise.muscles.includes(m);
           exercise.muscles = on ? [...exercise.muscles, m] : exercise.muscles.filter((x) => x !== m);
           e.currentTarget.setAttribute('aria-pressed', String(on));
+          showPlace();
           changed();
         },
       }, m)))),
