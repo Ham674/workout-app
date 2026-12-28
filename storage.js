@@ -28,7 +28,8 @@ function connect() {
       }
       // Older saved data is upgraded in place, never wiped.
       if (event.oldVersion > 0) {
-        readAll(tx).then((old) => writeAll(tx, upgradeData(old, event.oldVersion)));
+        // If anything goes wrong the whole upgrade is undone and the old data stays.
+        readAll(tx).then((old) => writeAll(tx, upgradeData(old, event.oldVersion))).catch(() => tx.abort());
       }
     };
     request.onsuccess = () => {

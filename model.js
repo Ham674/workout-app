@@ -1,9 +1,9 @@
 // Rules about the data itself: no screens and no storage in here.
 
-export const DATA_VERSION = 1;
+export const DATA_VERSION = 2;
 export const STORES = ['exercises', 'images', 'templates', 'sessions', 'bodyweight', 'meta'];
 export const SET_TYPES = { normal: 'Normal', warmup: 'Warm-up', drop: 'Drop set' };
-export const DEFAULT_LABELS = ['Strength', 'Light', 'Finisher'];
+export const DEFAULT_LABELS = ['Heavy', 'Maintenance', 'Light'];
 export const EQUIPMENT = ['Barbell', 'Dumbbell', 'Machine', 'Cable', 'Bodyweight', 'Smith machine', 'Kettlebell', 'Other'];
 export const MUSCLES = ['Chest', 'Shoulders', 'Triceps', 'Biceps', 'Forearms', 'Upper back', 'Lats', 'Traps',
   'Lower back', 'Core', 'Glutes', 'Quads', 'Hamstrings', 'Adductors', 'Calves'];
@@ -172,10 +172,22 @@ export function copyTemplate(template) {
 // Used for both the phone's saved data and imported files. When the shape of
 // the data changes, raise DATA_VERSION and add a step here.
 export function upgradeData(data, fromVersion) {
-  const upgraded = data;
-  // if (fromVersion < 2) { ... }
-  void fromVersion;
-  return upgraded;
+  if (fromVersion < 2) renameLabels(data);
+  return data;
+}
+
+// Version 2: the built-in labels Strength, Light and Finisher became Heavy,
+// Maintenance and Light. Strength is now Heavy. Finisher stays, as one of the
+// person's own labels, if it was ever used.
+function renameLabels(data) {
+  const builtIn = { strength: 'Heavy', heavy: 'Heavy', maintenance: 'Maintenance' };
+  const items = [...data.templates, ...data.sessions].flatMap((r) => r.items);
+  for (const item of items) item.label = builtIn[item.label.toLowerCase()] || item.label;
+  const saved = data.meta.find((m) => m.key === 'labels');
+  const own = (saved ? saved.value : []).filter((label) => !builtIn[label.toLowerCase()]);
+  if (items.some((item) => item.label === 'Finisher')) own.unshift('Finisher');
+  data.meta = data.meta.filter((m) => m.key !== 'labels');
+  if (own.length) data.meta.push({ key: 'labels', value: own });
 }
 
 export function makeBackup(data, appVersion) {
@@ -200,8 +212,8 @@ export function readFile(text) {
   }
   if (!Number.isInteger(file.dataVersion) || file.dataVersion < 1) throw new Error('This file is damaged: it has no version.');
   if (file.dataVersion > DATA_VERSION) throw new Error('This file came from a newer version of the app. Update the app, then try again.');
+  checkData(file.data);
   const data = upgradeData(file.data, file.dataVersion);
-  checkData(data);
   return { exportedAt: file.exportedAt, data };
 }
 

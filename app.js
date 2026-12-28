@@ -6,7 +6,7 @@ import {
   showDate, showNumber, showSet, startSession, swapExercise,
 } from './model.js';
 
-const APP_VERSION = '1.0.0'; // Keep the same as VERSION in sw.js.
+const APP_VERSION = '1.0.1'; // Keep the same as VERSION in sw.js.
 const app = document.getElementById('app');
 const sheet = document.getElementById('sheet');
 const toastBox = document.getElementById('toast');
@@ -216,6 +216,7 @@ function routineScreen(id) {
             button('Swap exercise', () => pickExercise('Swap for', (e) => { item.exerciseId = e.id; item.sets.forEach((s) => { s.weight = null; s.reps = null; }); redraw(); }), 'wide'),
             button('Edit exercise', () => { closeSheet(); go(`exercise/${exercise.id}`); }, 'wide'),
             button('Remove from routine', () => { routine.items.splice(index, 1); redraw(); }, 'danger wide'))),
+          permanentNotes(exercise),
           h('div', { class: 'sets plain' }, setHeadings(), item.sets.map((set, i) => setRow({ sets: item.sets, index: i, changed, redraw }))),
           button('Add set', () => { item.sets.push({ type: 'normal', weight: null, reps: null }); redraw(); }, 'wide'));
       }),
@@ -253,6 +254,14 @@ function exerciseHead(exercise, item, onMenu) {
       h('span', { class: 'grow' }, h('h2', {}, exercise.name),
         h('span', { class: 'meta' }, h('span', { class: `tag ${DEFAULT_LABELS.includes(item.label) ? item.label : ''}` }, item.label), h('span', {}, exercise.equipment)))),
     h('button', { type: 'button', class: 'icon', 'aria-label': `Options for ${exercise.name}`, onclick: onMenu }, '⋯'));
+}
+
+// The exercise's own notes, always in view under its name.
+function permanentNotes(exercise) {
+  return [
+    exercise.pinned && h('p', { class: 'pinned' }, exercise.pinned),
+    exercise.description && h('button', { type: 'button', class: 'words short', onclick: () => showExercise(exercise) }, exercise.description),
+  ];
 }
 
 function showExercise(exercise) {
@@ -526,7 +535,7 @@ function sessionCards(session, live) {
           if (item.sets.some((s) => s.done) || item.note.trim()) askFirst(`Remove ${exercise.name}?`, 'Its logged sets and note in this session will be deleted.', 'Remove exercise', removeItem);
           else removeItem();
         }, 'danger wide'))),
-      exercise.pinned && h('p', { class: 'pinned' }, exercise.pinned),
+      permanentNotes(exercise),
       note && h('p', { class: 'last-note' }, h('b', {}, `Note from ${showDate(note.date)}, ${note.label}: `), note.note),
       h('div', { class: live ? 'sets' : 'sets plain' }, setHeadings(), item.sets.map((set, index) => setRow({ sets: item.sets, index, changed, redraw, tick: live, last }))),
       button('Add set', () => {
