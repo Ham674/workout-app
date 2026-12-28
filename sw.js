@@ -1,26 +1,26 @@
 // Keeps a full copy of the app on the phone so it works in airplane mode.
 // Run tests/stamp.js whenever any file changes: it sets the version everywhere.
-const VERSION = '1.9.2';
+const VERSION = '1.9.3';
 const PREFIX = 'workout-app-';
 const CACHE = PREFIX + VERSION;
 // Every file with its fingerprint. tests/stamp.js fills this in. If GitHub hands out an older copy of any
 // file just after publishing, the update is not installed, and the phone tries again the next time it opens.
 const FILES = {
-  './': 'sha256-8TrknLpga585IbB+KQyIGyeH2cqKs6xw05Xk3J4oecc=',
-  'app.js': 'sha256-ASipkUp8fZJ1U8HyA5Iw8E3P+R3P8CyQDHlyJoOBgQk=',
-  'body3d.js': 'sha256-UJ42eyWJwwdL33gDXBJktF3+RmngVWNY6YkoNUd50PE=',
+  './': 'sha256-9d2hxgob1BmV5D5LMGzDNQmVaQcfplav04b4xDmSmHU=',
+  'app.js': 'sha256-2iK1MIrnltG9nKpyR03ndXbYvLwArVGw+jeg3qGPyH0=',
+  'body3d.js': 'sha256-O4tkCi0WcVCY/BUFVg/fKDcYwedUmSlwlOgJnC/vyiI=',
   'exercises.js': 'sha256-9lcHf7aFUIj7aeTv9VcEBRsLtB2fs183702mn1NSweY=',
   'figure3d.js': 'sha256-19kgkf41XAQbalC2UkCb2JdI4/hKS6gyDrnqSlGfPFA=',
   'icon-180.png': 'sha256-oH1VqOCkS57cljQOL63rYbKL1HMUDroYzZLIwsphsSg=',
   'icon-192.png': 'sha256-x3sENJwDavpTHfvX4UbGgqnreIbMfuxhHZqluUZXZe4=',
   'icon-512.png': 'sha256-zyHdoHj/fseEfeecVFcnC8849ifFix1LR9gmMXDdA/U=',
-  'index.html': 'sha256-8TrknLpga585IbB+KQyIGyeH2cqKs6xw05Xk3J4oecc=',
+  'index.html': 'sha256-9d2hxgob1BmV5D5LMGzDNQmVaQcfplav04b4xDmSmHU=',
   'library.js': 'sha256-1owUiCxtbbagg767WDQivu3w8Z6ochJudMU5U33kL7U=',
   'manifest.webmanifest': 'sha256-Od1f1iYNqsdWfKoVp7pFOqmeW3kaK5+3QtxOHHdyP70=',
   'model.js': 'sha256-0aghdqpTDhXKUob3BBP3UVJktaPQID7j3+IS8sBhX8M=',
   'movements.js': 'sha256-w8kg4mQ3TcmjVCcafca3Ohd6rl/lvDNiTnCvggU2sV4=',
   'muscle-map.js': 'sha256-09GdaZbd9MH0V1xrTv6WbxPh1pfB71pD3AWQ4D0fDSE=',
-  'pose.js': 'sha256-EiZfauPhi2TeMyhaz7KOnZ5eft1oc74PYCUOr23TuvA=',
+  'pose.js': 'sha256-H+pSXjZrlEN5NsTP+//uE2Cpzgi86uxg59hMHPjUdbE=',
   'props.js': 'sha256-LQOVvOYhlZueHPjahrOL9ffYD+He8NJUsLSad2g9J8Q=',
   'storage.js': 'sha256-+R/8/+ESPXg0SGWsZvOvVyExlh5WKDvLNAHyLTTITnE=',
   'style.css': 'sha256-kj8gzSbFhh5/s3Gd3irlaBxx0QZuCblRm58kBlYJcnA=',

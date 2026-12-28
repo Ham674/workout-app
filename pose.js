@@ -83,7 +83,8 @@ export function pose(skeleton, movement, t, way = heldWay(skeleton, movement)) {
   const chest = turns[index.spine01], dumbbells = [], tense = [];
   const flex = new Float32Array(16), lengths = {}, up = [], now = effort(movement, t);
   // The chest and upper back bunch up towards the top of a movement they work in
-  const bunching = { chest: /chest/.test(Object.keys(movement.works)), back: /Infraspinatus|Teres/.test(Object.keys(movement.works)) };
+  const works = (name) => Math.max(0, ...Object.entries(movement.works).map(([muscle, [, much]]) => (name.test(muscle) ? much : 0)));
+  const bunching = { chest: works(/chest/), back: /Infraspinatus|Teres/.test(Object.keys(movement.works)) ? 1 : 0 };
   let hold = null;
 
   for (const side of ['R', 'L']) {
@@ -134,6 +135,8 @@ export function pose(skeleton, movement, t, way = heldWay(skeleton, movement)) {
     const high = clamp((raised - degrees(25)) / degrees(65), 0, 1), ease = high * high * (3 - 2 * high);
     // Past shoulder height, the shoulder takes its overhead shape (0 to 1)
     const above = clamp((raised - UP[0]) / (UP[1] - UP[0]), 0, 1); up.push(above * above * (3 - 2 * above));
+    // The chest is pulled long and flat as the arm goes overhead, instead of bunching up
+    const far = clamp((raised - degrees(100)) / degrees(45), 0, 1), long = far * far * (3 - 2 * far);
     tense.push(ease * (movement.works['Upper traps'] ? 1 : 0.4), ease);
     set('clavicle' + s, settled);
     set('shoulder01' + s, settled);
@@ -154,7 +157,7 @@ export function pose(skeleton, movement, t, way = heldWay(skeleton, movement)) {
     const state = (v, name, idle) => (v > 0 ? soft(Math.min(1, v)) * (works(name) ? 0.6 + 0.4 * now : idle) : soft(Math.max(-1, v)));
     const bent = Math.acos(clamp(dot(upper, fore), -1, 1)), short = bent < REST ? bent / REST - 1 : (bent - REST) / (BENT - REST);
     const parts = lengths[side].map((long) => (long < HANGING ? (HANGING - long) / (HANGING - RAISED) : (HANGING - long) / 2));
-    flex.set([state(short, 'Biceps', 0.35), state(-short, 'Triceps', 0.35), state(short, 'Outer forearm', 0.35), ...parts.map((v, i) => state(v, ['Front', 'Side', 'Rear'][i] + ' shoulders', 0.6)), ...['chest', 'back'].map((part) => (bunching[part] ? t * t * (3 - 2 * t) : 0))], side === 'R' ? 0 : 8);
+    flex.set([state(short, 'Biceps', 0.35), state(-short, 'Triceps', 0.35), state(short, 'Outer forearm', 0.35), ...parts.map((v, i) => state(v, ['Front', 'Side', 'Rear'][i] + ' shoulders', 0.6)), ...['chest', 'back'].map((part) => bunching[part] * t * t * (3 - 2 * t) * (part === 'chest' ? 1 - long : 1) - (part === 'chest' ? long : 0))], side === 'R' ? 0 : 8);
     const elbow = add(shoulder, apply(upperArm, wayRest)), lower = times(frame(fore, hinge), back(frame(foreRest, hingeRest)));
     const wrist = add(elbow, apply(lower, foreRest));
     // The hand closes round the handle, and the forearm twists only as far as it needs to
