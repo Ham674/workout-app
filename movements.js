@@ -38,7 +38,9 @@ const OVERHEAD = { 'Front shoulders': main(), 'Side shoulders': main(0.9), ...tr
 const PRESSING = { peak: 0.8, start: 0, end: 0.88 }, SWEEPING = { peak: 0.55, start: 0.25, end: 0.6 }, RAISING = { peak: 1, start: 0, end: 1 };
 // Extensions already pull hard with the elbows bent and the triceps stretched
 const EXTENDING = { peak: 0.85, start: 0.35, end: 0.95 };
+// "both" is for a movement that swings from one side to the other: hardest at both ends and easiest in the middle.
 export function effort(movement, t) {
+  if (movement.effort.both) { const k = Math.abs(2 * t - 1); return movement.effort.both + (1 - movement.effort.both) * k * k * (3 - 2 * k); }
   const { peak, start, end } = movement.effort, ease = (x) => x * x * (3 - 2 * x);
   return t <= peak ? start + (1 - start) * ease(peak ? t / peak : 1) : end + (1 - end) * ease((1 - t) / (1 - peak));
 }
@@ -111,6 +113,18 @@ const hamstrings = (much) => ({ 'Outer hamstrings': help(much), 'Inner hamstring
 
 const SEATED = { view: { turn: -0.95, tilt: 0.32, box: [-100, -179, 215, 203] }, angle: degrees(76), pad: [-66, 9], floor: [-62, 78] };
 const STANDING = { view: { turn: -0.95, tilt: 0.24, box: [-103, -187, 212, 201] }, standing: true, angle: degrees(90), legs: { ankle: [4, 7.7, 14] }, floor: [-46, 56] };
+
+// Forearms. Sitting with the forearms along the thighs, only the hands move: "from" and "to" are how far the hand points up, in degrees.
+const WRISTS = {
+  ...STANDING, view: { turn: -0.75, tilt: 0.62, box: [-44, -85, 131.5, 123.2] }, beside: [-28, 12, 0], floor: [-46, 84], effort: RAISING, held: 1, wrists: true,
+  body: () => ({ angle: degrees(128), hips: [1.5, 53.6], look: degrees(8), legs: { ankle: [46, 7.7, 17], out: 8 } }),
+};
+const wrists = (from, to, thumb) => (t, side) => {
+  const a = degrees(from + (to - from) * SWEEP(t)); return { lean: [55, 67.6, side === 'L' ? -17 : 17], elbow: [-0.6, -1, 0.1], grip: [0, 0, thumb], bent: [Math.cos(a), Math.sin(a), 0] };
+};
+// Core. One dumbbell across the chest, a palm flat against each end. "x" and "y" are its place on the resting body: down from the head, and out in front.
+const onChest = (x, y) => ({ chest: true, middle: [x, y, 0], axis: [0, 0, 1] });
+const hug = (x, y, elbow) => (t, side) => ({ chest: true, lean: [x + 2, y - 8, side === 'L' ? -17 : 17], elbow, palm: [-0.2, 1, 0], grip: [-1, -0.2, 0] });
 
 export const MOVEMENTS = {
   'dumbbell-bench-press': {
@@ -343,5 +357,41 @@ export const MOVEMENTS = {
     works: { 'Outer calves': main(), 'Inner calves': main(), Soleus: main(0.8), 'Inner forearm': help(0.3), 'Outer forearm': help(0.3) },
     body: (t) => { const lift = blend(-12, 36, t), [x, y] = tip(15, 10 + 0.8 * Math.max(0, 1 - 4 * t), lift); return { angle: degrees(90), hips: [x + 3, y + 92.75], legs: { ankle: [x, y, 13], heel: lift } }; },
     arms: AT_SIDES,
+  },
+  // Forearms. Colours: the inner forearm bends the wrist towards the palm, the outer forearm bends it back.
+  'dumbbell-wrist-curl': {
+    ...WRISTS, alt: ['Sitting with the forearms along the thighs, palms up, hands lowered over the knees', 'Hands curled up, forearms still on the thighs'], view: { ...WRISTS.view, turn: -0.5, tilt: 0.8, box: [-37.8, -76.6, 123.5, 115.8] },
+    works: { 'Inner forearm': main() }, arms: wrists(-36, 46, 1),
+  },
+  'dumbbell-reverse-wrist-curl': {
+    ...WRISTS, alt: ['Sitting with the forearms along the thighs, palms down, hands lowered over the knees', 'Backs of the hands lifted, forearms still on the thighs'],
+    works: { 'Outer forearm': main() }, arms: wrists(-34, 42, -1),
+  },
+  'dumbbell-reverse-curl': {
+    ...STANDING, view: { turn: -0.5, tilt: 0.14, box: [-54, -188, 128, 121.3], close: true }, alt: ['Standing, dumbbells in front of the thighs, palms facing the body', 'Elbows bent, dumbbells in front of the shoulders, palms facing forward'],
+    effort: RAISING, held: 1,
+    works: { 'Outer forearm': main(), Brachialis: main(0.9), 'Biceps, outer': help(0.7), 'Biceps, inner': help(0.7), 'Front shoulders': help(0.3) },
+    arms: curl([0.05, -0.97, 0.23], [0.02, -0.02], 31, 138, () => -90),
+  },
+  'dumbbell-crunch': {
+    ...STANDING, view: { turn: -0.45, tilt: 0.3, box: [-87, -100, 166, 155] }, alt: ['Lying on the floor with bent knees, a dumbbell held against the chest', 'Head and shoulder blades curled up off the floor, lower back still down'],
+    floor: [-104, 84], effort: RAISING,
+    works: { 'Upper abs': main(), 'Lower abs': main(0.75), Obliques: help(0.7) },
+    body: (t) => { const k = SWEEP(t); return { angle: degrees(36 * k), round: degrees(36 * k), share: [0.02, 0.18, 0.45, 0.8, 1], hips: [1.5, 9.4], look: degrees(blend(-4, 16, k)), legs: { ankle: [46, 7.7, 15], knee: [0.3, 1, 0.12] }, weight: onChest(-57, 24.5) }; },
+    arms: hug(-57, 24.5, [0.6, -0.5, 1]), held: 1,
+  },
+  'dumbbell-russian-twist': {
+    ...STANDING, view: { turn: -1, tilt: 0.34, box: [-65, -106, 154, 144] }, alt: ['Sitting on the floor leaning back, chest and dumbbell turned to the left', 'Chest and dumbbell turned to the right, hips and knees still'],
+    floor: [-62, 90], effort: { both: 0.45 },
+    works: { Obliques: main(), 'Upper abs': help(0.7), 'Lower abs': help(0.6) },
+    body: (t) => ({ angle: degrees(52), round: 0, twist: blend(42, -42, SWEEP(t)), gaze: 0.35, hips: [1.5, 11.5], look: degrees(12), legs: { ankle: [62, 7.7, 13], knee: [0.3, 1, 0.08] }, weight: onChest(-52, 34) }),
+    arms: hug(-52, 34, [1, -0.4, 0.8]), held: 1,
+  },
+  'dumbbell-side-bend': {
+    ...STANDING, view: { turn: -1.15, tilt: 0.18, box: [-106, -190, 212, 201] }, alt: ['Bent sideways towards the dumbbell, the other hand behind the head', 'Standing tall and leaning a little away from the dumbbell'],
+    oneSided: ['Lower back'], effort: { peak: 0.55, start: 0.6, end: 0.75 },
+    works: { Obliques: main(), 'Upper abs': help(0.3), 'Lower abs': help(0.3), 'Lower back': help(0.5) },
+    body: (t) => ({ angle: degrees(90), tilt: blend(-27, 7, SWEEP(t)), hips: [1.5, 99.8], legs: { ankle: [0, 7.7, 15] } }), held: 1,
+    arms: (t, side) => (side === 'L' ? { upper: [0.02, -0.97, 0.3], fore: [0.1, -0.985, 0.13], grip: [1, 0, 0] } : { chest: true, lean: [-84, -10, 14], elbow: [-0.3, 0.3, 1], palm: [-0.2, 0, -1], grip: [1, 0, -0.2] }),
   },
 };

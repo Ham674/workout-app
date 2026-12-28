@@ -323,4 +323,66 @@ export const EXERCISES = {
       'Breathe in and lower slowly until your heels are just below the step and your calves feel a stretch. Don’t bounce.',
     ],
   },
+  // Forearms
+  'dumbbell-wrist-curl': {
+    name: 'Dumbbell wrist curl', equipment: 'Dumbbell', muscles: ['Forearms'],
+    main: 'inner forearms, which bend your wrists', helping: 'none', ends: ['Down', 'Up'],
+    steps: [
+      'Sit on a bench with your feet flat. Rest your forearms on your thighs, palms up, wrists just past your knees.',
+      'Breathe in and let your hands bend back slowly until your forearms feel a comfortable stretch.',
+      'Breathe out and curl your hands up as far as you can, moving only your wrists. Squeeze for a second.',
+      'Lower slowly. Go light, as wrists tire quickly, and keep your forearms on your thighs.',
+    ],
+  },
+  'dumbbell-reverse-wrist-curl': {
+    name: 'Dumbbell reverse wrist curl', equipment: 'Dumbbell', muscles: ['Forearms'],
+    main: 'outer forearms, which lift the backs of your hands', helping: 'none', ends: ['Down', 'Up'],
+    steps: [
+      'Sit on a bench with your feet flat. Rest your forearms on your thighs, palms down, wrists just past your knees.',
+      'Breathe in and let your hands lower slowly towards the floor.',
+      'Breathe out and lift the backs of your hands as high as you can, moving only your wrists. Pause for a second.',
+      'Lower slowly. Use less weight than for the palms-up curl.',
+    ],
+  },
+  'dumbbell-reverse-curl': {
+    name: 'Dumbbell reverse curl', equipment: 'Dumbbell', muscles: ['Forearms', 'Biceps'],
+    main: 'outer forearms, brachialis (under the biceps)', helping: 'biceps, front shoulders', ends: ['Down', 'Up'],
+    steps: [
+      'Stand tall with the dumbbells in front of your thighs, palms facing your legs, elbows close to your sides.',
+      'Breathe out and curl the weights up, palms facing down and wrists straight. Keep your upper arms still.',
+      'Stop when your forearms are nearly upright, and squeeze for a second.',
+      'Breathe in and lower slowly until your arms are almost straight. Use less weight than for a normal curl.',
+    ],
+  },
+  // Core
+  'dumbbell-crunch': {
+    name: 'Dumbbell crunch', equipment: 'Dumbbell', muscles: ['Core'],
+    main: 'abs', helping: 'obliques (sides of the waist)', ends: ['Down', 'Up'],
+    steps: [
+      'Lie on your back with your knees bent and feet flat. Hold one dumbbell by its ends, close to your upper chest.',
+      'Breathe out, tuck your chin slightly and curl your head and shoulder blades off the floor.',
+      'Keep your lower back on the floor. Squeeze your abs for a second at the top.',
+      'Breathe in and lower slowly. Let your abs do the work rather than pulling with your neck.',
+    ],
+  },
+  'dumbbell-russian-twist': {
+    name: 'Dumbbell Russian twist', equipment: 'Dumbbell', muscles: ['Core'],
+    main: 'obliques (sides of the waist)', helping: 'abs', ends: ['Left', 'Right'],
+    steps: [
+      'Sit on the floor with your knees bent and feet flat. Hold one dumbbell by its ends in front of your chest.',
+      'Lean back until your abs tighten, about 45 degrees, with your back straight.',
+      'Breathe out and turn your chest to one side, taking the dumbbell with you. Keep your hips and knees still.',
+      'Breathe in through the middle, then turn to the other side. Turn from your waist, not just your arms.',
+    ],
+  },
+  'dumbbell-side-bend': {
+    name: 'Dumbbell side bend', equipment: 'Dumbbell', muscles: ['Core', 'Lower back'],
+    main: 'obliques on the side without the dumbbell', helping: 'abs, lower back', ends: ['Down', 'Up'],
+    steps: [
+      'Stand with your feet hip-width apart, one dumbbell at your side and your other hand behind your head.',
+      'Breathe in and bend slowly sideways towards the dumbbell, letting it slide down beside your thigh.',
+      'Stop when you feel a stretch along your other side. Keep your hips still and don’t lean forward.',
+      'Breathe out and pull yourself back up with that stretched side. Finish the set, then swap hands.',
+    ],
+  },
 };
