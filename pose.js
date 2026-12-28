@@ -17,6 +17,11 @@ const about = (axis, angle) => { const [x, y, z] = unit(axis), c = Math.cos(angl
 const swing = (from, to) => { const a = unit(from), b = unit(to), axis = cross(a, b), s = Math.hypot(...axis); return s < 1e-6 ? about([0, 1, 0], 0) : about(axis, Math.atan2(s, dot(a, b))); };
 // A frame that points along "way", with "side" as near as possible to its second direction
 const frame = (way, side) => { const x = unit(way), y = unit(add(side, x, -dot(x, side))), z = cross(x, y); return [x[0], y[0], z[0], x[1], y[1], z[1], x[2], y[2], z[2]]; };
+// A turn as a quaternion (x, y, z, w)
+const spin = ([a, b, c, d, e, f, g, h, i]) => {
+  const q = [1 + a - e - i, 1 - a + e - i, 1 - a - e + i, 1 + a + e + i], k = q.indexOf(Math.max(...q)), s = 2 * Math.sqrt(q[k]);
+  return [[q[0], b + d, c + g, h - f], [b + d, q[1], f + h, c - g], [c + g, f + h, q[2], d - b], [h - f, c - g, d - b, q[3]]][k].map((v) => v / s);
+};
 // Splits a turn around "axis" out of the difference between two turns
 const twist = (from, to, axis) => { const side = unit(cross(axis, Math.abs(axis[1]) > 0.9 ? [1, 0, 0] : [0, 1, 0])), moved = apply(times(to, back(from)), side), flat = unit(add(moved, axis, -dot(axis, moved))); return Math.atan2(dot(cross(side, flat), axis), dot(side, flat)); };
 
@@ -66,6 +71,7 @@ export function pose(skeleton, movement, t, way = heldWay(skeleton, movement)) {
   const look = body.look ?? movement.look ?? (stand ? 0 : angle > 1 ? 0 : degrees(-9)); // Lying down, the head rests on the bench
   ['neck01', 'neck02', 'head'].forEach((name, i) => set(name, pitch(angle + (look * (i + 1)) / 3)));
   const chest = turns[index.spine01], dumbbells = [], tense = [];
+  let overhead = 0;
   let hold = null;
 
   for (const side of ['R', 'L']) {
@@ -114,25 +120,25 @@ export function pose(skeleton, movement, t, way = heldWay(skeleton, movement)) {
     const { raised, turn: settled } = girdle(upper);
     // As the arm rises, the traps shorten and swell, and the lats are pulled long and thin (0 to 1)
     const high = clamp((raised - degrees(25)) / degrees(65), 0, 1), ease = high * high * (3 - 2 * high);
+    overhead = Math.max(overhead, clamp((raised - degrees(60)) / degrees(80), 0, 1));
     tense.push(ease * (movement.works.Traps ? 1 : 0.4), ease);
     set('clavicle' + s, settled);
     set('shoulder01' + s, settled);
     const shoulder = set('upperarm01' + s, settled);
     const hinge = unit(cross(upper, fore)), hingeRest = unit(cross(wayRest, foreRest));
     const upperArm = times(frame(upper, hinge), back(frame(wayRest, hingeRest))), swung = times(swing(apply(settled, wayRest), upper), settled);
-    // The top of the arm swings with the socket and the twist comes in towards the elbow, as the shoulder muscles are fixed at the top
-    const roll = twist(swung, upperArm, upper), lowerHalf = times(about(upper, roll * 0.75), swung);
-    // Overhead, the front of the shoulder keeps facing forwards
-    set('upperarm01' + s, times(about(upper, -1.4 * z * clamp((raised - degrees(95)) / degrees(55), 0, 1)), swung), shoulder);
-    set('upperarm02' + s, lowerHalf, along(shoulder, lowerHalf, 'upperarm01' + s, 'upperarm02' + s));
+    // The top of the arm swings with the socket, as the shoulder muscles are fixed at the top. The twist comes in
+    // evenly from there to the elbow: the skin is shared between these two bones that way (see build.py).
+    set('upperarm01' + s, swung, shoulder);
+    set('upperarm02' + s, upperArm, along(shoulder, upperArm, 'upperarm01' + s, 'upperarm02' + s));
     const elbow = add(shoulder, apply(upperArm, wayRest)), lower = times(frame(fore, hinge), back(frame(foreRest, hingeRest)));
     const wrist = add(elbow, apply(lower, foreRest));
     // The hand closes round the handle, and the forearm twists only as far as it needs to
     const held = unit(mirror(arm.grip));
     const hand = times(frame(held.map((v) => v * way), fore), back(frame(handle, handRest))), turned = twist(lower, hand, fore);
     effort += Math.abs(turned);
-    set('lowerarm01' + s, times(about(fore, turned * 0.2), lower), elbow);
-    const half = times(about(fore, turned * 0.6), lower);
+    set('lowerarm01' + s, lower, elbow);
+    const half = times(about(fore, turned * 0.85), lower);
     set('lowerarm02' + s, half, along(elbow, half, 'lowerarm01' + s, 'lowerarm02' + s));
     set('wrist' + s, hand, wrist);
     dumbbells.push({ middle: add(wrist, apply(hand, handRest)), axis: held });
@@ -141,7 +147,15 @@ export function pose(skeleton, movement, t, way = heldWay(skeleton, movement)) {
   if (movement.oneWeight) { const [a, b] = dumbbells; dumbbells.splice(0, 2, { middle: add(a.middle.map((v, i) => (v + b.middle[i]) / 2), [0, 1, 0], -movement.oneWeight), axis: [0, 1, 0] }); }
   const matrices = new Float32Array(list.length * 12);
   list.forEach(({ head }, i) => { const m = turns[i], p = sub(places[i], apply(m, head)); for (let r = 0; r < 3; r++) matrices.set([m[r * 3], m[r * 3 + 1], m[r * 3 + 2], p[r]], i * 12 + r * 4); });
-  return { matrices, dumbbells, places, effort, tense, hold, hips: at };
+  // The same turns and places as dual quaternions, which bend and twist the skin without squashing it
+  const spins = new Float32Array(list.length * 8);
+  list.forEach(({ parent }, i) => {
+    const q = spin(turns[i]), before = parent < 0 ? q : spins.slice(parent * 8, parent * 8 + 4);
+    if (q.reduce((s, v, k) => s + v * before[k], 0) < 0) q.forEach((v, k) => { q[k] = -v; });
+    const [x, y, z, w] = q, [a, b, c] = [3, 7, 11].map((k) => matrices[i * 12 + k] / 2);
+    spins.set([...q, a * w + b * z - c * y, b * w + c * x - a * z, c * w + a * y - b * x, -a * x - b * y - c * z], i * 8);
+  });
+  return { matrices, spins, dumbbells, places, effort, tense, overhead, hold, hips: at };
 }
 // Which way the front of the leg faces: the way the knee bends, or straight ahead when the leg is straight
 function forwardOf(knee, hip, ankle, forward) {

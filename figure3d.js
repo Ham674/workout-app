@@ -13,7 +13,7 @@ export const COLOURS = { body: '#5a5d54', muscle: '#8f9287', edge: '#161714', ma
   pad: '#43473f', padSide: '#32352e', steel: '#5a5e53', plate: '#7db0ff', plateSide: '#4e7cc4', grip: '#cfd2c6', floor: '#262824' };
 const rgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
 const OUTLINE = 1.05; // Width of the dark outline
-// Working muscles bunch up towards the top of the movement. Shoulders, traps and lats do so with the skin instead (see pose.js).
+// With the arm overhead the shoulder muscles are short and round. The other working muscles bunch up towards the top of the movement. Shoulders, traps and lats do so with the skin instead (see pose.js).
 const BUNCH = { Chest: 1.1, Triceps: 0.8, Biceps: 0.9, 'Upper back': 0.7 };
 const NAME = { Traps3D: 'Traps' };
 
@@ -28,17 +28,25 @@ const VIEW = `
   }`;
 const BODY_VERTEX = `#version 300 es
   precision highp float; precision highp int;
-  in vec3 point, normal; in vec2 uv; in vec4 joints, weights; in float near, calm; in vec4 shape;
+  in vec3 point, normal; in vec2 uv; in vec4 joints, weights; in float near, calm, firm; in vec4 shape;
   uniform sampler2D which, drawn; uniform float swell[${MALE.names.length}]; // How much each muscle bunches up, in centimetres
   uniform vec4 tense; // Traps and lats, for his right side and then his left
-  uniform vec4 bones[${MALE.bones.length * 3}]; out vec2 at; out vec3 facing; out float arm; ${VIEW}
+  uniform vec4 bones[${MALE.bones.length * 3}], spins[${MALE.bones.length * 2}]; invariant gl_Position; out vec2 at; out vec3 facing; out float arm; ${VIEW}
   void main() {
     vec4 a = vec4(0.), b = a, c = a;
-    for (int i = 0; i < 4; i++) { int j = int(joints[i]) * 3; a += bones[j] * weights[i]; b += bones[j + 1] * weights[i]; c += bones[j + 2] * weights[i]; }
+    vec4 q = vec4(0.), d = q, first = spins[int(joints[0]) * 2];
+    for (int i = 0; i < 4; i++) {
+      int j = int(joints[i]) * 3, k = int(joints[i]) * 2; a += bones[j] * weights[i]; b += bones[j + 1] * weights[i]; c += bones[j + 2] * weights[i];
+      float w = weights[i] * (dot(spins[k], first) < 0. ? -1. : 1.); q += spins[k] * w; d += spins[k + 1] * w;
+    }
+    float size = length(q); q /= size; d /= size;
     vec2 pull = point.z > 0. ? tense.xy : tense.zw;
     float bunch = swell[int(textureLod(which, uv, 0.).r * 25.5 + .5)] * textureLod(drawn, uv, 4.).b;
-    vec4 p = vec4(point + normal * bunch + shape.xyz * 6.35 * mix(pull.y, pull.x, shape.w), 1.); vec3 n = normalize(vec3(dot(a.xyz, normal), dot(b.xyz, normal), dot(c.xyz, normal)));
-    at = uv; arm = near; facing = n; gl_Position = placed(vec3(dot(a, p), dot(b, p), dot(c, p)), n, calm);
+    vec3 p = point + normal * bunch + shape.xyz * 6.35 * mix(pull.y, pull.x, shape.w);
+    // Arms and trunk bend by dual quaternions, which keep their thickness; "firm" is 0 for the legs, which bend by simple blending
+    vec3 there = mix(vec3(dot(a, vec4(p, 1.)), dot(b, vec4(p, 1.)), dot(c, vec4(p, 1.))), p + 2. * cross(q.xyz, cross(q.xyz, p) + q.w * p) + 2. * (q.w * d.xyz - d.w * q.xyz + cross(q.xyz, d.xyz)), firm);
+    vec3 n = normalize(mix(vec3(dot(a.xyz, normal), dot(b.xyz, normal), dot(c.xyz, normal)), normal + 2. * cross(q.xyz, cross(q.xyz, normal) + q.w * normal), firm));
+    at = uv; arm = near; facing = n; gl_Position = placed(there, n, calm);
   }`;
 const BODY_COLOUR = `#version 300 es
   precision highp float; in vec2 at; in vec3 facing; in float arm; out vec4 colour;
@@ -93,6 +101,8 @@ function setUp(image) {
   const armBones = new Set(MALE.bones.flatMap(([name], i) => (/^(upperarm|lowerarm|wrist).*R$/.test(name) ? [i] : [])));
   const near = new Uint8Array(joints.length / 4);
   joints.forEach((j, i) => { if (armBones.has(j)) near[i >> 2] = Math.min(255, near[i >> 2] + weights[i]); });
+  const legBones = new Set(MALE.bones.flatMap(([name], i) => (/^(root|pelvis|upperleg|lowerleg|foot|toe)/.test(name) ? [i] : []))), firm = new Uint8Array(near.length).fill(255);
+  joints.forEach((j, i) => { if (legBones.has(j)) firm[i >> 2] -= Math.min(firm[i >> 2], weights[i]); });
   const fill = (name, data, size, type, scaled) => { const at = bodyProgram.in(name); gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW); gl.enableVertexAttribArray(at); gl.vertexAttribPointer(at, size, type, scaled, 0, 0); };
   fill('point', Float32Array.from(bytes(MALE.points, Int16Array), (v) => v / 200), 3, gl.FLOAT, false);
   fill('normal', Float32Array.from(bytes(MALE.normals, Int8Array), (v) => v / 127), 3, gl.FLOAT, false);
@@ -102,12 +112,13 @@ function setUp(image) {
   fill('shape', bytes(MALE.shape, Int8Array), 4, gl.BYTE, true); // How the skin over the traps and lats moves when the arm is up
   fill('calm', bytes(MALE.calm, Uint8Array), 1, gl.UNSIGNED_BYTE, true); // Where lines inside the outline would only clutter: the head and hands
   fill('near', near, 1, gl.UNSIGNED_BYTE, true);
+  fill('firm', firm, 1, gl.UNSIGNED_BYTE, true);
   const faces = bytes(MALE.faces, Uint16Array); count = faces.length;
   gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, faces, gl.STATIC_DRAW);
   propShape = gl.createVertexArray(); gl.bindVertexArray(propShape); propBuffer = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, propBuffer);
   ['point', 'normal', 'tint'].forEach((name, i) => { const at = propProgram.in(name); gl.enableVertexAttribArray(at); gl.vertexAttribPointer(at, 3, gl.FLOAT, false, 36, i * 12); });
   texture(0, image, false); texture(1, image, true);
-  gl.enable(gl.DEPTH_TEST); gl.enable(gl.CULL_FACE); gl.depthFunc(gl.LEQUAL); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+  gl.enable(gl.DEPTH_TEST); gl.enable(gl.CULL_FACE); gl.depthFunc(gl.LEQUAL);
 }
 
 // Call once before draw. It is safe to call again.
@@ -129,7 +140,7 @@ export function draw(target, movement, t, seeThrough = 1) {
   if (canvas.width < width || canvas.height < height) { canvas.width = Math.max(canvas.width, width); canvas.height = Math.max(canvas.height, height); }
   if (gl.isContextLost()) return;
   const body = pose(skeleton(MALE), movement, t), things = props(movement, body, COLOURS);
-  gl.viewport(0, 0, width, height); gl.depthMask(true); gl.colorMask(true, true, true, true); gl.disable(gl.BLEND);
+  gl.viewport(0, 0, width, height); gl.depthMask(true);
   gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
   // The shown part keeps its shape and sits in the middle, whatever the shape of the canvas
   const grow = Math.max(box[2] / width, box[3] / height), wide = grow * width, high = grow * height;
@@ -137,7 +148,7 @@ export function draw(target, movement, t, seeThrough = 1) {
   for (const { p, at } of [propProgram, bodyProgram]) { gl.useProgram(p); gl.uniform4f(at('turn'), Math.cos(turn), Math.sin(turn), Math.cos(tilt), Math.sin(tilt)); gl.uniform4f(at('box'), ...area); gl.uniform3f(at('line'), ...rgb(COLOURS.edge)); }
   gl.bindBuffer(gl.ARRAY_BUFFER, propBuffer); gl.bufferData(gl.ARRAY_BUFFER, things.data, gl.DYNAMIC_DRAW);
   const { at } = bodyProgram, paint = MALE.names.flatMap((name) => { const part = movement.works[NAME[name] || name]; return [...rgb(part ? COLOURS[part] : COLOURS.muscle), part ? 1 : 0]; });
-  gl.uniform4fv(at('bones'), body.matrices); gl.uniform4f(at('tense'), ...body.tense); gl.uniform4fv(at('paint'), paint); gl.uniform1fv(at('swell'), MALE.names.map((name) => (movement.works[name] ? (BUNCH[name] || 0) * t * t * (3 - 2 * t) : 0))); gl.uniform3f(at('body'), ...rgb(COLOURS.body));
+  gl.uniform4fv(at('bones'), body.matrices); gl.uniform4fv(at('spins'), body.spins); gl.uniform4f(at('tense'), ...body.tense); gl.uniform4fv(at('paint'), paint); gl.uniform1fv(at('swell'), MALE.names.map((name) => (/shoulders/.test(name) ? body.overhead * 1.7 : movement.works[name] ? (BUNCH[name] || 0) * t * t * (3 - 2 * t) : 0))); gl.uniform3f(at('body'), ...rgb(COLOURS.body));
   // The light comes from above, a little to the viewer's left
   const light = [-0.35, 0.85, 0.4], l = Math.hypot(...light), [ct, st, ce, se] = [Math.cos(turn), Math.sin(turn), Math.cos(tilt), Math.sin(tilt)];
   const d = light[2] * ce - light[1] * 0; gl.uniform3f(at('light'), (light[0] * ct - d * st) / l, light[1] / l, (light[0] * st + d * ct) / l);
@@ -151,12 +162,10 @@ export function draw(target, movement, t, seeThrough = 1) {
     gl.uniform1f(at('edge'), 0); if (without) gl.disable(gl.CULL_FACE); else gl.cullFace(gl.BACK); gl.drawElements(gl.TRIANGLES, count, gl.UNSIGNED_SHORT, 0); gl.enable(gl.CULL_FACE);
     gl.uniform1f(at('edge'), OUTLINE); gl.cullFace(gl.FRONT); gl.drawElements(gl.TRIANGLES, count, gl.UNSIGNED_SHORT, 0);
   };
-  if (seeThrough < 1) {
-    scene(1, 1); // Everything behind the near arm
-    gl.clear(gl.DEPTH_BUFFER_BIT); gl.colorMask(false, false, false, false); scene(1, 0); // Only what is nearest will be drawn next
-    gl.colorMask(true, true, true, true); gl.enable(gl.BLEND);
-  }
-  scene(seeThrough, 0);
-  const paper = target.getContext('2d'); paper.clearRect(0, 0, width, height);
-  paper.drawImage(canvas, 0, canvas.height - height, width, height, 0, 0, width, height);
+  const paper = target.getContext('2d'), copy = () => paper.drawImage(canvas, 0, canvas.height - height, width, height, 0, 0, width, height);
+  paper.clearRect(0, 0, width, height);
+  // See-through: first everything without the near arm, then the whole picture with a thinner arm laid over it. Each layer is
+  // solid while it is drawn, so nothing has to be sorted and nothing can flicker.
+  if (seeThrough < 1) { scene(1, 1); copy(); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); }
+  scene(seeThrough, 0); copy();
 }
