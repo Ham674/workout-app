@@ -186,7 +186,7 @@ export const MOVEMENTS = {
     ...STANDING, alt: ['One hand and knee on a bench, the other arm hanging straight with a dumbbell', 'Elbow drawn back past the body, the dumbbell beside the lower ribs'],
     view: { turn: 0.55, tilt: 0.5, box: [-100, -150, 200, 187] }, oneSided: ['Lower back'], beside: [-42, 74, -15], floor: [-78, 104],
     effort: RAISING, works: { ...ROWING, 'Lower back': help(0.3) },
-    body: () => ({ angle: degrees(169), hips: [-6, 94.8], look: degrees(-12), legs: { R: { ankle: [-14, 7.7, 19] }, L: { hooked: { thigh: [0.06, -1, 0.06], shin: [-1, -0.03, 0.02], point: -62 } } } }),
+    body: () => ({ angle: degrees(169), hips: [-6, 94.8], look: degrees(-12), legs: { R: { ankle: [-14, 7.7, 19] }, L: { hooked: { thigh: [0.06, -1, 0.06], shin: [-1, -0.03, 0.02], point: 8 } } } }),
     arms: (t, side) => (side === 'L' ? { lean: [46, 49, -17], elbow: [-0.6, 0, 1], palm: [1, 0, 0], grip: [0, 0, 1] }
       : { ...PULL_FLAT(t), blade: DRAWN_BACK(t) }),
   },
@@ -266,8 +266,8 @@ export const MOVEMENTS = {
     ...STANDING, alt: ['One hand and knee on a bench, the other upper arm level with the body, forearm hanging straight down', 'Arm straight back, level with the body'],
     view: { turn: 0.55, tilt: 0.5, box: [-100, -150, 200, 187] }, oneSided: ['Lower back'], beside: [-42, 74, -15], floor: [-78, 104],
     effort: RAISING, held: 1, works: { 'Triceps, inner': main(), 'Triceps, outer': main(), 'Rear shoulders': help(0.6), 'Lower back': help(0.3) },
-    body: () => ({ angle: degrees(169), hips: [-6, 94.8], look: degrees(-12), legs: { R: { ankle: [-14, 7.7, 19] }, L: { hooked: { thigh: [0.06, -1, 0.06], shin: [-1, -0.03, 0.02], point: -62 } } } }),
-    arms: (t, side) => (side === 'L' ? { lean: [46, 49, -17], elbow: [-0.6, 0, 1], palm: [1, 0, 0], grip: [0, 0, 1] } : KICK(t)),
+    body: () => ({ angle: degrees(169), hips: [-6, 94.8], look: degrees(-12), legs: { R: { ankle: [-14, 7.7, 19] }, L: { hooked: { thigh: [0.06, -1, 0.06], shin: [-1, -0.03, 0.02], point: 8 } } } }),
+    arms: (t, side) => (side === 'L' ? { lean: [46, 49, -17], elbow: [-0.6, 0, 1], palm: [1, 0, 0], grip: [0, 0, -1] } : KICK(t)),
   },
   'dumbbell-squat': {
     ...STANDING, view: { turn: -0.85, tilt: 0.24, box: [-103, -190, 212, 204] }, alt: ['Squatting, thighs level with the floor', 'Standing tall, dumbbells at the sides'],
