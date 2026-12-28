@@ -179,7 +179,7 @@ export const EXERCISES = {
     steps: [
       'Stand tall with a dumbbell at each side, arms straight and palms facing your body.',
       'Breathe out and bend your elbows to lift the dumbbells straight up, turning your palms up as they pass your thighs. Keep your upper arms still.',
-      'Stop near shoulder height, palms facing your shoulders, and squeeze your biceps. Don’t swing or lean back.',
+      'Stop with the dumbbells at your outer chest, palms facing your shoulders, and squeeze your biceps. Don’t swing or lean back.',
       'Breathe in and lower slowly, turning your palms back in, until your arms are straight again.',
     ],
   },
@@ -189,7 +189,7 @@ export const EXERCISES = {
     steps: [
       'Stand tall with a dumbbell at each side, arms straight and palms facing your body.',
       'Breathe out and bend your elbows to lift the dumbbells, keeping your palms facing each other the whole way.',
-      'Stop near shoulder height and pause. Keep your elbows by your sides and don’t swing.',
+      'Stop with the dumbbells in front of your shoulders and pause. Keep your elbows by your sides and don’t swing.',
       'Breathe in and lower slowly until your arms are straight again.',
     ],
   },
@@ -197,9 +197,9 @@ export const EXERCISES = {
     name: 'Incline dumbbell curl', equipment: 'Dumbbell', muscles: ['Biceps', 'Forearms'],
     main: 'biceps', helping: 'brachialis (under the biceps), outer forearms', ends: ['Down', 'Up'],
     steps: [
-      'Set the bench to about 50 degrees. Sit back with your shoulders against it and your feet flat on the floor.',
-      'Let your arms hang straight down, a little behind your body, with your palms facing forward.',
-      'Breathe out and curl the dumbbells up to shoulder height. Only your forearms move, so don’t let your elbows drift forward.',
+      'Set the bench to about 55 degrees. Sit back with your shoulders against it, legs close together and feet flat on the floor.',
+      'Let your arms hang straight down, a little behind your body, with your palms facing in.',
+      'Breathe out and curl up to your outer chest, turning your palms up once past your thighs. Don’t let your elbows drift forward.',
       'Breathe in and lower slowly until your arms are straight and you feel a stretch.',
     ],
   },

@@ -46,18 +46,19 @@ const move = (upperFrom, upperTo, foreFrom, foreTo, grip) => { const upper = tur
 // A press swings the upper arm up from "low" while the forearm stays close to upright, so the dumbbell stays above the elbow.
 const press = (low, high, foreHigh, grip) => { const upper = turn(low, high), fore = turn([0.01, 1, 0], foreHigh); return (t) => ({ upper: upper(t), fore: fore(t), grip }); };
 // A curl keeps the upper arm still and swings the forearm forward and up. The angles are the forearm's, in degrees from hanging straight down.
-// "out" is how far the forearm leans outwards: it stays the same, so seen from the front the dumbbell goes straight up.
-// The handle lies a little off the line of the forearm, so as the hand turns the forearm gives way by PALM_SIDE to keep the dumbbell on its line.
+// "low" and "high" are how far the forearm leans sideways with the dumbbell down and up (outwards is more than 0). It starts just wide enough
+// to pass the thighs and leans slightly in as it rises, in one even sweep, so the dumbbell ends at the outer chest.
 // "palm" turns the hand: 0 has the thumb in front (palm facing in) and 90 has the palm up, a full quarter turn.
-const PALM_SIDE = -0.0375;
-const curl = (upper, lean, from, to, palm) => (t) => {
-  const a = degrees(from + (to - from) * t), p = degrees(palm(t)), out = lean + PALM_SIDE * (Math.sin(p) - Math.sin(degrees(palm(0)))), flat = Math.sqrt(1 - out * out);
+// The handle lies a little off the line of the forearm, so as the hand turns the forearm gives way by PALM_SIDE to keep the dumbbell on its line.
+const PALM_SIDE = -0.0375, smooth = (from, to) => (t) => { const k = Math.max(0, Math.min(1, (t - from) / (to - from))); return k * k * (3 - 2 * k); }, SWEEP = smooth(0, 1);
+const curl = (upper, [low, high], from, to, palm) => (t) => {
+  const a = degrees(from + (to - from) * t), p = degrees(palm(t)), out = low + (high - low) * SWEEP(t) + PALM_SIDE * (Math.sin(p) - Math.sin(degrees(palm(0)))), flat = Math.sqrt(1 - out * out);
   const fore = [flat * Math.sin(a), -flat * Math.cos(a), out], thumb = [Math.cos(a), Math.sin(a), 0], side = [-out * Math.sin(a), out * Math.cos(a), flat];
   return { upper: unit(upper), fore, grip: thumb.map((v, i) => v * Math.cos(p) + side[i] * Math.sin(p)) };
 };
 const PALMS_IN = () => 0, PALMS_UP = () => 90;
-// The palms turn up as the dumbbells rise, once they are past the thighs
-const TURNING = (t) => { const k = Math.max(0, Math.min(1, (t - 0.12) / 0.63)); return 90 * k * k * (3 - 2 * k); };
+// The palms turn up as the dumbbells rise, once they are past the thighs. Sitting back, they pass the thighs later.
+const turning = (from, to) => { const k = smooth(from, to); return (t) => 90 * k(t); }, TURNING = turning(0.12, 0.75), TURNING_LATE = turning(0.64, 1);
 // A concentration curl bends the elbow in a slanting plane instead, towards "way"
 const across = (upper, way, from, to, grip) => {
   const along = unit(upper), dot = way.reduce((s, v, i) => s + v * along[i], 0), out = unit(way.map((v, i) => v - along[i] * dot));
@@ -74,7 +75,7 @@ const ROWING = { Lats: main(), 'Middle traps': main(0.8), 'Teres major': help(0.
 const DRAWN_BACK = (t) => ({ back: -4 + 19 * t * t * (3 - 2 * t) });
 // The arms hang straight down, then the elbows lead back past the body while the forearms stay close to upright
 const pull = (hang, high, fore) => move(hang, high, [0.1, -1, 0], fore, [1, 0, 0]);
-const PULL_FLAT = pull([-0.03, -1, 0.17], [-0.91, 0.12, 0.4], [0.38, -0.93, -0.03]), PULL_LEANING = pull([-0.03, -1, 0.24], [-0.88, -0.2, 0.38], [0.36, -0.93, 0.02]), PULL_WIDE = pull([-0.03, -1, 0.2], [-0.84, -0.2, 0.5], [0.36, -0.93, 0]);
+const PULL_FLAT = pull([-0.03, -1, 0.17], [-0.91, 0.12, 0.42], [0.38, -0.93, 0.01]), PULL_LEANING = pull([-0.03, -1, 0.28], [-0.88, -0.2, 0.38], [0.36, -0.93, 0.02]), PULL_WIDE = pull([-0.03, -1, 0.2], [-0.84, -0.2, 0.5], [0.36, -0.93, 0]);
 
 const SEATED = { view: { turn: -0.95, tilt: 0.32, box: [-100, -179, 215, 203] }, angle: degrees(76), pad: [-66, 9], floor: [-62, 78] };
 const STANDING = { view: { turn: -0.95, tilt: 0.24, box: [-103, -187, 212, 201] }, standing: true, angle: degrees(90), legs: { ankle: [4, 7.7, 14] }, floor: [-46, 56] };
@@ -198,20 +199,20 @@ export const MOVEMENTS = {
     effort: RAISING, held: 1,
     works: { 'Biceps, outer': main(), 'Biceps, inner': main(), Brachialis: help(0.9), 'Outer forearm': help(0.7), 'Front shoulders': help(0.35) },
     // Only the elbows bend: the upper arms stay by the sides. The palms start facing in and turn a full quarter as the dumbbells rise.
-    arms: curl([0.05, -0.97, 0.21], 0.13, 12, 127, TURNING),
+    arms: curl([-0.02, -0.97, 0.21], [0.125, -0.055], 9, 149, TURNING),
   },
   // Curls. The upper arm stays still in all of them; what differs is where it points and which way the palm faces.
   'dumbbell-hammer-curl': {
     ...STANDING, view: { turn: -0.5, tilt: 0.14, box: [-54, -188, 128, 121.3], close: true }, alt: ['Standing, arms straight at the sides, palms facing the body', 'Elbows bent, dumbbells upright in front of the shoulders, palms facing each other'],
     effort: RAISING,
     works: { Brachialis: main(), 'Biceps, outer': main(0.85), 'Biceps, inner': main(0.85), 'Outer forearm': help(1), 'Front shoulders': help(0.4) },
-    held: 1, arms: curl([0.05, -0.97, 0.21], 0.13, 12, 125, PALMS_IN),
+    held: 1, arms: curl([-0.02, -0.97, 0.21], [0.125, -0.055], 9, 147, PALMS_IN),
   },
   'incline-dumbbell-curl': {
-    view: { turn: -0.8, tilt: 0.3, box: [-100, -152, 200, 187] }, alt: ['Leaning back on a raised bench, arms hanging straight down behind the body, palms facing forward', 'Elbows bent, dumbbells in front of the shoulders, upper arms still hanging down'],
-    angle: degrees(50), look: 0, pad: [-78, 9], floor: [-82, 78], effort: RAISING, held: 1,
+    view: { turn: -0.8, tilt: 0.3, box: [-100, -152, 200, 187] }, alt: ['Leaning back on a raised bench, arms hanging straight down behind the body, palms facing in', 'Elbows bent, dumbbells in front of the shoulders, palms facing the shoulders, upper arms still hanging down'],
+    angle: degrees(55), look: 0, pad: [-78, 9], floor: [-82, 78], legs: { ankle: [50, 7.7, 9], knee: [1, 1, -0.18] }, effort: RAISING, held: 1,
     works: { 'Biceps, outer': main(), 'Biceps, inner': main(), Brachialis: help(0.8), 'Outer forearm': help(0.5) },
-    arms: curl([-0.03, -0.97, 0.27], 0.17, 10, 124, PALMS_UP),
+    arms: curl([-0.03, -0.97, 0.29], [0.145, -0.04], 10, 138, TURNING_LATE),
   },
   'dumbbell-concentration-curl': {
     ...STANDING, view: { turn: -1.0, tilt: 0.3, box: [-84, -116, 164, 153.4] }, alt: ['Sitting on a bench and leaning forward, the back of the upper arm against the inner thigh, arm straight', 'Elbow bent, the dumbbell in front of the shoulder, upper arm still against the thigh'],
@@ -227,7 +228,7 @@ export const MOVEMENTS = {
     oneSided: [], rest: { at: [31, 77], half: 14, slope: degrees(48), wide: 27 }, floor: [-50, 84], effort: { peak: 0.4, start: 0.35, end: 0.7 }, held: 1,
     body: () => ({ angle: degrees(106), hips: [1.5, 53.6], look: degrees(10), legs: { ankle: [44, 7.7, 26], out: 18 } }),
     works: { 'Biceps, outer': main(), 'Biceps, inner': main(), Brachialis: help(0.8), 'Outer forearm': help(0.6) },
-    arms: (() => { const path = curl([0.67, -0.74, 0.03], 0.02, 56, 160, PALMS_UP);
+    arms: (() => { const path = curl([0.67, -0.74, 0.03], [0, -0.1], 56, 160, PALMS_UP);
       return (t, side) => (side === 'L' ? { lean: [33.4, 81.6, -15], elbow: [-0.2, -0.3, 1], palm: [0, 0, -1], grip: [-0.67, 0.74, 0] } : path(t)); })(),
   },
   'dumbbell-squat': {
