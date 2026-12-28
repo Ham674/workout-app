@@ -1,0 +1,764 @@
+// The screens. Rules about data are in model.js and saving is in storage.js.
+import * as store from './storage.js';
+import {
+  DEFAULT_LABELS, EQUIPMENT, MUSCLES, SET_TYPES, copyTemplate, countSets, fillSets, finishSession, lastNote, lastTime,
+  localDate, makeBackup, matchingSet, newId, newSessionItem, newSet, newestFirst, parseReps, parseWeight, readFile,
+  showDate, showNumber, showSet, startSession, swapExercise,
+} from './model.js';
+
+const APP_VERSION = '1.0.0'; // Keep the same as VERSION in sw.js.
+const app = document.getElementById('app');
+const sheet = document.getElementById('sheet');
+const toastBox = document.getElementById('toast');
+const problemBox = document.getElementById('problem');
+
+let data = null;
+let keepsData = false;
+let offlineReady = false;
+let waitingUpdate = null;
+
+// ---------- Small helpers ----------
+
+function h(tag, props = {}, ...children) {
+  const element = document.createElement(tag);
+  for (const [name, value] of Object.entries(props)) {
+    if (value === undefined || value === null || value === false) continue;
+    if (name.startsWith('on')) element.addEventListener(name.slice(2), value);
+    else if (name === 'value') element.value = value;
+    else element.setAttribute(name, value === true ? '' : value);
+  }
+  element.append(...children.flat(3).filter((c) => c !== null && c !== undefined && c !== false));
+  return element;
+}
+
+function drawing(path) {
+  const box = document.createElement('span');
+  box.style.display = 'contents';
+  box.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${path}</svg>`;
+  return box.firstChild;
+}
+const DRAWINGS = {
+  tick: '<path d="M4 12.5l5.5 5.5L20 6.5"/>',
+  home: '<path d="M2 12h20M6 6v12M18 6v12M9.5 8v8M14.5 8v8"/>',
+  exercises: '<path d="M9 6h12M9 12h12M9 18h12M4 6h.01M4 12h.01M4 18h.01"/>',
+  history: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/>',
+  backup: '<path d="M12 15V3M7.5 7.5L12 3l4.5 4.5M4 14v5a2 2 0 002 2h12a2 2 0 002-2v-5"/>',
+};
+
+const button = (text, onclick, style = '') => h('button', { type: 'button', class: `button ${style}`, onclick }, text);
+const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
+const byId = (kind, id) => data[kind].find((r) => r.id === id);
+const exerciseOf = (item) => byId('exercises', item.exerciseId);
+const activeSession = () => data.sessions.find((s) => !s.finishedAt);
+const byName = (a, b) => a.name.localeCompare(b.name, 'en', { sensitivity: 'base' });
+const imagesOf = (exerciseId) => data.images.filter((i) => i.exerciseId === exerciseId).sort((a, b) => a.addedAt.localeCompare(b.addedAt));
+const quiet = (promise) => promise.catch(() => {}); // The red bar already reports failed saves.
+const save = (kind, record) => quiet(store.save(kind, record));
+
+let toastTimer;
+function toast(text) {
+  (sheet.open ? sheet : document.body).append(toastBox); // An open sheet covers everything outside it.
+  toastBox.textContent = text;
+  toastBox.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => toastBox.classList.remove('show'), 3500);
+}
+
+store.whenSavingFails((error) => {
+  problemBox.hidden = !error;
+  if (error) {
+    problemBox.replaceChildren(h('p', {}, 'Your last change was not saved. Don’t close the app. If your iPhone is full, free up some space, then try again.'),
+      button('Try saving again', () => quiet(store.replaceEverything(data)), 'wide'));
+  }
+});
+
+function openSheet(title, ...content) {
+  const heading = h('h2', { id: 'sheet-title', tabindex: '-1', autofocus: true, class: 'grow' }, title);
+  sheet.replaceChildren(h('div', { class: 'sheet' },
+    h('div', { class: 'head' }, heading, h('button', { type: 'button', class: 'icon', 'aria-label': 'Close', onclick: closeSheet }, '✕')),
+    content));
+  if (!sheet.open) sheet.showModal();
+  sheet.scrollTop = 0;
+  heading.focus({ preventScroll: true });
+}
+function closeSheet() { if (sheet.open) sheet.close(); }
+sheet.addEventListener('click', (event) => { if (event.target === sheet) closeSheet(); });
+
+function askFirst(title, text, action, onYes) {
+  openSheet(title, h('p', {}, text), button(action, () => { closeSheet(); onYes(); }, 'danger wide'), button('Cancel', closeSheet, 'wide'));
+}
+
+// ---------- Moving between screens ----------
+
+const depth = () => history.state?.depth || 0;
+function go(path) { history.pushState({ depth: depth() + 1 }, '', `#${path}`); render(); }
+function goInstead(path) { history.replaceState(history.state, '', `#${path}`); render(); }
+function back(fallback) {
+  if (depth() > 0) history.back(); else goInstead(fallback);
+}
+
+const SCREENS = {
+  home: homeScreen, workout: workoutScreen, routine: routineScreen, exercises: exercisesScreen,
+  exercise: exerciseScreen, history: historyScreen, session: pastScreen, backup: backupScreen,
+};
+
+function render() {
+  closeSheet();
+  const [name, id] = location.hash.slice(1).split('/');
+  const screen = (SCREENS[name] || homeScreen)(id);
+  if (!screen) { goInstead('home'); return; }
+  app.replaceChildren(...screen);
+  window.scrollTo(0, 0);
+}
+
+// Redraws the same screen after something is added or removed.
+function refresh() {
+  const y = window.scrollY;
+  render();
+  window.scrollTo(0, y);
+}
+
+function tabs(current) {
+  const items = [['home', 'Workout'], ['exercises', 'Exercises'], ['history', 'History'], ['backup', 'Backup']];
+  return h('nav', { class: 'tabs', 'aria-label': 'Main' }, items.map(([key, text]) => h('button', {
+    type: 'button', 'aria-current': key === current ? 'page' : null, onclick: () => { if (key !== current) go(key); },
+  }, drawing(DRAWINGS[key]), text)));
+}
+
+const topBar = (title, extra) => h('header', { class: 'bar' }, h('h1', {}, title), extra);
+const subBar = (title, fallback, extra) => h('header', { class: 'bar sub' },
+  h('button', { type: 'button', class: 'icon', 'aria-label': 'Back', onclick: () => back(fallback) }, '‹'), h('h1', {}, title), extra);
+
+// ---------- Home ----------
+
+const onIphone = () => /iPhone|iPad|iPod/.test(navigator.userAgent);
+const fromHomeScreen = () => navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
+
+function homeScreen() {
+  const active = activeSession();
+  const routines = [...data.templates].sort(byName);
+  return [
+    topBar('Workout'),
+    h('main', {},
+      onIphone() && !fromHomeScreen() && h('section', { class: 'card' }, h('h2', {}, 'Add this to your home screen first'),
+        h('p', {}, 'In Safari, tap Share, then Add to Home Screen. Open the app from its icon before adding anything. What you enter here in Safari won’t appear in the home screen app.')),
+      waitingUpdate && !active && h('section', { class: 'card' }, h('h2', {}, 'Update ready'),
+        h('p', {}, 'Your saved workouts stay as they are.'), button('Update now', useUpdate, 'main')),
+      active && h('section', { class: 'card live' },
+        h('div', {}, h('h2', {}, active.templateName), h('p', { class: 'muted' }, `In progress. ${countSets(active).logged} of ${countSets(active).total} sets done.`)),
+        button('Resume workout', () => go('workout'))),
+      !routines.length && h('div', { class: 'empty' }, h('h2', {}, 'Build your first routine'),
+        h('p', { class: 'muted' }, 'A routine is the list of exercises you do on one day. You can create exercises as you add them.')),
+      routines.map(routineCard),
+      button('New routine', createRoutine, `wide ${routines.length ? '' : 'main'}`),
+      h('p', { class: 'hint' }, `Version ${APP_VERSION}`)),
+    tabs('home'),
+  ];
+}
+
+function routineCard(routine) {
+  const last = newestFirst(data.sessions).find((s) => s.finishedAt && s.templateId === routine.id);
+  return h('section', { class: 'card' },
+    h('div', {}, h('h2', {}, routine.name || 'Unnamed routine'),
+      h('p', { class: 'muted' }, plural(routine.items.length, 'exercise'), last ? `. Last done ${showDate(last.date)}` : '')),
+    h('div', { class: 'pair' }, button('Edit', () => go(`routine/${routine.id}`)), button('Start', () => startWorkout(routine), 'main')));
+}
+
+function startWorkout(routine) {
+  if (activeSession()) { toast('Finish the workout in progress first.'); return; }
+  if (!routine.items.length) { toast('Add an exercise to this routine first.'); return; }
+  const session = startSession(routine, data.sessions);
+  session.templateName ||= 'Unnamed routine';
+  data.sessions.push(session);
+  save('sessions', session);
+  go('workout');
+}
+
+// ---------- Routines ----------
+
+function createRoutine() {
+  const routine = { id: newId(), name: '', items: [], createdAt: new Date().toISOString() };
+  data.templates.push(routine);
+  save('templates', routine);
+  go(`routine/${routine.id}`);
+}
+
+function routineScreen(id) {
+  const routine = byId('templates', id);
+  if (!routine) return null;
+  const changed = () => save('templates', routine);
+  const redraw = () => { changed(); refresh(); };
+  const nameless = !routine.name && !routine.items.length;
+  const leave = () => {
+    if (!routine.name && !routine.items.length) {
+      data.templates = data.templates.filter((t) => t !== routine);
+      quiet(store.remove('templates', id));
+    }
+    back('home');
+  };
+  const bar = subBar(nameless ? 'New routine' : 'Edit routine', 'home');
+  bar.querySelector('button').replaceWith(h('button', { type: 'button', class: 'icon', 'aria-label': 'Back', onclick: leave }, '‹'));
+
+  return [
+    bar,
+    h('main', {},
+      h('label', { class: 'field' }, h('span', {}, 'Routine name'),
+        h('input', { value: routine.name, placeholder: 'For example, Push day', autocomplete: 'off', oninput: (e) => { routine.name = e.target.value.trim(); changed(); } })),
+      routine.items.length > 0 && h('p', { class: 'hint' }, 'The kg and reps here are optional and only fill the boxes the first time. After that, they fill from your last session.'),
+      routine.items.map((item, index) => {
+        const exercise = exerciseOf(item);
+        const move = (by) => { routine.items.splice(index, 1); routine.items.splice(index + by, 0, item); redraw(); };
+        return h('section', { class: 'card', 'aria-label': exercise.name },
+          exerciseHead(exercise, item, () => openSheet(exercise.name,
+            index > 0 && button('Move up', () => move(-1), 'wide'),
+            index < routine.items.length - 1 && button('Move down', () => move(1), 'wide'),
+            button('Change label', () => pickLabel(item.label, (label) => { item.label = label; redraw(); }), 'wide'),
+            button('Swap exercise', () => pickExercise('Swap for', (e) => { item.exerciseId = e.id; item.sets.forEach((s) => { s.weight = null; s.reps = null; }); redraw(); }), 'wide'),
+            button('Edit exercise', () => { closeSheet(); go(`exercise/${exercise.id}`); }, 'wide'),
+            button('Remove from routine', () => { routine.items.splice(index, 1); redraw(); }, 'danger wide'))),
+          h('div', { class: 'sets plain' }, setHeadings(), item.sets.map((set, i) => setRow({ sets: item.sets, index: i, changed, redraw }))),
+          button('Add set', () => { item.sets.push({ type: 'normal', weight: null, reps: null }); redraw(); }, 'wide'));
+      }),
+      button('Add exercise', () => pickExercise('Add exercise', (exercise) => pickLabel(null, (label) => {
+        const blank = () => ({ type: 'normal', weight: null, reps: null });
+        routine.items.push({ id: newId(), exerciseId: exercise.id, label, sets: [blank(), blank(), blank()] });
+        redraw();
+      })), 'wide'),
+      routine.items.length > 0 && button('Duplicate routine', () => {
+        const copy = copyTemplate(routine);
+        data.templates.push(copy);
+        save('templates', copy);
+        goInstead(`routine/${copy.id}`);
+        toast('This is the copy. Rename it here.');
+      }, 'wide'),
+      button('Delete routine', () => askFirst('Delete this routine?', 'Your past sessions stay in History.', 'Delete routine', () => {
+        data.templates = data.templates.filter((t) => t !== routine);
+        quiet(store.remove('templates', id));
+        back('home');
+      }), 'danger wide')),
+    h('div', { class: 'actions' }, button('Save routine', () => {
+      if (!routine.name) { toast('Give the routine a name.'); app.querySelector('.field input').focus(); return; }
+      leave();
+    }, 'main')),
+  ];
+}
+
+// ---------- Pieces shared by routines, workouts and history ----------
+
+function exerciseHead(exercise, item, onMenu) {
+  const image = imagesOf(exercise.id)[0];
+  return h('div', { class: 'head' },
+    h('button', { type: 'button', class: 'grow head', onclick: () => showExercise(exercise), 'aria-label': `About ${exercise.name}` },
+      image && h('img', { class: 'thumb', src: image.data, alt: '' }),
+      h('span', { class: 'grow' }, h('h2', {}, exercise.name),
+        h('span', { class: 'meta' }, h('span', { class: `tag ${DEFAULT_LABELS.includes(item.label) ? item.label : ''}` }, item.label), h('span', {}, exercise.equipment)))),
+    h('button', { type: 'button', class: 'icon', 'aria-label': `Options for ${exercise.name}`, onclick: onMenu }, '⋯'));
+}
+
+function showExercise(exercise) {
+  const images = imagesOf(exercise.id);
+  openSheet(exercise.name,
+    h('p', { class: 'muted' }, [exercise.equipment, ...exercise.muscles].join(', ')),
+    exercise.pinned && h('p', { class: 'pinned' }, exercise.pinned),
+    exercise.description && h('p', { class: 'words' }, exercise.description),
+    images.map((image, i) => h('img', { class: 'full', src: image.data, alt: `${exercise.name}, image ${i + 1}` })),
+    button('Edit exercise', () => { closeSheet(); go(`exercise/${exercise.id}`); }, 'wide'));
+}
+
+function amountBox(set, key, name, onChange) {
+  const isWeight = key === 'weight';
+  const parse = isWeight ? parseWeight : parseReps;
+  return h('div', { class: 'amount' }, h('input', {
+    inputmode: isWeight ? 'decimal' : 'numeric', autocomplete: 'off', enterkeyhint: 'done', 'aria-label': `${name}, ${isWeight ? 'kg' : 'reps'}`,
+    placeholder: '–', value: showNumber(set[key]),
+    onfocus: (e) => setTimeout(() => e.target.select()),
+    onkeydown: (e) => { if (e.key === 'Enter') e.target.blur(); },
+    oninput: (e) => {
+      const text = e.target.value.trim();
+      set[key] = parse(text);
+      e.target.setAttribute('aria-invalid', String(text !== '' && set[key] === null));
+      onChange();
+    },
+    onblur: (e) => {
+      if (e.target.value.trim() && set[key] === null) toast(isWeight ? 'Use a number, such as 62.5.' : 'Use a whole number.');
+      else e.target.value = showNumber(set[key]);
+    },
+  }));
+}
+
+const setHeadings = () => h('div', { class: 'set headings', 'aria-hidden': 'true' }, h('span', {}, 'Set'), h('span', {}, 'kg'), h('span', {}, 'Reps'));
+
+// One set. Pass `tick` during a workout; `last` shows last session's numbers.
+function setRow({ sets, index, changed, redraw, tick, last }) {
+  const set = sets[index];
+  const number = sets.slice(0, index + 1).filter((s) => s.type === set.type).length;
+  const name = set.type === 'normal' ? `Set ${number}` : `${SET_TYPES[set.type]} ${number}`;
+  const short = { normal: [number], warmup: ['W', h('small', {}, 'warm')], drop: ['D', h('small', {}, 'drop')] }[set.type];
+  const match = matchingSet(last, sets, index);
+  const row = h('div', { class: 'set', role: 'group', 'aria-label': name },
+    h('button', { type: 'button', class: `kind ${set.type}`, 'aria-label': `${name}, change type or remove`, onclick: () => openSheet(name,
+      Object.entries(SET_TYPES).map(([type, text]) => button(type === set.type ? `${text} ✓` : text, () => { set.type = type; redraw(); }, 'wide')),
+      button('Remove set', () => { sets.splice(index, 1); redraw(); }, 'danger wide')) }, short),
+    amountBox(set, 'weight', name, changed),
+    amountBox(set, 'reps', name, () => {
+      if (tick && set.done && set.reps === null) { set.done = false; row.querySelector('.tick').setAttribute('aria-pressed', 'false'); }
+      changed();
+    }),
+    tick && h('button', { type: 'button', class: 'tick', 'aria-pressed': String(set.done), 'aria-label': `${name} done`, onclick: (e) => {
+      if (!set.done && set.reps === null) { toast('Enter the reps first.'); row.querySelectorAll('input')[1].focus(); return; }
+      set.done = !set.done;
+      e.currentTarget.setAttribute('aria-pressed', String(set.done));
+      document.activeElement?.blur?.();
+      changed();
+    } }, drawing(DRAWINGS.tick)),
+    tick && h('p', { class: 'previous' }, match ? `Last time ${showSet(match)}` : last ? 'Not done last time' : 'No earlier numbers'));
+  return row;
+}
+
+function pickLabel(current, onPick) {
+  const saved = data.meta.find((m) => m.key === 'labels');
+  const labels = [...DEFAULT_LABELS, ...(saved ? saved.value : [])];
+  const choose = (label) => { closeSheet(); onPick(label); };
+  const box = h('input', { placeholder: 'Another label', autocomplete: 'off', maxlength: 30 });
+  openSheet('Choose a label',
+    h('p', { class: 'muted' }, 'Each label keeps its own numbers for the same exercise.'),
+    labels.map((label) => button(label === current ? `${label} ✓` : label, () => choose(label), 'wide')),
+    h('label', { class: 'field' }, h('span', {}, 'Add your own'), box),
+    button('Add label', () => {
+      const label = box.value.trim();
+      if (!label) { box.focus(); return; }
+      const existing = labels.find((l) => l.toLowerCase() === label.toLowerCase());
+      if (!existing) {
+        const record = saved || { key: 'labels', value: [] };
+        record.value.push(label);
+        if (!saved) data.meta.push(record);
+        save('meta', record);
+      }
+      choose(existing || label);
+    }, 'wide'));
+}
+
+function exerciseRow(exercise, onclick) {
+  const image = imagesOf(exercise.id)[0];
+  return h('button', { type: 'button', class: 'row', onclick }, image && h('img', { class: 'thumb', src: image.data, alt: '' }),
+    h('span', { class: 'grow' }, h('strong', {}, exercise.name), h('span', { class: 'muted' }, [exercise.equipment, ...exercise.muscles].join(', '))));
+}
+
+function searchableList(onPick) {
+  const list = h('div', { class: 'list' });
+  const fill = (text = '') => {
+    const words = text.toLowerCase().split(/\s+/).filter(Boolean);
+    const found = data.exercises.filter((e) => !e.archived)
+      .filter((e) => { const all = [e.name, e.equipment, ...e.muscles].join(' ').toLowerCase(); return words.every((w) => all.includes(w)); }).sort(byName);
+    list.replaceChildren(...found.map((e) => exerciseRow(e, () => onPick(e))));
+    if (!found.length) list.append(h('p', { class: 'row muted' }, text ? 'No exercise matches that.' : 'No exercises yet.'));
+  };
+  fill();
+  const search = h('input', { class: 'search', type: 'search', placeholder: 'Search name, muscle or equipment', 'aria-label': 'Search exercises', autocomplete: 'off', oninput: (e) => fill(e.target.value) });
+  return [data.exercises.length > 5 && search, list];
+}
+
+function pickExercise(title, onPick) {
+  openSheet(title,
+    button('New exercise', () => {
+      const form = exerciseForm(null);
+      openSheet('New exercise', form.fields, button('Save and use', () => { const e = form.finish(); if (e) { closeSheet(); onPick(e); } }, 'main wide'));
+    }, 'wide'),
+    searchableList((exercise) => { closeSheet(); onPick(exercise); }));
+}
+
+// ---------- Exercises ----------
+
+function exercisesScreen() {
+  return [topBar('Exercises'), h('main', {}, button('New exercise', () => go('exercise/new'), 'wide main'), searchableList((e) => go(`exercise/${e.id}`))), tabs('exercises')];
+}
+
+// Shrinks a photo so that backups stay small enough to share.
+async function shrinkImage(file) {
+  const url = URL.createObjectURL(file);
+  try {
+    const picture = new Image();
+    picture.src = url;
+    await picture.decode();
+    const scale = Math.min(1, 1100 / Math.max(picture.naturalWidth, picture.naturalHeight));
+    const canvas = h('canvas', { width: Math.max(1, Math.round(picture.naturalWidth * scale)), height: Math.max(1, Math.round(picture.naturalHeight * scale)) });
+    const pen = canvas.getContext('2d');
+    pen.fillStyle = '#fff';
+    pen.fillRect(0, 0, canvas.width, canvas.height);
+    pen.drawImage(picture, 0, 0, canvas.width, canvas.height);
+    const result = canvas.toDataURL('image/jpeg', 0.8);
+    if (!result.startsWith('data:image/jpeg')) throw new Error('No image was made.');
+    return result;
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+
+// Every change is saved as it is made, starting once the exercise has a name.
+function exerciseForm(existing) {
+  const exercise = existing || { id: newId(), name: '', equipment: 'Barbell', muscles: [], pinned: '', description: '', createdAt: new Date().toISOString(), archived: false };
+  const draftImages = [];
+  let saved = Boolean(existing);
+  const changed = () => {
+    if (!exercise.name) return;
+    if (saved) { save('exercises', exercise); return; }
+    saved = true;
+    data.exercises.push(exercise);
+    data.images.push(...draftImages);
+    quiet(store.saveTogether({ exercises: [exercise], images: draftImages }));
+  };
+  const text = (label, key, props = {}, tag = 'input') => h('label', { class: 'field' }, h('span', {}, label), h(tag, {
+    autocomplete: 'off', value: exercise[key], ...props,
+    oninput: (e) => {
+      const value = e.target.value.trim();
+      if (key === 'name' && !value) return;
+      exercise[key] = value;
+      changed();
+    },
+  }));
+  const nameField = text('Name', 'name', { placeholder: 'For example, Bench press' });
+
+  const photos = h('div', { class: 'photos' });
+  const picker = h('input', { type: 'file', accept: 'image/*', multiple: true, hidden: true, 'aria-label': 'Choose images', onchange: async (e) => {
+    const files = [...e.target.files];
+    e.target.value = '';
+    for (const file of files) {
+      try {
+        const image = { id: newId(), exerciseId: exercise.id, addedAt: new Date().toISOString(), data: await shrinkImage(file) };
+        if (saved) { data.images.push(image); save('images', image); } else draftImages.push(image);
+      } catch { toast('That image couldn’t be opened. Try another one.'); }
+      drawPhotos();
+    }
+  } });
+  function drawPhotos() {
+    const images = saved ? imagesOf(exercise.id) : draftImages;
+    photos.replaceChildren(...images.map((image, i) => h('button', { type: 'button', 'aria-label': `Remove image ${i + 1}`, onclick: () => {
+      if (!confirmRemoval(image)) return;
+      if (saved) { data.images = data.images.filter((x) => x !== image); quiet(store.remove('images', image.id)); } else draftImages.splice(draftImages.indexOf(image), 1);
+      drawPhotos();
+    } }, h('img', { src: image.data, alt: '' }))), button('Add image', () => picker.click()));
+  }
+  // The first tap marks an image and the second removes it.
+  let marked = null;
+  function confirmRemoval(image) {
+    if (marked === image) { marked = null; return true; }
+    marked = image;
+    toast('Tap the same image again to remove it.');
+    setTimeout(() => { if (marked === image) marked = null; }, 3500);
+    return false;
+  }
+  drawPhotos();
+
+  const equipment = [...new Set([...EQUIPMENT, exercise.equipment])];
+  const select = h('select', { onchange: (e) => { exercise.equipment = e.target.value; changed(); } }, equipment.map((e) => h('option', { value: e }, e)));
+  select.value = exercise.equipment;
+  const muscles = [...new Set([...MUSCLES, ...exercise.muscles])];
+  return {
+    fields: [
+      nameField,
+      h('label', { class: 'field' }, h('span', {}, 'Equipment'), select),
+      h('fieldset', {}, h('legend', {}, 'Muscles'), h('div', { class: 'chips' }, muscles.map((m) => h('button', {
+        type: 'button', 'aria-pressed': String(exercise.muscles.includes(m)), onclick: (e) => {
+          const on = !exercise.muscles.includes(m);
+          exercise.muscles = on ? [...exercise.muscles, m] : exercise.muscles.filter((x) => x !== m);
+          e.currentTarget.setAttribute('aria-pressed', String(on));
+          changed();
+        },
+      }, m)))),
+      text('Pinned note', 'pinned', { placeholder: 'Always shown, such as seat position 4', rows: 2 }, 'textarea'),
+      text('Description', 'description', { placeholder: 'How to do it', rows: 3 }, 'textarea'),
+      h('div', { class: 'field' }, h('span', {}, 'Images'), photos, picker),
+    ],
+    finish() {
+      if (!nameField.querySelector('input').value.trim()) { toast('Give the exercise a name.'); nameField.querySelector('input').focus(); return null; }
+      changed();
+      return exercise;
+    },
+  };
+}
+
+function exerciseScreen(id) {
+  const exercise = id === 'new' ? null : byId('exercises', id);
+  if (id !== 'new' && !exercise) return null;
+  const form = exerciseForm(exercise);
+  return [
+    subBar(exercise ? 'Edit exercise' : 'New exercise', 'exercises'),
+    h('main', {}, form.fields, exercise && !exercise.archived && button('Delete exercise', () => {
+      const used = data.templates.filter((t) => t.items.some((i) => i.exerciseId === id));
+      const active = activeSession();
+      if (used.length) { toast(`First remove it from: ${used.map((t) => t.name || 'Unnamed routine').join(', ')}.`); return; }
+      if (active?.items.some((i) => i.exerciseId === id)) { toast('It is in the workout in progress.'); return; }
+      askFirst('Delete this exercise?', 'It leaves your exercise list. Past sessions that used it stay as they are.', 'Delete exercise', () => {
+        exercise.archived = true;
+        save('exercises', exercise);
+        back('exercises');
+      });
+    }, 'danger wide')),
+    h('div', { class: 'actions' }, button('Save exercise', () => { if (form.finish()) back('exercises'); }, 'main')),
+  ];
+}
+
+// ---------- Workout ----------
+
+function sessionCards(session, live) {
+  const changed = () => { save('sessions', session); if (live) showCount(session); };
+  const redraw = () => { changed(); refresh(); };
+  return session.items.map((item) => {
+    const exercise = exerciseOf(item);
+    const last = live ? lastTime(data.sessions, item.exerciseId, item.label) : null;
+    const note = live ? lastNote(data.sessions, item.exerciseId) : null;
+    const removeItem = () => { session.items = session.items.filter((i) => i !== item); redraw(); };
+    return h('section', { class: 'card', 'aria-label': exercise.name },
+      exerciseHead(exercise, item, () => openSheet(exercise.name,
+        button('Swap exercise', () => pickExercise('Swap for', (e) => {
+          if (live) swapExercise(session, item.id, e.id, data.sessions);
+          else item.exerciseId = e.id;
+          redraw();
+        }), 'wide'),
+        button('Change label', () => pickLabel(item.label, (label) => {
+          if (label === item.label) return;
+          item.label = label;
+          if (live) fillSets(item.sets, lastTime(data.sessions, item.exerciseId, label));
+          redraw();
+        }), 'wide'),
+        button('Edit exercise', () => { closeSheet(); go(`exercise/${exercise.id}`); }, 'wide'),
+        button('Remove exercise', () => {
+          if (item.sets.some((s) => s.done) || item.note.trim()) askFirst(`Remove ${exercise.name}?`, 'Its logged sets and note in this session will be deleted.', 'Remove exercise', removeItem);
+          else removeItem();
+        }, 'danger wide'))),
+      exercise.pinned && h('p', { class: 'pinned' }, exercise.pinned),
+      note && h('p', { class: 'last-note' }, h('b', {}, `Note from ${showDate(note.date)}, ${note.label}: `), note.note),
+      h('div', { class: live ? 'sets' : 'sets plain' }, setHeadings(), item.sets.map((set, index) => setRow({ sets: item.sets, index, changed, redraw, tick: live, last }))),
+      button('Add set', () => {
+        const set = newSet();
+        item.sets.push(set);
+        if (live) {
+          const previous = item.sets.slice(0, -1).filter((s) => s.type === 'normal').pop();
+          const match = matchingSet(last, item.sets, item.sets.length - 1) || previous;
+          if (match) { set.weight = match.weight; set.reps = match.reps; }
+        } else set.done = true;
+        redraw();
+      }, 'wide'),
+      h('label', { class: 'field' }, h('span', {}, 'Session note'),
+        h('textarea', { rows: 2, value: item.note, placeholder: live ? 'Shows next time you do this' : '', oninput: (e) => { item.note = e.target.value; changed(); } })));
+  });
+}
+
+const addToSession = (session, live) => pickExercise('Add exercise', (exercise) => pickLabel(null, (label) => {
+  const item = newSessionItem(live ? data.sessions : [], exercise.id, label);
+  if (!live) item.sets = [{ ...newSet(), done: true }];
+  session.items.push(item);
+  save('sessions', session);
+  refresh();
+  app.querySelector('main').children[session.items.length - (live ? 1 : 0)]?.scrollIntoView({ block: 'center' });
+}));
+
+const workoutNote = (session) => h('label', { class: 'field' }, h('span', {}, 'Workout note'),
+  h('textarea', { rows: 2, value: session.notes, oninput: (e) => { session.notes = e.target.value; save('sessions', session); } }));
+
+function showCount(session) {
+  const box = app.querySelector('.count');
+  const { logged, total } = countSets(session);
+  if (box) box.textContent = `${logged} of ${total} sets`;
+}
+
+function workoutScreen() {
+  const session = activeSession();
+  if (!session) return null;
+  const { logged, total } = countSets(session);
+  const bar = subBar(session.templateName, 'home', h('span', { class: 'count' }, `${logged} of ${total} sets`));
+  bar.querySelector('button').replaceWith(h('button', { type: 'button', class: 'icon', 'aria-label': 'Home', onclick: () => go('home') }, '‹'));
+  return [
+    bar,
+    h('main', {}, sessionCards(session, true), workoutNote(session),
+      button('Discard workout', () => askFirst('Discard this workout?', 'Everything logged in it will be deleted. This can’t be undone.', 'Discard workout', () => {
+        data.sessions = data.sessions.filter((s) => s !== session);
+        quiet(store.remove('sessions', session.id));
+        go('home');
+      }), 'danger wide')),
+    h('div', { class: 'actions' }, button('Add exercise', () => addToSession(session, true)), button('Finish', () => askToFinish(session), 'main')),
+  ];
+}
+
+function askToFinish(session) {
+  const count = countSets(session);
+  const finish = (everything) => {
+    finishSession(session, everything);
+    save('sessions', session);
+    go('home');
+    toast('Workout saved. It’s in History.');
+  };
+  if (!count.logged && !count.unticked) { toast('Nothing is logged yet. Tick your sets, or discard the workout below.'); return; }
+  openSheet('Finish workout?',
+    h('p', {}, `${plural(count.logged, 'set')} ticked.`, count.unticked ? ` ${plural(count.unticked, 'set')} filled in but not ticked.` : '',
+      count.blank ? ` ${plural(count.blank, 'blank set')} will be left out.` : ''),
+    count.logged > 0 && button(count.unticked ? 'Save ticked sets only' : 'Finish and save', () => finish(false), 'main wide'),
+    count.unticked > 0 && button('Count every filled set as done', () => finish(true), 'wide'),
+    button('Keep going', closeSheet, 'wide'));
+}
+
+// ---------- History ----------
+
+function historyScreen() {
+  const past = newestFirst(data.sessions.filter((s) => s.finishedAt));
+  return [
+    topBar('History'),
+    h('main', {}, past.length
+      ? h('div', { class: 'list' }, past.map((s) => h('button', { type: 'button', class: 'row', onclick: () => go(`session/${s.id}`) },
+        h('span', { class: 'grow' }, h('strong', {}, showDate(s.date)),
+          h('span', { class: 'muted' }, `${s.templateName}, ${plural(s.items.length, 'exercise')}, ${plural(countSets(s).logged, 'set')}`)))))
+      : h('div', { class: 'empty' }, h('h2', {}, 'No sessions yet'), h('p', { class: 'muted' }, 'Finished workouts are listed here by date. Tap one to see or correct it.'))),
+    tabs('history'),
+  ];
+}
+
+function pastScreen(id) {
+  const session = byId('sessions', id);
+  if (!session || !session.finishedAt) return null;
+  const title = h('span', {}, showDate(session.date, true));
+  return [
+    subBar(title, 'history'),
+    h('main', {},
+      h('label', { class: 'field' }, h('span', {}, `${session.templateName}, done on`),
+        h('input', { type: 'date', value: session.date, max: localDate(), onchange: (e) => {
+          if (!e.target.value) { e.target.value = session.date; return; }
+          session.date = e.target.value;
+          title.textContent = showDate(session.date, true);
+          save('sessions', session);
+        } })),
+      sessionCards(session, false), workoutNote(session),
+      button('Add exercise', () => addToSession(session, false), 'wide'),
+      button('Delete session', () => askFirst('Delete this session?', 'Its sets and notes will be deleted. This can’t be undone.', 'Delete session', () => {
+        data.sessions = data.sessions.filter((s) => s !== session);
+        quiet(store.remove('sessions', id));
+        back('history');
+      }), 'danger wide')),
+    h('div', { class: 'actions' }, button('Save changes', () => back('history'), 'main')),
+  ];
+}
+
+// ---------- Backup ----------
+
+function backupScreen() {
+  const exported = data.meta.find((m) => m.key === 'lastExport');
+  const picker = h('input', { type: 'file', hidden: true, 'aria-label': 'Choose a backup file', onchange: (e) => { const file = e.target.files[0]; e.target.value = ''; if (file) importBackup(file); } });
+  const fact = (name, value) => h('div', {}, h('dt', {}, name), h('dd', {}, value));
+  return [
+    topBar('Backup'),
+    h('main', {},
+      h('section', { class: 'card' }, h('h2', {}, 'Export'),
+        h('p', { class: 'muted' }, 'Saves everything in one file: exercises, images, routines and history. Choose Save to Files, then iCloud Drive.'),
+        button('Export backup', exportBackup, 'main'),
+        h('p', { class: 'hint' }, exported ? `Last export: ${showDate(localDate(new Date(exported.value)))}` : 'Not exported yet')),
+      h('section', { class: 'card' }, h('h2', {}, 'Import'),
+        h('p', { class: 'muted' }, 'Replaces what’s on this phone with a backup file. You’ll be asked before anything changes.'),
+        button('Import backup', () => picker.click()), picker),
+      h('section', { class: 'card' }, h('h2', {}, 'This app'), h('dl', { class: 'facts' },
+        fact('Version', APP_VERSION),
+        fact('Works offline', offlineReady ? 'Yes' : 'Not yet, keep it open online'),
+        fact('Storage protected', keepsData ? 'Yes' : 'Not confirmed')))),
+    tabs('backup'),
+  ];
+}
+
+async function exportBackup() {
+  const text = makeBackup(data, APP_VERSION);
+  const now = new Date();
+  const name = `workout-backup-${localDate(now)}-${String(now.getHours()).padStart(2, '0')}${String(now.getMinutes()).padStart(2, '0')}.json`;
+  const file = new File([text], name, { type: 'application/json' });
+  if (navigator.canShare?.({ files: [file] })) {
+    try {
+      await navigator.share({ files: [file] });
+    } catch (error) {
+      if (error.name !== 'AbortError') toast('The share sheet didn’t open. Try again.');
+      return;
+    }
+  } else {
+    const link = h('a', { href: URL.createObjectURL(file), download: name });
+    document.body.append(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(link.href), 60000);
+  }
+  const record = { key: 'lastExport', value: now.toISOString() };
+  data.meta = [...data.meta.filter((m) => m.key !== 'lastExport'), record];
+  save('meta', record);
+  if (location.hash === '#backup') refresh();
+}
+
+const summary = (d) => [plural(d.exercises.filter((e) => !e.archived).length, 'exercise'), plural(d.images.length, 'image'),
+  plural(d.templates.length, 'routine'), plural(d.sessions.length, 'session')].join(', ');
+
+async function importBackup(file) {
+  let backup;
+  try { backup = readFile(await file.text()); } catch (error) {
+    openSheet('Import stopped', h('p', {}, error.message), button('OK', closeSheet, 'wide'));
+    return;
+  }
+  const when = backup.exportedAt && !Number.isNaN(Date.parse(backup.exportedAt)) ? ` from ${showDate(localDate(new Date(backup.exportedAt)))}` : '';
+  openSheet('Replace everything on this phone?',
+    h('p', {}, h('b', {}, 'On this phone now: '), summary(data), '.'),
+    h('p', {}, h('b', {}, `In the file${when}: `), summary(backup.data), '.'),
+    activeSession() && h('p', { class: 'pinned' }, 'The workout in progress will be replaced too.'),
+    h('p', { class: 'muted' }, 'To keep what’s here now, cancel and export it first.'),
+    button('Replace with this file', async () => {
+      closeSheet();
+      try { await store.replaceEverything(backup.data); } catch { toast('Import failed. Nothing was changed.'); return; }
+      data = await store.loadEverything();
+      go(activeSession() ? 'workout' : 'home');
+      toast('Backup imported.');
+    }, 'danger wide'),
+    button('Cancel', closeSheet, 'wide'));
+}
+
+// ---------- Offline copy and updates ----------
+
+// Shows a new status without closing anything that is open.
+function redrawIfIdle() {
+  if (!sheet.open && ['', '#home', '#backup'].includes(location.hash)) refresh();
+}
+
+let updating = false;
+function useUpdate() {
+  if (activeSession() || !waitingUpdate) return;
+  updating = true;
+  waitingUpdate.postMessage('use-new-version');
+}
+
+async function setUpOffline() {
+  if (!('serviceWorker' in navigator)) return;
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (updating && !activeSession()) location.reload(); });
+  try {
+    const registration = await navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' });
+    const noticeUpdate = () => { if (registration.waiting && navigator.serviceWorker.controller) { waitingUpdate = registration.waiting; redrawIfIdle(); } };
+    noticeUpdate();
+    registration.addEventListener('updatefound', () => registration.installing?.addEventListener('statechange', noticeUpdate));
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) registration.update().catch(() => {}); });
+    await navigator.serviceWorker.ready;
+    offlineReady = true;
+    redrawIfIdle();
+  } catch { /* Offline or unsupported: the app still runs. */ }
+}
+
+// ---------- Start ----------
+
+async function start() {
+  try {
+    data = await store.loadEverything();
+  } catch {
+    app.replaceChildren(h('main', {}, h('div', { class: 'empty' }, h('h1', {}, 'Your saved data couldn’t be opened'),
+      h('p', {}, 'Nothing has been deleted. Close the app fully, then open it again.'), button('Try again', () => location.reload(), 'main'))));
+    return;
+  }
+  window.addEventListener('popstate', render);
+  if (activeSession()) {
+    history.replaceState(null, '', '#workout');
+    render();
+    const next = [...app.querySelectorAll('.tick')].find((t) => t.getAttribute('aria-pressed') === 'false');
+    if (next && countSets(activeSession()).logged) next.closest('.card').scrollIntoView();
+  } else render();
+  setUpOffline();
+  keepsData = await store.askToKeepData();
+  redrawIfIdle();
+}
+start();

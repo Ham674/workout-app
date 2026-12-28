@@ -1,0 +1,248 @@
+// Rules about the data itself: no screens and no storage in here.
+
+export const DATA_VERSION = 1;
+export const STORES = ['exercises', 'images', 'templates', 'sessions', 'bodyweight', 'meta'];
+export const SET_TYPES = { normal: 'Normal', warmup: 'Warm-up', drop: 'Drop set' };
+export const DEFAULT_LABELS = ['Strength', 'Light', 'Finisher'];
+export const EQUIPMENT = ['Barbell', 'Dumbbell', 'Machine', 'Cable', 'Bodyweight', 'Smith machine', 'Kettlebell', 'Other'];
+export const MUSCLES = ['Chest', 'Shoulders', 'Triceps', 'Biceps', 'Forearms', 'Upper back', 'Lats', 'Traps',
+  'Lower back', 'Core', 'Glutes', 'Quads', 'Hamstrings', 'Adductors', 'Calves'];
+const FILE_MARK = 'workout-app';
+
+export function newId() {
+  if (crypto.randomUUID) return crypto.randomUUID();
+  return Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+// ---------- Numbers and dates ----------
+
+export function parseWeight(text) {
+  const clean = String(text).trim().replace(',', '.');
+  return /^(\d{1,4}(\.\d{0,3})?|\.\d{1,3})$/.test(clean) ? Number(clean) : null;
+}
+
+export function parseReps(text) {
+  const clean = String(text).trim();
+  return /^\d{1,3}$/.test(clean) ? Number(clean) : null;
+}
+
+export const showNumber = (value) => (value === null || value === undefined ? '' : String(value));
+
+export function localDate(when = new Date()) {
+  const pad = (n) => String(n).padStart(2, '0');
+  return `${when.getFullYear()}-${pad(when.getMonth() + 1)}-${pad(when.getDate())}`;
+}
+
+export function showDate(date, long = false) {
+  const [y, m, d] = date.split('-').map(Number);
+  const options = long
+    ? { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }
+    : { weekday: 'short', day: 'numeric', month: 'short' };
+  if (!long && y !== new Date().getFullYear()) options.year = 'numeric';
+  return new Intl.DateTimeFormat('en-GB', options).format(new Date(y, m - 1, d));
+}
+
+export function showSet(set) {
+  if (set.reps === null) return '';
+  return set.weight === null ? `${set.reps} reps` : `${showNumber(set.weight)} kg × ${set.reps}`;
+}
+
+// ---------- Sets and history ----------
+
+export const isLogged = (set) => set.done && set.reps !== null;
+
+export const newSet = (type = 'normal', weight = null, reps = null) => ({ id: newId(), type, weight, reps, done: false });
+
+export function newestFirst(sessions) {
+  return [...sessions].sort((a, b) => b.date.localeCompare(a.date) || b.startedAt.localeCompare(a.startedAt));
+}
+
+// The last finished sets for this exercise under this label.
+export function lastTime(sessions, exerciseId, label) {
+  for (const session of newestFirst(sessions)) {
+    if (!session.finishedAt) continue;
+    for (const item of session.items) {
+      if (item.exerciseId !== exerciseId || item.label !== label) continue;
+      const sets = item.sets.filter(isLogged);
+      if (sets.length) return { date: session.date, sets };
+    }
+  }
+  return null;
+}
+
+// The newest note on this exercise, whatever label it was written under.
+export function lastNote(sessions, exerciseId) {
+  for (const session of newestFirst(sessions)) {
+    if (!session.finishedAt) continue;
+    const item = session.items.find((i) => i.exerciseId === exerciseId && i.note.trim());
+    if (item) return { date: session.date, label: item.label, note: item.note.trim() };
+  }
+  return null;
+}
+
+// Last session's match for the set at this position, counting each type apart.
+export function matchingSet(last, sets, index) {
+  if (!last) return null;
+  const { type } = sets[index];
+  const position = sets.slice(0, index).filter((s) => s.type === type).length;
+  return last.sets.filter((s) => s.type === type)[position] || null;
+}
+
+// Fills every set that is not ticked. With no history, uses the first-time
+// numbers from the template if there are any, otherwise leaves blanks.
+export function fillSets(sets, last, firstTime = []) {
+  sets.forEach((set, index) => {
+    if (set.done) return;
+    let source = null;
+    if (last) {
+      const sameType = last.sets.filter((s) => s.type === set.type);
+      source = matchingSet(last, sets, index) || sameType[sameType.length - 1] || null;
+    } else {
+      source = firstTime[index] || null;
+    }
+    set.weight = source?.weight ?? null;
+    set.reps = source?.reps ?? null;
+  });
+  return sets;
+}
+
+export function newSessionItem(sessions, exerciseId, label, planned = null) {
+  const last = lastTime(sessions, exerciseId, label);
+  const shape = planned || (last ? last.sets : [{ type: 'normal' }, { type: 'normal' }, { type: 'normal' }]);
+  const sets = shape.map((s) => newSet(s.type));
+  return { id: newId(), exerciseId, label, note: '', sets: fillSets(sets, last, planned || []) };
+}
+
+export function startSession(template, sessions) {
+  return {
+    id: newId(),
+    date: localDate(),
+    startedAt: new Date().toISOString(),
+    finishedAt: null,
+    templateId: template.id,
+    templateName: template.name,
+    notes: '',
+    items: template.items.map((item) => newSessionItem(sessions, item.exerciseId, item.label, item.sets)),
+  };
+}
+
+// Swapping keeps anything already logged or noted under the old exercise.
+export function swapExercise(session, itemId, exerciseId, sessions) {
+  const index = session.items.findIndex((i) => i.id === itemId);
+  const old = session.items[index];
+  const waiting = old.sets.filter((s) => !s.done);
+  const shape = (waiting.length ? waiting : [{ type: 'normal' }]).map(({ type }) => ({ type }));
+  const fresh = newSessionItem(sessions, exerciseId, old.label, shape);
+  old.sets = old.sets.filter((s) => s.done);
+  if (old.sets.length || old.note.trim()) session.items.splice(index + 1, 0, fresh);
+  else session.items.splice(index, 1, fresh);
+  return fresh;
+}
+
+export function countSets(session) {
+  const all = session.items.flatMap((i) => i.sets);
+  return {
+    total: all.length,
+    logged: all.filter(isLogged).length,
+    unticked: all.filter((s) => !s.done && s.reps !== null).length,
+    blank: all.filter((s) => s.reps === null).length,
+  };
+}
+
+export function finishSession(session, countEverything) {
+  for (const item of session.items) {
+    if (countEverything) item.sets.forEach((s) => { if (s.reps !== null) s.done = true; });
+    item.sets = item.sets.filter(isLogged);
+  }
+  session.items = session.items.filter((i) => i.sets.length || i.note.trim());
+  session.finishedAt = new Date().toISOString();
+}
+
+export function copyTemplate(template) {
+  const copy = structuredClone(template);
+  copy.id = newId();
+  copy.name = `${template.name} copy`;
+  copy.items.forEach((item) => { item.id = newId(); });
+  copy.createdAt = new Date().toISOString();
+  return copy;
+}
+
+// ---------- Files ----------
+
+// Used for both the phone's saved data and imported files. When the shape of
+// the data changes, raise DATA_VERSION and add a step here.
+export function upgradeData(data, fromVersion) {
+  const upgraded = data;
+  // if (fromVersion < 2) { ... }
+  void fromVersion;
+  return upgraded;
+}
+
+export function makeBackup(data, appVersion) {
+  const copy = {};
+  for (const store of STORES) copy[store] = data[store];
+  return JSON.stringify({
+    app: FILE_MARK, kind: 'backup', dataVersion: DATA_VERSION, appVersion, exportedAt: new Date().toISOString(), data: copy,
+  }, null, 1);
+}
+
+const isText = (v) => typeof v === 'string';
+const isDate = (v) => isText(v) && /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(v));
+const isTime = (v) => isText(v) && !Number.isNaN(Date.parse(v));
+const isAmount = (v) => v === null || (typeof v === 'number' && Number.isFinite(v) && v >= 0);
+
+// Returns { exportedAt, data } or throws an error written for Ham to read.
+export function readFile(text) {
+  let file;
+  try { file = JSON.parse(text); } catch { throw new Error('This isn’t a workout file, or it is damaged.'); }
+  if (!file || file.app !== FILE_MARK || file.kind !== 'backup' || !file.data) {
+    throw new Error('This file didn’t come from the workout app.');
+  }
+  if (!Number.isInteger(file.dataVersion) || file.dataVersion < 1) throw new Error('This file is damaged: it has no version.');
+  if (file.dataVersion > DATA_VERSION) throw new Error('This file came from a newer version of the app. Update the app, then try again.');
+  const data = upgradeData(file.data, file.dataVersion);
+  checkData(data);
+  return { exportedAt: file.exportedAt, data };
+}
+
+function checkData(data) {
+  const bad = (where) => { throw new Error(`This file is damaged (${where}). Nothing was changed.`); };
+  for (const store of STORES) {
+    if (!Array.isArray(data[store])) bad(store);
+    const key = store === 'meta' ? 'key' : 'id';
+    const ids = data[store].map((r) => r && r[key]);
+    if (!ids.every((id) => isText(id) && id)) bad(store);
+    if (new Set(ids).size !== ids.length) bad(store);
+  }
+  const known = new Set(data.exercises.map((e) => e.id));
+  const checkItems = (items, where, logged) => {
+    if (!Array.isArray(items)) bad(where);
+    for (const item of items) {
+      if (!item || !isText(item.id) || !isText(item.label) || !known.has(item.exerciseId) || !Array.isArray(item.sets)) bad(where);
+      if (logged && !isText(item.note)) bad(where);
+      for (const set of item.sets) {
+        if (!set || !Object.hasOwn(SET_TYPES, set.type) || !isAmount(set.weight) || !isAmount(set.reps)) bad(where);
+        if (logged && (!isText(set.id) || typeof set.done !== 'boolean')) bad(where);
+      }
+    }
+  };
+  for (const e of data.exercises) {
+    if (!isText(e.name) || !isText(e.equipment) || !isText(e.pinned) || !isText(e.description) || !Array.isArray(e.muscles) || !e.muscles.every(isText)) bad('exercises');
+  }
+  for (const i of data.images) {
+    if (!known.has(i.exerciseId) || !isTime(i.addedAt) || !isText(i.data) || !/^data:image\/(jpeg|png|webp);base64,/.test(i.data)) bad('images');
+  }
+  for (const t of data.templates) {
+    if (!isText(t.name)) bad('templates');
+    checkItems(t.items, 'templates', false);
+  }
+  for (const s of data.sessions) {
+    if (!isDate(s.date) || !isTime(s.startedAt) || !(s.finishedAt === null || isTime(s.finishedAt))) bad('sessions');
+    if (!isText(s.templateName) || !isText(s.notes)) bad('sessions');
+    checkItems(s.items, 'sessions', true);
+  }
+  if (data.sessions.filter((s) => !s.finishedAt).length > 1) bad('sessions');
+  for (const w of data.bodyweight) if (!isDate(w.date) || !isAmount(w.weight)) bad('body weight');
+  const labels = data.meta.find((m) => m.key === 'labels');
+  if (labels && !(Array.isArray(labels.value) && labels.value.every(isText))) bad('labels');
+}
