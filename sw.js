@@ -1,14 +1,34 @@
 // Keeps a full copy of the app on the phone so it works in airplane mode.
-// Change VERSION here and in app.js together whenever any file changes.
-const VERSION = '1.9.0';
+// Run tests/stamp.js whenever any file changes: it sets the version everywhere.
+const VERSION = '1.9.1';
 const PREFIX = 'workout-app-';
 const CACHE = PREFIX + VERSION;
-const FILES = ['./', 'index.html', 'style.css', 'app.js', 'model.js', 'storage.js', 'library.js', 'muscle-map.js',
-  'movements.js', 'exercises.js', 'figure3d.js', 'body3d.js', 'pose.js', 'props.js', 'turntable.js', 'manifest.webmanifest',
-  'icon-180.png', 'icon-192.png', 'icon-512.png'];
+// Every file with its fingerprint. tests/stamp.js fills this in. If GitHub hands out an older copy of any
+// file just after publishing, the update is not installed, and the phone tries again the next time it opens.
+const FILES = {
+  './': 'sha256-kmLP4DbOMFwRV/rTofNvPdY24Ap6ynyVdWeQFwPetQI=',
+  'app.js': 'sha256-uIVdIweyCm4aXNOPVyXq0rVfFPohjwb0Ui5UdzWogZU=',
+  'body3d.js': 'sha256-+myrFOLF8g3vqypjNqAmWocdBUoQqOYPtJlt+J8iF4o=',
+  'exercises.js': 'sha256-9lcHf7aFUIj7aeTv9VcEBRsLtB2fs183702mn1NSweY=',
+  'figure3d.js': 'sha256-19kgkf41XAQbalC2UkCb2JdI4/hKS6gyDrnqSlGfPFA=',
+  'icon-180.png': 'sha256-oH1VqOCkS57cljQOL63rYbKL1HMUDroYzZLIwsphsSg=',
+  'icon-192.png': 'sha256-x3sENJwDavpTHfvX4UbGgqnreIbMfuxhHZqluUZXZe4=',
+  'icon-512.png': 'sha256-zyHdoHj/fseEfeecVFcnC8849ifFix1LR9gmMXDdA/U=',
+  'index.html': 'sha256-kmLP4DbOMFwRV/rTofNvPdY24Ap6ynyVdWeQFwPetQI=',
+  'library.js': 'sha256-1owUiCxtbbagg767WDQivu3w8Z6ochJudMU5U33kL7U=',
+  'manifest.webmanifest': 'sha256-Od1f1iYNqsdWfKoVp7pFOqmeW3kaK5+3QtxOHHdyP70=',
+  'model.js': 'sha256-0aghdqpTDhXKUob3BBP3UVJktaPQID7j3+IS8sBhX8M=',
+  'movements.js': 'sha256-w8kg4mQ3TcmjVCcafca3Ohd6rl/lvDNiTnCvggU2sV4=',
+  'muscle-map.js': 'sha256-09GdaZbd9MH0V1xrTv6WbxPh1pfB71pD3AWQ4D0fDSE=',
+  'pose.js': 'sha256-EiZfauPhi2TeMyhaz7KOnZ5eft1oc74PYCUOr23TuvA=',
+  'props.js': 'sha256-LQOVvOYhlZueHPjahrOL9ffYD+He8NJUsLSad2g9J8Q=',
+  'storage.js': 'sha256-+R/8/+ESPXg0SGWsZvOvVyExlh5WKDvLNAHyLTTITnE=',
+  'style.css': 'sha256-kj8gzSbFhh5/s3Gd3irlaBxx0QZuCblRm58kBlYJcnA=',
+  'turntable.js': 'sha256-my5xCKlFMiq21eBMP8VOy2IirdCy5B6Ak/FNX1kKXNQ=',
+};
 
 self.addEventListener('install', (event) => {
-  event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(FILES.map((f) => new Request(f, { cache: 'reload' })))));
+  event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(Object.entries(FILES).map(([f, integrity]) => new Request(f, { cache: 'reload', integrity })))));
 });
 
 // Only this app's old copies are removed: other sites on the same
