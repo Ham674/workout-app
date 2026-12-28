@@ -60,7 +60,7 @@ const ROWING = { Lats: main(), 'Middle traps': main(0.8), 'Teres major': help(0.
 const DRAWN_BACK = (t) => ({ back: -4 + 19 * t * t * (3 - 2 * t) });
 // The arms hang straight down, then the elbows lead back past the body while the forearms stay close to upright
 const pull = (hang, high, fore) => move(hang, high, [0.1, -1, 0], fore, [1, 0, 0]);
-const PULL_FLAT = pull([-0.03, -1, 0.17], [-0.93, 0.12, 0.34], [0.36, -0.93, -0.03]), PULL_LEANING = pull([-0.03, -1, 0.17], [-0.88, -0.2, 0.38], [0.36, -0.93, -0.03]), PULL_WIDE = pull([-0.03, -1, 0.2], [-0.84, -0.2, 0.5], [0.36, -0.93, 0]);
+const PULL_FLAT = pull([-0.03, -1, 0.17], [-0.91, 0.12, 0.4], [0.38, -0.93, -0.03]), PULL_LEANING = pull([-0.03, -1, 0.2], [-0.88, -0.2, 0.38], [0.36, -0.93, -0.03]), PULL_WIDE = pull([-0.03, -1, 0.2], [-0.84, -0.2, 0.5], [0.36, -0.93, 0]);
 
 const SEATED = { view: { turn: -0.95, tilt: 0.32, box: [-100, -179, 215, 203] }, angle: degrees(76), pad: [-66, 9], floor: [-62, 78] };
 const STANDING = { view: { turn: -0.95, tilt: 0.24, box: [-103, -187, 212, 201] }, standing: true, angle: degrees(90), legs: { ankle: [4, 7.7, 14] }, floor: [-46, 56] };
@@ -138,7 +138,7 @@ export const MOVEMENTS = {
   'dumbbell-rear-delt-raise': {
     ...STANDING, alt: ['Leaning forward, arms hanging under the shoulders', 'Arms out to the sides, level with the back'],
     view: { turn: 0.8, tilt: 0.5, box: [-68, -164, 200, 187] }, // Hips back over the heels with soft knees
-    body: () => ({ angle: degrees(148), hips: [-10, 92], look: degrees(-14), legs: { ankle: [4, 7.7, 14] } }), floor: [-46, 84],
+    body: () => ({ angle: degrees(153), hips: [-7, 92.3], look: degrees(-14), legs: { ankle: [4, 7.7, 14] } }), floor: [-46, 84],
     effort: RAISING,
     works: { 'Rear shoulders': main(), 'Side shoulders': help(0.5), Infraspinatus: help(0.8), 'Middle traps': help(0.8), 'Lower traps': help(0.5) },
     arms: move([0, -1, 0.1], [0.04, 0, 1], [0.02, -0.98, -0.12], [0.1, -0.22, 0.97], [1, 0, 0]),
@@ -161,7 +161,7 @@ export const MOVEMENTS = {
   'bent-over-dumbbell-row': {
     ...STANDING, alt: ['Leaning forward with a flat back, arms hanging straight', 'Elbows drawn back past the body, dumbbells beside the waist'],
     view: { turn: 0.8, tilt: 0.45, box: [-90, -164, 200, 187] },
-    body: () => ({ angle: degrees(143), hips: [-11, 92.5], look: degrees(-16), legs: { ankle: [4, 7.7, 14] } }), floor: [-46, 84],
+    body: () => ({ angle: degrees(148), hips: [-8, 92.8], look: degrees(-16), legs: { ankle: [4, 7.7, 14] } }), floor: [-46, 84],
     effort: RAISING, works: { ...ROWING, 'Lower back': help(0.8) },
     arms: (t) => ({ ...PULL_LEANING(t), blade: DRAWN_BACK(t) }),
   },

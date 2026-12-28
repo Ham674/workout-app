@@ -60,12 +60,15 @@ const over = (from, to, middle, round) => {
 const UP = [degrees(70), degrees(155)];
 const ROUND = 4.5, HANGING = 13.2, RAISED = 6.1;
 const LATS = [35, 32, 43]; // The lats relaxed, with the elbow drawn right back, and with the arm overhead
+// Leaning forward from the hips, the hollow of the lower back flattens by up to 33 degrees (deadlifts, see README), so the hips tip less
+// than the chest. The spine shares it, mostly the lower back.
+const LEAN = degrees(28), SHARE = [0.15, 0.5, 0.8, 0.95, 1];
 const HIP = 1.5, REST = degrees(45), BENT = degrees(125); // How far the elbow is bent when the arm muscles are relaxed, and when the biceps is shortest
 export const PAD = 45, BACK = 8.6; // Height of a flat bench, and from the middle of the hip joint to the bench under it
 export function pose(skeleton, movement, t, way = heldWay(skeleton, movement)) {
   way = movement.held || way; const { list, index, grip, delts } = skeleton; let strain = 0;
   const rest = (name) => list[index[name]].head, turns = [], places = [];
-  const stand = movement.standing, body = movement.body ? movement.body(t) : {}, angle = body.angle ?? movement.angle ?? 0, round = body.round || 0;
+  const stand = movement.standing, body = movement.body ? movement.body(t) : {}, angle = body.angle ?? movement.angle ?? 0, round = body.round ?? (stand ? LEAN * clamp((angle - Math.PI / 2) / degrees(60), 0, 1) : 0);
   const pitch = (a) => about([0, 0, 1], -a);
   const set = (name, turn, place) => { const i = index[name], p = list[i].parent; turns[i] = turn; places[i] = place || add(places[p], apply(turns[p], sub(list[i].head, list[p].head))); return places[i]; };
 
@@ -79,11 +82,11 @@ export function pose(skeleton, movement, t, way = heldWay(skeleton, movement)) {
   const [thigh, shank] = reach('R'), ankleHigh = 7.7;
   const at = body.hips || (stand ? [HIP, ankleHigh + (thigh + shank) * 0.992] : [HIP, PAD + BACK + (movement.lift || 0)]);
   set('root', pitch(hips), add([at[0], at[1], 0], apply(pitch(hips), sub(rest('root'), joint))));
-  spine.forEach((name, i) => set(name, pitch(hips + (round * (i + 1)) / spine.length)));
+  spine.forEach((name, i) => set(name, pitch(hips + round * SHARE[i])));
   const look = body.look ?? movement.look ?? (stand ? 0 : angle > 1 ? 0 : degrees(-9)); // Lying down, the head rests on the bench
   ['neck01', 'neck02', 'head'].forEach((name, i) => set(name, pitch(angle + (look * (i + 1)) / 3)));
   const chest = turns[index.spine01], dumbbells = [], tense = [];
-  const flex = new Float32Array(24), lengths = {}, up = [], now = effort(movement, t);
+  const flex = new Float32Array(24), lengths = {}, up = [], blades = [], bends = [], now = effort(movement, t);
   // The chest and upper back bunch up towards the top of a movement they work in
   const works = (name) => Math.max(0, ...Object.entries(movement.works).map(([muscle, [, much]]) => (name.test(muscle) ? much : 0)));
   const bunching = { chest: works(/chest/), back: /Infraspinatus|Teres/.test(Object.keys(movement.works)) ? 1 : 0 };
@@ -99,6 +102,8 @@ export function pose(skeleton, movement, t, way = heldWay(skeleton, movement)) {
     const forward = mirror(legs.knee || (stand ? [Math.cos(out), 0, Math.sin(out)] : [1, 1, 0.12]));
     // Hooked legs lie along the bench and bend over its end; otherwise the feet are on the floor
     const knee = hooked ? add(hip, unit(mirror(hooked.thigh)), thigh) : bend(hip, mirror(legs.ankle || [50, ankleHigh, 17]), thigh, shank, forward);
+    // How far the hip is bent (0 to 1): the glutes flatten and the lower back fills out
+    const folded = clamp((Math.acos(clamp(dot(unit(sub(knee, hip)), apply(turns[index.root], [1, 0, 0])), -1, 1)) - degrees(20)) / degrees(55), 0, 1); bends.push(folded * folded * (3 - 2 * folded));
     const ankle = hooked ? add(knee, unit(mirror(hooked.shin)), shank) : mirror(legs.ankle || [50, ankleHigh, 17]);
     if (hooked && side === 'R') hold = { knee, ankle };
     const legRest = [sub(rest('lowerleg01' + s), rest('upperleg01' + s)), sub(rest('foot' + s), rest('lowerleg01' + s))], front = [0, 1, 0.12 * z];
@@ -145,7 +150,7 @@ export function pose(skeleton, movement, t, way = heldWay(skeleton, movement)) {
     const above = clamp((raised - UP[0]) / (UP[1] - UP[0]), 0, 1); up.push(above * above * (3 - 2 * above));
     // The chest is pulled long and flat as the arm goes overhead, instead of bunching up
     const far = clamp((raised - degrees(100)) / degrees(45), 0, 1), long = far * far * (3 - 2 * far);
-    tense.push(ease * (movement.works['Upper traps'] ? 1 : 0.4), ease);
+    blades.push(clamp((blade.back || 0) / 15, -1, 1)); tense.push(ease * (movement.works['Upper traps'] ? 1 : 0.4), ease);
     set('clavicle' + s, settled);
     set('shoulder01' + s, settled);
     const shoulder = set('upperarm01' + s, settled);
@@ -169,7 +174,7 @@ export function pose(skeleton, movement, t, way = heldWay(skeleton, movement)) {
     const low = add(places[index.spine02], apply(turns[index.spine02], sub([-26, -8, 6 * z], rest('spine02')))), pin = add(shoulder, apply(swung, scale(wayRest, 0.2)));
     const latLong = Math.hypot(...sub(pin, low)), latShort = (LATS[0] - latLong) / (latLong < LATS[0] ? LATS[0] - LATS[1] : LATS[2] - LATS[0]);
     lengths[side].lats = latLong; const lats = works('Lats') ? state(latShort, 'Lats', 0) : 0;
-    flex.set([state(short, 'Biceps', 0.35), state(-short, 'Triceps', 0.35), state(short, 'Outer forearm', 0.35), ...parts.map((v, i) => state(v, ['Front', 'Side', 'Rear'][i] + ' shoulders', 0.6)), ...['chest', 'back'].map((part) => bunching[part] * (side === 'R' || !movement.oneSided) * t * t * (3 - 2 * t) * (part === 'chest' ? 1 - long : 1) - (part === 'chest' ? long : 0)), lats, clamp((blade.back || 0) / 15, 0, 1) * (0.6 + 0.4 * now), arm.palm ? 3 : 0, clamp((blade.up || 0) / 20, 0, 1)], side === 'R' ? 0 : 12);
+    flex.set([state(short, 'Biceps', 0.35), state(-short, 'Triceps', 0.35), state(short, 'Outer forearm', 0.35), ...parts.map((v, i) => state(v, ['Front', 'Side', 'Rear'][i] + ' shoulders', 0.6)), ...['chest', 'back'].map((part) => bunching[part] * (side === 'R' || !movement.oneSided) * t * t * (3 - 2 * t) * (part === 'chest' ? 1 - long : 1) - (part === 'chest' ? long : 0)), lats, 0, arm.palm ? 3 : 0, clamp((blade.up || 0) / 20, 0, 1)], side === 'R' ? 0 : 12);
     const elbow = add(shoulder, apply(upperArm, wayRest)), lower = times(frame(fore, hinge), back(frame(foreRest, hingeRest)));
     const wrist = add(elbow, apply(lower, foreRest));
     // The hand closes round the handle, and the forearm twists only as far as it needs to
@@ -186,6 +191,7 @@ export function pose(skeleton, movement, t, way = heldWay(skeleton, movement)) {
   }
   // One dumbbell held in both hands hangs upright between them, its top plate resting on the hands
   if (movement.oneWeight) { const [a, b] = dumbbells; dumbbells.splice(0, 2, { middle: add(a.middle.map((v, i) => (v + b.middle[i]) / 2), [0, 1, 0], -movement.oneWeight), axis: [0, 1, 0] }); }
+  bends.fill((bends[0] + bends[1]) / 2); // Both sides share it, or the lower back would split down the middle
   const matrices = new Float32Array(list.length * 12);
   list.forEach(({ head }, i) => { const m = turns[i], p = sub(places[i], apply(m, head)); for (let r = 0; r < 3; r++) matrices.set([m[r * 3], m[r * 3 + 1], m[r * 3 + 2], p[r]], i * 12 + r * 4); });
   // The same turns and places as dual quaternions, which bend and twist the skin without squashing it
@@ -196,7 +202,7 @@ export function pose(skeleton, movement, t, way = heldWay(skeleton, movement)) {
     const [x, y, z, w] = q, [a, b, c] = [3, 7, 11].map((k) => matrices[i * 12 + k] / 2);
     spins.set([...q, a * w + b * z - c * y, b * w + c * x - a * z, c * w + a * y - b * x, -a * x - b * y - c * z], i * 8);
   });
-  return { matrices, spins, dumbbells, places, strain, tense, flex, lengths, up, hold, hips: at };
+  return { matrices, blades, bends, spins, dumbbells, places, strain, tense, flex, lengths, up, hold, hips: at };
 }
 // Which way the front of the leg faces: the way the knee bends, or straight ahead when the leg is straight
 function forwardOf(knee, hip, ankle, forward) {
