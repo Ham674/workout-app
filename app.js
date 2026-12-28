@@ -7,7 +7,7 @@ import {
 } from './model.js';
 import { AT_BOTTOM, LIBRARY, loadFigure, musclePicture, paintFigure, positionAt, readyMade, shapeOf, showStill } from './library.js';
 
-const APP_VERSION = '1.7.1'; // Keep the same as VERSION in sw.js.
+const APP_VERSION = '1.7.2'; // Keep the same as VERSION in sw.js.
 const app = document.getElementById('app');
 const sheet = document.getElementById('sheet');
 const toastBox = document.getElementById('toast');
@@ -288,7 +288,7 @@ function movingFigure(entry) {
   const stage = h('div', { class: 'figure', 'aria-busy': 'true' }, canvas);
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   let playing = !calm;
-  let seeThrough = true;
+  let seeThrough = false;
   let clock = 0;
   let before = null;
   let position = 1;

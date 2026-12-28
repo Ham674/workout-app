@@ -44,7 +44,7 @@ async function still(key) {
     const canvas = document.createElement('canvas');
     canvas.width = STILL;
     canvas.height = STILL;
-    draw(canvas, LIBRARY[key].movement, 1, SEE_THROUGH);
+    draw(canvas, LIBRARY[key].movement, 1, 1);
     stills.set(key, canvas.toDataURL());
   }
   return stills.get(key);
