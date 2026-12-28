@@ -151,6 +151,10 @@ dialog::backdrop { background: rgb(0 0 0 / .65); }
 .moving-figure { display: grid; gap: 10px; }
 .figure { display: block; background: var(--floor); border-radius: 16px; overflow: hidden; }
 .figure svg, .figure canvas { display: block; width: 100%; height: auto; pointer-events: none; }
+.figure.turns { position: relative; touch-action: pan-y; -webkit-user-select: none; user-select: none; cursor: grab; }
+.turn-hint, .back-view { position: absolute; background: rgb(48 51 45 / .88); border-radius: 12px; font-size: 16px; font-weight: 600; }
+.turn-hint { left: 50%; bottom: 10px; transform: translateX(-50%); margin: 0; padding: 6px 14px; white-space: nowrap; pointer-events: none; }
+.back-view { top: 8px; right: 8px; min-height: 44px; padding: 0 14px; }
 .figure.map { padding: 14px 10px 8px; }
 .three { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
 .sheet .button[aria-pressed=true] { background: var(--chalk); color: var(--ink); }

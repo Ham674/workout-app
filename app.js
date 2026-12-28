@@ -7,7 +7,7 @@ import {
 } from './model.js';
 import { AT_BOTTOM, LIBRARY, loadFigure, musclePicture, paintFigure, positionAt, readyMade, shapeOf, showStill } from './library.js';
 
-const APP_VERSION = '1.7.2'; // Keep the same as VERSION in sw.js.
+const APP_VERSION = '1.8.0'; // Keep the same as VERSION in sw.js.
 const app = document.getElementById('app');
 const sheet = document.getElementById('sheet');
 const toastBox = document.getElementById('toast');
@@ -281,21 +281,38 @@ function permanentNotes(exercise) {
   ];
 }
 
+// Whether this phone still has to be told that the figure can be turned. The app works the same if this can't be kept.
+const TURNED = 'workout-app-turned';
+const knowsTurning = () => { try { return Boolean(localStorage.getItem(TURNED)); } catch { return false; } };
+const learnedTurning = () => { try { localStorage.setItem(TURNED, '1'); } catch { /* The hint shows again next time. */ } };
+const TURN_PER_POINT = 0.011; // Radians: a swipe across the picture turns the figure most of the way round.
+
 // The moving figure. It stops by itself when the sheet closes or shows something else.
 function movingFigure(entry) {
   const { alt } = entry.movement;
   const canvas = h('canvas', { role: 'img', style: `aspect-ratio: ${shapeOf(entry)}` });
-  const stage = h('div', { class: 'figure', 'aria-busy': 'true' }, canvas);
+  const hint = h('p', { class: 'turn-hint', 'aria-hidden': 'true', hidden: true }, '↔ Drag to turn');
+  const back = h('button', { type: 'button', class: 'back-view', hidden: true, onclick: () => { spin = 0; back.hidden = true; repaint(); } }, 'Reset view');
+  const stage = h('div', { class: 'figure turns', 'aria-busy': 'true' }, canvas, hint, back);
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   let playing = !calm;
   let seeThrough = false;
   let clock = 0;
   let before = null;
   let position = 1;
+  let spin = 0; // How far the figure is turned from its starting view.
+  let drag = null;
+  let waiting = false;
   let drawer = null; // Ready a moment after the sheet opens.
   const paint = () => {
     canvas.setAttribute('aria-label', alt[Math.round(position)]);
-    if (drawer) paintFigure(drawer, canvas, entry, position, seeThrough);
+    if (drawer) paintFigure(drawer, canvas, entry, position, seeThrough, spin);
+  };
+  // Moving and turning at the same time still draws only one picture for each screen refresh.
+  const repaint = () => {
+    if (waiting) return;
+    waiting = true;
+    requestAnimationFrame(() => { waiting = false; if (sheet.open && stage.isConnected) paint(); });
   };
   const frame = (now) => {
     if (!playing || !drawer || !sheet.open || !stage.isConnected) return;
@@ -307,8 +324,26 @@ function movingFigure(entry) {
     const { bottom } = stage.getBoundingClientRect();
     if (next === position || bottom < 0) return; // Holding still, or scrolled out of view.
     position = next;
-    paint();
+    repaint();
   };
+  // Sideways drags turn the figure. Up and down still scrolls: the browser then takes over and cancels the drag.
+  stage.addEventListener('pointerdown', (e) => { if (drawer && e.isPrimary && e.button === 0) drag = { x: e.clientX, y: e.clientY, spin, turning: false }; });
+  stage.addEventListener('pointermove', (e) => {
+    if (!drag || !e.isPrimary) return;
+    const across = e.clientX - drag.x;
+    if (!drag.turning) {
+      if (Math.abs(across) < 6 || Math.abs(across) < Math.abs(e.clientY - drag.y)) return;
+      drag = { ...drag, x: e.clientX, turning: true };
+      stage.setPointerCapture(e.pointerId);
+      hint.hidden = true;
+      back.hidden = false;
+      learnedTurning();
+      return;
+    }
+    spin = drag.spin - across * TURN_PER_POINT;
+    repaint();
+  });
+  for (const end of ['pointerup', 'pointercancel']) stage.addEventListener(end, (e) => { if (e.isPrimary) drag = null; });
   const play = button('', () => (playing ? pause() : resume()), 'play');
   const ends = entry.ends.map((text, end) => button(text, () => { clock = end ? 0 : AT_BOTTOM; position = end; pause(); paint(); }));
   const glass = button('', () => { seeThrough = !seeThrough; showState(); paint(); });
@@ -324,6 +359,7 @@ function movingFigure(entry) {
   loadFigure().then((module) => {
     drawer = module;
     paint();
+    hint.hidden = knowsTurning();
     if (playing) requestAnimationFrame(frame);
   }).catch(() => {
     box.replaceChildren(h('p', { class: 'muted' }, `The moving picture can’t be shown on this device. ${alt.join('. Then: ')}.`));

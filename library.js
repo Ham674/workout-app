@@ -18,7 +18,7 @@ export const musclePicture = (entry) => muscleMap(entry.movement.works);
 // never holds up the rest of the app. Fails if this device can't draw it.
 let figure;
 export function loadFigure() {
-  figure ||= import('./figure3d.js').then(async (module) => { await module.load(); return module; });
+  figure ||= Promise.all([import('./figure3d.js'), import('./turntable.js')]).then(async ([{ load, draw }, { turned }]) => { await load(); return { draw, turned }; });
   return figure;
 }
 
@@ -26,13 +26,14 @@ const SEE_THROUGH = 0.72;
 export const shapeOf = (entry) => { const [, , width, height] = entry.movement.view.box; return `${width} / ${height}`; };
 
 // Draws one moment on a canvas that is already on screen, as sharp as the screen allows.
-export function paintFigure({ draw }, canvas, entry, position, seeThrough) {
+// "spin" is how far the person has turned the figure from its starting view, in radians.
+export function paintFigure({ draw, turned }, canvas, entry, position, seeThrough, spin) {
   const { width, height } = canvas.getBoundingClientRect();
   const sharp = Math.min(devicePixelRatio || 1, 3);
   const [w, h] = [Math.round(width * sharp), Math.round(height * sharp)];
   if (!w || !h) return;
   if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
-  draw(canvas, entry.movement, position, seeThrough ? SEE_THROUGH : 1);
+  draw(canvas, turned(entry.movement, spin), position, seeThrough ? SEE_THROUGH : 1);
 }
 
 // A small picture for lists, kept as an image so that a long list stays light.
