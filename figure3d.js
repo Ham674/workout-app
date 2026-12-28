@@ -31,8 +31,9 @@ const VIEW = `
   }`;
 const BODY_VERTEX = `#version 300 es
   precision highp float; precision highp int;
-  in vec3 point, normal; in vec2 uv; in vec4 joints, weights; in float near, calm, firm; in vec4 shape;
+  in vec3 point, normal0; in vec2 uv; in vec4 joints, weights; in float near, calm, firm; in vec4 shape; in vec3 tensed, stretched, tensedNormal, stretchedNormal; in float driver;
   uniform sampler2D which, drawn; uniform vec4 swell[${Math.ceil(MALE.names.length / 4)}]; // How much each muscle bunches up, in centimetres
+  uniform vec4 flex[2]; // How far each arm muscle is towards tensed (1) or stretched (-1), for his right side and then his left
   uniform vec4 tense; // Traps and lats, for his right side and then his left
   uniform vec4 bones[${MALE.bones.length * 3}], spins[${MALE.bones.length * 2}]; invariant gl_Position; out vec2 at; out vec3 facing; out float arm; ${VIEW}
   void main() {
@@ -45,7 +46,9 @@ const BODY_VERTEX = `#version 300 es
     float size = length(q); q /= size; d /= size;
     vec2 pull = point.z > 0. ? tense.xy : tense.zw;
     int me = int(textureLod(which, uv, 0.).r * 51. + .5); float bunch = swell[me / 4][me % 4] * textureLod(drawn, uv, 4.).b;
-    vec3 p = point + normal * bunch + shape.xyz * 6.35 * mix(pull.y, pull.x, shape.w);
+    float how = driver > 0. ? flex[point.z > 0. ? 0 : 1][int(driver) - 1] : 0.; if (driver > 0.) bunch = 0.;
+    vec3 normal = normalize(normal0 + (how > 0. ? tensedNormal * how : stretchedNormal * -how) * 2.016);
+    vec3 p = point + (how > 0. ? tensed * how : stretched * -how) * 4.233 + normal * bunch + shape.xyz * 6.35 * mix(pull.y, pull.x, shape.w);
     // Arms and trunk bend by dual quaternions, which keep their thickness; "firm" is 0 for the legs, which bend by simple blending
     vec3 there = mix(vec3(dot(a, vec4(p, 1.)), dot(b, vec4(p, 1.)), dot(c, vec4(p, 1.))), p + 2. * cross(q.xyz, cross(q.xyz, p) + q.w * p) + 2. * (q.w * d.xyz - d.w * q.xyz + cross(q.xyz, d.xyz)), firm);
     vec3 n = normalize(mix(vec3(dot(a.xyz, normal), dot(b.xyz, normal), dot(c.xyz, normal)), normal + 2. * cross(q.xyz, cross(q.xyz, normal) + q.w * normal), firm));
@@ -108,7 +111,7 @@ function setUp(image) {
   joints.forEach((j, i) => { if (legBones.has(j)) firm[i >> 2] -= Math.min(firm[i >> 2], weights[i]); });
   const fill = (name, data, size, type, scaled) => { const at = bodyProgram.in(name); gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW); gl.enableVertexAttribArray(at); gl.vertexAttribPointer(at, size, type, scaled, 0, 0); };
   fill('point', Float32Array.from(bytes(MALE.points, Int16Array), (v) => v / 200), 3, gl.FLOAT, false);
-  fill('normal', Float32Array.from(bytes(MALE.normals, Int8Array), (v) => v / 127), 3, gl.FLOAT, false);
+  fill('normal0', Float32Array.from(bytes(MALE.normals, Int8Array), (v) => v / 127), 3, gl.FLOAT, false);
   fill('uv', bytes(MALE.uv, Uint16Array), 2, gl.UNSIGNED_SHORT, true);
   fill('joints', joints, 4, gl.UNSIGNED_BYTE, false);
   fill('weights', weights, 4, gl.UNSIGNED_BYTE, true);
@@ -116,6 +119,11 @@ function setUp(image) {
   fill('calm', bytes(MALE.calm, Uint8Array), 1, gl.UNSIGNED_BYTE, true); // Where lines inside the outline would only clutter: the head and hands
   fill('near', near, 1, gl.UNSIGNED_BYTE, true);
   fill('firm', firm, 1, gl.UNSIGNED_BYTE, true);
+  // The arm muscles' tensed and stretched shapes are only stored for the skin that moves
+  const { at: spots, driver, ...shapes } = MALE.flex, where = bytes(spots, Uint16Array), total = near.length;
+  const spread = (text, size, Type) => { const from = bytes(text, Type), to = new Type(total * size); where.forEach((spot, i) => { for (let k = 0; k < size; k++) to[spot * size + k] = from[i * size + k]; }); return to; };
+  fill('driver', spread(driver, 1, Uint8Array), 1, gl.UNSIGNED_BYTE, false);
+  for (const [name, text] of Object.entries(shapes)) fill(name, spread(text, 3, Int8Array), 3, gl.BYTE, true);
   const faces = bytes(MALE.faces, Uint16Array); count = faces.length;
   gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, faces, gl.STATIC_DRAW);
   propShape = gl.createVertexArray(); gl.bindVertexArray(propShape); propBuffer = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, propBuffer);
@@ -150,8 +158,8 @@ export function draw(target, movement, t, seeThrough = 1) {
   const area = [box[0] - (wide - box[2]) / 2, box[1] - (high - box[3]) / 2, wide, high];
   for (const { p, at } of [propProgram, bodyProgram]) { gl.useProgram(p); gl.uniform4f(at('turn'), Math.cos(turn), Math.sin(turn), Math.cos(tilt), Math.sin(tilt)); gl.uniform4f(at('box'), ...area); gl.uniform3f(at('line'), ...rgb(COLOURS.edge)); }
   gl.bindBuffer(gl.ARRAY_BUFFER, propBuffer); gl.bufferData(gl.ARRAY_BUFFER, things.data, gl.DYNAMIC_DRAW);
-  const { at } = bodyProgram, now = effort(movement, t), plain = [...rgb(COLOURS.muscle), 0], paint = MALE.names.flatMap((name) => { const work = movement.works[name]; return work ? working(work, now) : plain; });;
-  gl.uniform4fv(at('bones'), body.matrices); gl.uniform4fv(at('spins'), body.spins); gl.uniform4f(at('tense'), ...body.tense); gl.uniform4fv(at('paint'), paint); const swell = new Float32Array(Math.ceil(MALE.names.length / 4) * 4);
+  const { at } = bodyProgram, now = effort(movement, t), plain = [...rgb(COLOURS.muscle), 0], paint = MALE.names.flatMap((name) => { const work = movement.works[name]; return work ? working(work, now) : plain; });
+  gl.uniform4fv(at('bones'), body.matrices); gl.uniform4fv(at('spins'), body.spins); gl.uniform4f(at('tense'), ...body.tense); gl.uniform4fv(at('flex'), body.flex); gl.uniform4fv(at('paint'), paint); const swell = new Float32Array(Math.ceil(MALE.names.length / 4) * 4);
   MALE.names.forEach((name, i) => { swell[i] = /shoulders/.test(name) ? body.overhead * 1.7 : movement.works[name] ? (BUNCH[MALE.groups[i - 1]] || 0) * t * t * (3 - 2 * t) : 0; });
   gl.uniform4fv(at('swell'), swell); gl.uniform3f(at('body'), ...rgb(COLOURS.body));
   // The light comes from above, a little to the viewer's left

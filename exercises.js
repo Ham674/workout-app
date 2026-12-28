@@ -133,4 +133,14 @@ export const EXERCISES = {
       'Breathe in and lower slowly to your thighs.',
     ],
   },
+  'dumbbell-biceps-curl': {
+    name: 'Dumbbell biceps curl', equipment: 'Dumbbell', muscles: ['Biceps', 'Forearms'],
+    main: 'biceps', helping: 'outer forearms, front of shoulders', ends: ['Down', 'Up'],
+    steps: [
+      'Stand tall with a dumbbell at each side, arms straight and palms facing forward.',
+      'Breathe out and bend your elbows to lift the dumbbells, keeping your upper arms still by your sides.',
+      'Stop near shoulder height and squeeze your biceps. Don’t swing or lean back.',
+      'Breathe in and lower slowly until your arms are straight again.',
+    ],
+  },
 };

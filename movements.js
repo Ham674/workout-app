@@ -2,6 +2,7 @@
 //   alt      what the picture shows at t = 0 and at t = 1. t = 0 is always the end reached by lowering.
 //   view     where it is seen from, and the part of the drawing that is shown
 //   works    each working muscle, by its name in body3d.js, and how much it works
+//   shapes   muscles that bunch fully when short; without it the arm muscles keep one shape (a trial, on the curl)
 //   effort   when in the movement they work hardest
 //   angle    tilt of the bench: positive lifts the head end, negative lowers it
 //   standing no bench: "angle" is then how far he leans forward, from 90 degrees when upright; "hips" and "look" place the hips and tilt the head
@@ -42,6 +43,11 @@ const sweep = (from, by, to) => (t) => unit(from.map((v, i) => v * (1 - t) ** 2 
 const move = (upperFrom, upperTo, foreFrom, foreTo, grip) => { const upper = turn(upperFrom, upperTo), fore = turn(foreFrom, foreTo); return (t) => ({ upper: upper(t), fore: fore(t), grip }); };
 // A press swings the upper arm up from "low" while the forearm stays close to upright, so the dumbbell stays above the elbow.
 const press = (low, high, foreHigh, grip) => { const upper = turn(low, high), fore = turn([0.01, 1, 0], foreHigh); return (t) => ({ upper: upper(t), fore: fore(t), grip }); };
+// A curl keeps the upper arm still and bends the elbow, in degrees, towards "way".
+const curl = (upper, way, from, to, grip) => {
+  const along = unit(upper), dot = way.reduce((s, v, i) => s + v * along[i], 0), out = unit(way.map((v, i) => v - along[i] * dot));
+  return (t) => { const a = degrees(from + (to - from) * t); return { upper: along, fore: along.map((v, i) => v * Math.cos(a) + out[i] * Math.sin(a)), grip: grip(Math.min(1, t * 1.6)) }; };
+};
 // A fly swings each arm in a wide arc and keeps the same slight elbow bend. "forward" leans the arms towards the feet.
 const BEND = 30;
 const fly = (open, closed, forward, grip) => (t) => {
@@ -135,6 +141,14 @@ export const MOVEMENTS = {
     effort: RAISING,
     works: { 'Side shoulders': main(), 'Upper traps': help(0.9), 'Middle traps': help(0.6), 'Front shoulders': help(0.7), ...biceps(0.5), Brachialis: help(0.5), 'Outer forearm': help(0.35), Serratus: help(0.4) },
     arms: move([0.21, -0.97, 0.1], [0.36, -0.06, 0.93], [0.45, -0.9, -0.04], [0.25, -0.5, -0.83], [0, 0, 1]),
+  },
+  'dumbbell-biceps-curl': {
+    // Shown from close by, so the muscles changing shape are easy to see
+    ...STANDING, view: { turn: -0.5, tilt: 0.14, box: [-54, -188, 128, 121.3], close: true }, alt: ['Standing, arms straight at the sides, palms facing forward', 'Elbows bent, dumbbells in front of the shoulders'],
+    effort: RAISING, shapes: ['Biceps', 'Forearms'], held: 1,
+    works: { 'Biceps, outer': main(), 'Biceps, inner': main(), Brachialis: help(0.9), 'Outer forearm': help(0.7), 'Front shoulders': help(0.35) },
+    // Only the elbows bend: the upper arms stay by the sides. The palms turn from half to fully forward as the dumbbells leave the thighs.
+    arms: curl([0.05, -0.98, 0.16], [0.98, 0, 0.12], 17, 124, turn([0.75, 0, 0.66], [0, 0, 1])),
   },
   'dumbbell-squat': {
     ...STANDING, view: { turn: -0.85, tilt: 0.24, box: [-103, -190, 212, 204] }, alt: ['Squatting, thighs level with the floor', 'Standing tall, dumbbells at the sides'],

@@ -1,3 +1,4 @@
+import { effort } from './movements.js';
 // Works out where every bone is at one moment of a movement.
 // Bones are aimed; nothing is ever stretched, so any body with the same bone names can make the same movements.
 const add = (a, b, k = 1) => a.map((v, i) => v + b[i] * k);
@@ -42,16 +43,16 @@ export function skeleton(body) {
 const ways = new WeakMap();
 function heldWay(body, movement) {
   if (!ways.has(movement)) {
-    const effort = (way) => [0, 0.25, 0.5, 0.75, 1].reduce((sum, t) => sum + pose(body, movement, t, way).effort, 0);
-    ways.set(movement, effort(1) <= effort(-1) ? 1 : -1);
+    const strain = (way) => [0, 0.25, 0.5, 0.75, 1].reduce((sum, t) => sum + pose(body, movement, t, way).strain, 0);
+    ways.set(movement, strain(1) <= strain(-1) ? 1 : -1);
   }
   return ways.get(movement);
 }
 
-const HIP = 1.5;
+const HIP = 1.5, REST = degrees(45), BENT = degrees(125); // How far the elbow is bent when the arm muscles are relaxed, and when the biceps is shortest
 export const PAD = 45, BACK = 8.6; // Height of a flat bench, and from the middle of the hip joint to the bench under it
 export function pose(skeleton, movement, t, way = heldWay(skeleton, movement)) {
-  const { list, index, grip } = skeleton; let effort = 0;
+  way = movement.held || way; const { list, index, grip } = skeleton; let strain = 0;
   const rest = (name) => list[index[name]].head, turns = [], places = [];
   const stand = movement.standing, body = movement.body ? movement.body(t) : {}, angle = body.angle ?? movement.angle ?? 0, round = body.round || 0;
   const pitch = (a) => about([0, 0, 1], -a);
@@ -71,7 +72,7 @@ export function pose(skeleton, movement, t, way = heldWay(skeleton, movement)) {
   const look = body.look ?? movement.look ?? (stand ? 0 : angle > 1 ? 0 : degrees(-9)); // Lying down, the head rests on the bench
   ['neck01', 'neck02', 'head'].forEach((name, i) => set(name, pitch(angle + (look * (i + 1)) / 3)));
   const chest = turns[index.spine01], dumbbells = [], tense = [];
-  let overhead = 0;
+  let overhead = 0; const flex = new Float32Array(8), now = effort(movement, t);
   let hold = null;
 
   for (const side of ['R', 'L']) {
@@ -131,12 +132,19 @@ export function pose(skeleton, movement, t, way = heldWay(skeleton, movement)) {
     // evenly from there to the elbow: the skin is shared between these two bones that way (see build.py).
     set('upperarm01' + s, swung, shoulder);
     set('upperarm02' + s, upperArm, along(shoulder, upperArm, 'upperarm01' + s, 'upperarm02' + s));
+    // As the elbow bends, the biceps goes from stretched (-1) through relaxed (0) to tensed (1), and the triceps the other way.
+    // A muscle that does the work bunches up further than one that is only shortened.
+    if (movement.shapes) {
+      const bent = Math.acos(clamp(dot(upper, fore), -1, 1)), short = bent < REST ? bent / REST - 1 : Math.min(1, (bent - REST) / (BENT - REST)), soft = (v) => v * (1.5 - 0.5 * v * v);
+      const state = (v, group) => (v > 0 ? soft(v) * (movement.shapes.includes(group) ? 0.6 + 0.4 * now : 0.35) : soft(v));
+      flex.set([state(short, 'Biceps'), state(-short, 'Triceps'), state(short, 'Forearms')], side === 'R' ? 0 : 4);
+    }
     const elbow = add(shoulder, apply(upperArm, wayRest)), lower = times(frame(fore, hinge), back(frame(foreRest, hingeRest)));
     const wrist = add(elbow, apply(lower, foreRest));
     // The hand closes round the handle, and the forearm twists only as far as it needs to
     const held = unit(mirror(arm.grip));
     const hand = times(frame(held.map((v) => v * way), fore), back(frame(handle, handRest))), turned = twist(lower, hand, fore);
-    effort += Math.abs(turned);
+    strain += Math.abs(turned);
     set('lowerarm01' + s, lower, elbow);
     const half = times(about(fore, turned * 0.85), lower);
     set('lowerarm02' + s, half, along(elbow, half, 'lowerarm01' + s, 'lowerarm02' + s));
@@ -155,7 +163,7 @@ export function pose(skeleton, movement, t, way = heldWay(skeleton, movement)) {
     const [x, y, z, w] = q, [a, b, c] = [3, 7, 11].map((k) => matrices[i * 12 + k] / 2);
     spins.set([...q, a * w + b * z - c * y, b * w + c * x - a * z, c * w + a * y - b * x, -a * x - b * y - c * z], i * 8);
   });
-  return { matrices, spins, dumbbells, places, effort, tense, overhead, hold, hips: at };
+  return { matrices, spins, dumbbells, places, strain, tense, flex, overhead, hold, hips: at };
 }
 // Which way the front of the leg faces: the way the knee bends, or straight ahead when the leg is straight
 function forwardOf(knee, hip, ankle, forward) {
