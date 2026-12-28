@@ -29,8 +29,8 @@ function bar(out, middle, axis, from, to, r, side, face, dot) {
 
 // Benches. Boards are placed along the back: "u" runs from the hips towards the feet and "v" up out of the bench.
 const HALF = 14, SEAT = 45, STEEL = 3;
-function bench(out, { angle = 0, pad = [-97, 8], standing, beside, under: lying }, { hips, hold }, C) {
-  if (standing && !beside && !lying) return;
+function bench(out, { angle = 0, pad = [-97, 8], standing, beside, under: lying, rest }, { hips, hold }, C) {
+  if (standing && !beside && !lying && !rest) return;
   const c = Math.cos(angle), s = Math.sin(angle), spot = (u, v) => [hips[0] + u * c + v * s, hips[1] - u * s + v * c];
   // A board between two points of its top edge, seen from the side
   const board = (a, b, thick, half, top, side) => {
@@ -39,7 +39,12 @@ function bench(out, { angle = 0, pad = [-97, 8], standing, beside, under: lying 
   };
   const foot = (x) => board([x - 3, 4], [x + 3, 4], 4, 20, C.steel, C.padSide), post = (x, high) => block(out, [x, (4 + high) / 2, 0], [[1, 0, 0], [0, 1, 0], [0, 0, 1]], [STEEL, (high - 4) / 2, STEEL], C.steel, C.padSide);
   const BACK = 8.6, under = (u) => spot(u, -BACK - 7), pads = (from, to) => board(spot(from, -BACK), spot(to, -BACK), 7, HALF, C.pad, C.padSide);
-  if (beside) {
+  if (rest) {
+    // A preacher bench: a small seat, and a sloping pad for the upper arm on a post between his knees
+    const { at, half, slope, wide } = rest, way = [Math.cos(slope), -Math.sin(slope)], end = (k) => [at[0] + way[0] * k, at[1] + way[1] * k], stem = [at[0] - way[1] * -7, at[1] - 7];
+    foot(-6); foot(stem[0]); board([-6, 7], [stem[0], 7], 5, 3, C.steel, C.padSide); post(-6, SEAT - 7); post(stem[0], stem[1]);
+    board([-19, SEAT], [10, SEAT], 7, HALF, C.pad, C.padSide); board(end(-half), end(half), 7, wide, C.pad, C.padSide);
+  } else if (beside) {
     // A flat bench along his left side, for one knee and one hand: "beside" is where it starts and ends
     const [from, to, z] = beside, start = out.length;
     for (const x of [from + 18, to - 18]) { foot(x); post(x, SEAT - 7); }

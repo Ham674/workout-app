@@ -177,10 +177,50 @@ export const EXERCISES = {
     name: 'Dumbbell biceps curl', equipment: 'Dumbbell', muscles: ['Biceps', 'Forearms'],
     main: 'biceps', helping: 'outer forearms, front of shoulders', ends: ['Down', 'Up'],
     steps: [
-      'Stand tall with a dumbbell at each side, arms straight and palms facing forward.',
-      'Breathe out and bend your elbows to lift the dumbbells, keeping your upper arms still by your sides.',
-      'Stop near shoulder height and squeeze your biceps. Don’t swing or lean back.',
+      'Stand tall with a dumbbell at each side, arms straight and palms facing your body.',
+      'Breathe out and bend your elbows to lift the dumbbells straight up, turning your palms up as they pass your thighs. Keep your upper arms still.',
+      'Stop near shoulder height, palms facing your shoulders, and squeeze your biceps. Don’t swing or lean back.',
+      'Breathe in and lower slowly, turning your palms back in, until your arms are straight again.',
+    ],
+  },
+  'dumbbell-hammer-curl': {
+    name: 'Dumbbell hammer curl', equipment: 'Dumbbell', muscles: ['Biceps', 'Forearms'],
+    main: 'biceps, and the brachialis underneath them', helping: 'outer forearms, front of shoulders', ends: ['Down', 'Up'],
+    steps: [
+      'Stand tall with a dumbbell at each side, arms straight and palms facing your body.',
+      'Breathe out and bend your elbows to lift the dumbbells, keeping your palms facing each other the whole way.',
+      'Stop near shoulder height and pause. Keep your elbows by your sides and don’t swing.',
       'Breathe in and lower slowly until your arms are straight again.',
+    ],
+  },
+  'incline-dumbbell-curl': {
+    name: 'Incline dumbbell curl', equipment: 'Dumbbell', muscles: ['Biceps', 'Forearms'],
+    main: 'biceps', helping: 'brachialis (under the biceps), outer forearms', ends: ['Down', 'Up'],
+    steps: [
+      'Set the bench to about 50 degrees. Sit back with your shoulders against it and your feet flat on the floor.',
+      'Let your arms hang straight down, a little behind your body, with your palms facing forward.',
+      'Breathe out and curl the dumbbells up to shoulder height. Only your forearms move, so don’t let your elbows drift forward.',
+      'Breathe in and lower slowly until your arms are straight and you feel a stretch.',
+    ],
+  },
+  'dumbbell-concentration-curl': {
+    name: 'Dumbbell concentration curl', equipment: 'Dumbbell', muscles: ['Biceps', 'Forearms'],
+    main: 'biceps', helping: 'brachialis (under the biceps), outer forearms', ends: ['Down', 'Up'],
+    steps: [
+      'Sit on the end of a bench with your feet wide. Lean forward and rest your left hand on your left thigh.',
+      'Hold the dumbbell in your right hand, with the back of your upper arm against your inner thigh and your arm almost straight.',
+      'Breathe out and curl the dumbbell up towards your shoulder. Keep your upper arm still against your thigh, and squeeze at the top.',
+      'Breathe in and lower slowly. Finish the set, then swap sides.',
+    ],
+  },
+  'one-arm-dumbbell-preacher-curl': {
+    name: 'One-arm dumbbell preacher curl', equipment: 'Dumbbell', muscles: ['Biceps', 'Forearms'],
+    main: 'biceps', helping: 'brachialis (under the biceps), outer forearms', ends: ['Down', 'Up'],
+    steps: [
+      'Sit at a preacher bench with the top of the pad close to your armpit. Rest the back of your upper arm on the pad, palm up.',
+      'Start with your arm almost straight and your other hand resting on the pad.',
+      'Breathe out and curl the dumbbell up to shoulder height, keeping your upper arm on the pad.',
+      'Breathe in and lower slowly, without letting it drop. Finish the set, then swap sides.',
     ],
   },
 };
