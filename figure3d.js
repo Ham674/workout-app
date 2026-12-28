@@ -78,7 +78,7 @@ const PROP_COLOUR = `#version 300 es
   precision highp float; in vec3 shade; out vec4 colour; uniform vec3 line; uniform float edge;
   void main() { colour = vec4(edge > 0. ? line : shade, 1.); }`;
 
-let gl, canvas, bodyProgram, propProgram, bodyShape, count, propBuffer, propShape, ready;
+let gl, canvas, bodyProgram, propProgram, bodyShape, count, propBuffer, propShape, raise, ready;
 const bytes = (text, Type) => { const s = atob(text), b = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) b[i] = s.charCodeAt(i); return new Type(b.buffer); };
 
 function program(vertex, fragment) {
@@ -123,8 +123,13 @@ function setUp(image) {
   const { at: spots, driver, ...shapes } = MALE.flex, where = bytes(spots, Uint16Array), total = near.length;
   const spread = (where, text, size, Type) => { const from = bytes(text, Type), to = new Type(total * size); where.forEach((spot, i) => { for (let k = 0; k < size; k++) to[spot * size + k] = from[i * size + k]; }); return to; };
   for (const [name, text] of Object.entries(shapes)) fill(name, spread(where, text, 3, Int8Array), 3, gl.BYTE, true);
-  const { at: high, ...raised } = MALE.up; // The shoulder with the arm overhead
-  for (const [name, text] of Object.entries(raised)) fill(name, spread(bytes(high, Uint16Array), text, 3, Int8Array), 3, gl.BYTE, true);
+  // The shoulder with the arm overhead: one shape for arms that go up sideways and one for arms that go up in front. "raise" picks one
+  const sets = [MALE.up, MALE.ahead].map(({ at: high, ...raised }) => Object.entries(raised).map(([name, text]) => {
+    const buffer = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buffer); gl.bufferData(gl.ARRAY_BUFFER, spread(bytes(high, Uint16Array), text, 3, Int8Array), gl.STATIC_DRAW);
+    gl.enableVertexAttribArray(bodyProgram.in(name)); return [bodyProgram.in(name), buffer];
+  }));
+  raise = (ahead) => { gl.bindVertexArray(bodyShape); for (const [at, buffer] of sets[ahead ? 1 : 0]) { gl.bindBuffer(gl.ARRAY_BUFFER, buffer); gl.vertexAttribPointer(at, 3, gl.BYTE, true, 0, 0); } };
+  raise(false);
   const { at: middle, ...drawn } = MALE.drawn; // The back with the shoulder blades drawn together
   for (const [name, text] of Object.entries(drawn)) { const size = name === 'drawn' ? 4 : 3; fill(name, spread(bytes(middle, Uint16Array), text, size, Int8Array), size, gl.BYTE, true); }
   // Four facts about each spot: how much it belongs to the near arm; how calm it should be, where lines inside the outline would only
@@ -182,6 +187,7 @@ export function draw(target, movement, t, seeThrough = 1) {
     gl.uniform1f(at('edge'), 0); if (without) gl.disable(gl.CULL_FACE); else gl.cullFace(gl.BACK); gl.drawElements(gl.TRIANGLES, count, gl.UNSIGNED_SHORT, 0); gl.enable(gl.CULL_FACE);
     gl.uniform1f(at('edge'), OUTLINE); gl.cullFace(gl.FRONT); gl.drawElements(gl.TRIANGLES, count, gl.UNSIGNED_SHORT, 0);
   };
+  raise(movement.ahead);
   const paper = target.getContext('2d'), copy = () => paper.drawImage(canvas, 0, canvas.height - height, width, height, 0, 0, width, height);
   paper.clearRect(0, 0, width, height);
   // See-through: first everything without the near arm, then the whole picture with a thinner arm laid over it. Each layer is

@@ -3,6 +3,7 @@
 //   beside, under  a bench for a knee and a hand (or to sit on), or one to lie on face down
 //   rest     a preacher bench: the sloping pad his upper arm lies on, by its middle, half its length, its slope and half its width
 //   cup      one upright dumbbell resting on two open hands: how far the handle is past the palms towards the fingers, and the plate above them
+//   ahead    the arms go overhead by way of the front, elbows forward: the upper arm turns at the shoulder and has its own overhead shape
 //   alt      what the picture shows at t = 0 and at t = 1. t = 0 is always the end reached by lowering.
 //   view     where it is seen from, and the part of the drawing that is shown
 //   works    each working muscle, by its name in body3d.js, and how much it works
@@ -250,13 +251,15 @@ export const MOVEMENTS = {
   },
   // Triceps. Only the elbows move. Colours: the long head is "Triceps, inner" and the lateral head "Triceps, outer".
   'overhead-dumbbell-triceps-extension': {
-    ...STANDING, view: { turn: -0.45, tilt: 0.2, box: [-88, -175, 200, 187] }, alt: ['Sitting upright, one dumbbell held in both hands behind the head, elbows bent and pointing up', 'Arms straight overhead, both hands under the top plate of the dumbbell'],
+    ahead: true,
+    ...STANDING, view: { turn: -0.6, tilt: 0.2, box: [-90, -176, 204, 190.7] }, alt: ['Sitting upright, one dumbbell held in both hands behind the head, elbows bent and pointing up', 'Arms straight overhead, both hands under the top plate of the dumbbell'],
     beside: [-30, 44, 0], floor: [-56, 84], effort: EXTENDING, held: 1, cup: [1, 0.6],
     body: () => ({ angle: degrees(90), hips: [1.5, 53.6], look: degrees(0), legs: { ankle: [48, 7.7, 20], out: 14 } }),
     works: { 'Triceps, inner': main(), 'Triceps, outer': main(0.9), 'Side shoulders': help(0.4), 'Front shoulders': help(0.4) },
     arms: cupped(1, [8, -9.4], 118, 5, [-12, 12]),
   },
   'lying-dumbbell-triceps-extension': {
+    ahead: true,
     alt: ['Lying on a bench, elbows bent and pointing up, dumbbells beside the ears', 'Arms straight above the shoulders, palms facing each other'],
     view: FROM_HEAD, effort: EXTENDING, held: 1,
     works: { 'Triceps, inner': main(), 'Triceps, outer': main(0.85), 'Inner forearm': help(0.3), 'Outer forearm': help(0.3) },

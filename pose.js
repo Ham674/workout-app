@@ -155,7 +155,9 @@ export function pose(skeleton, movement, t, way = heldWay(skeleton, movement)) {
     set('shoulder01' + s, settled);
     const shoulder = set('upperarm01' + s, settled);
     const hinge = unit(cross(upper, fore)), hingeRest = unit(cross(wayRest, foreRest));
-    const upperArm = times(frame(upper, hinge), back(frame(wayRest, hingeRest))), swung = times(swing(apply(settled, wayRest), upper), settled);
+    const upperArm = times(frame(upper, hinge), back(frame(wayRest, hingeRest)));
+    // With "ahead" the whole upper arm turns as one bone, at the shoulder joint, so its muscles run straight along it
+    const swung = movement.ahead ? upperArm : times(swing(apply(settled, wayRest), upper), settled);
     // The top of the arm swings with the socket, as the shoulder muscles are fixed at the top. The twist comes in
     // evenly from there to the elbow: the skin is shared between these two bones that way (see build.py).
     set('upperarm01' + s, swung, shoulder);
