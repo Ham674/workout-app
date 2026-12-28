@@ -32,10 +32,26 @@ const SEE_THROUGH = 0.72;
 export const picture = (entry, position, seeThrough) => draw(entry.movement, position, seeThrough ? SEE_THROUGH : 1);
 export const musclePicture = (entry) => muscleMap(entry.colours);
 
+// A small picture for lists, kept as an image so that a long list stays light.
 const stills = new Map();
-export function still(key) {
-  if (!stills.has(key)) stills.set(key, picture(LIBRARY[key], 1, true));
+function still(key) {
+  if (!stills.has(key)) stills.set(key, URL.createObjectURL(new Blob([picture(LIBRARY[key], 1, true)], { type: 'image/svg+xml' })));
   return stills.get(key);
+}
+
+// Each one is drawn only when it is about to scroll into view.
+const watcher = new IntersectionObserver((seen) => {
+  for (const { target, isIntersecting } of seen) {
+    if (!isIntersecting) continue;
+    watcher.unobserve(target);
+    target.src = still(target.dataset.drawing);
+  }
+}, { rootMargin: '300px' });
+export function showStill(image, key) {
+  image.dataset.drawing = key;
+  if (stills.has(key)) image.src = stills.get(key);
+  else watcher.observe(image);
+  return image;
 }
 
 // Where the movement is after this many milliseconds, from 0 (first end) to 1.

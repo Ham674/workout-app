@@ -5,7 +5,7 @@ import {
   localDate, makeBackup, matchingSet, newId, newSessionItem, newSet, newestFirst, parseReps, parseWeight, readFile, sectionOf,
   showDate, showNumber, showSet, startSession, swapExercise,
 } from './model.js';
-import { AT_BOTTOM, LIBRARY, musclePicture, picture, positionAt, readyMade, still } from './library.js';
+import { AT_BOTTOM, LIBRARY, musclePicture, picture, positionAt, readyMade, showStill } from './library.js';
 
 const APP_VERSION = '1.2.0'; // Keep the same as VERSION in sw.js.
 const app = document.getElementById('app');
@@ -252,9 +252,11 @@ function thumbnail(exercise) {
   const image = imagesOf(exercise.id)[0];
   const moving = readyMade(exercise.drawing);
   if (!image && !moving) return null;
-  const inside = image ? h('img', { class: 'thumb', src: image.data, alt: '' }) : svgBox('thumb', still(exercise.drawing));
+  const inside = image ? h('img', { class: 'thumb', src: image.data, alt: '' }) : stillImage(exercise.drawing);
   return h('span', { class: `thumb-box ${moving ? 'moving' : ''}`, 'aria-hidden': 'true' }, inside);
 }
+
+const stillImage = (key) => showStill(h('img', { class: 'thumb', alt: '' }), key);
 
 function svgBox(style, svg) {
   const box = h('span', { class: style });
@@ -434,7 +436,7 @@ function listEntries(onPick, onReadyMade) {
 function readyMadeRow(key, onclick) {
   const entry = LIBRARY[key];
   return h('button', { type: 'button', class: 'row', onclick },
-    h('span', { class: 'thumb-box moving', 'aria-hidden': 'true' }, svgBox('thumb', still(key))),
+    h('span', { class: 'thumb-box moving', 'aria-hidden': 'true' }, stillImage(key)),
     h('span', { class: 'grow' }, h('strong', {}, entry.name), h('span', { class: 'muted' }, [entry.equipment, ...entry.muscles].join(', ')),
       h('span', { class: 'ready' }, 'Ready-made, tap to add')));
 }
