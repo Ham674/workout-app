@@ -305,7 +305,8 @@ const noWeight = (exercise, weight, from, then) => button(t('findNone'), () => {
 });
 // Why they stay on the same weight and do more reps.
 const stayWords = (big, weight) => t(big ? 'findTooBig' : 'findNoneUp', { weight: showWeight(weight), unit: unitName() });
-const feelBox = (question, onFeel) => coachBox(t(question), [['feelEasy', 'easy'], ['feelRight', 'right'], ['feelHard', 'hard']].map(([text, feel]) => button(t(text), () => onFeel(feel))));
+const FEELS = { easy: 'feelEasy', right: 'feelRight', hard: 'feelHard' };
+const feelBox = (question, onFeel) => coachBox(t(question), Object.entries(FEELS).map(([feel, text]) => button(t(text), () => onFeel(feel))));
 const FULL_BAR = 20; // kg
 const TIP_SESSIONS = 3; // Tips that aren't put away stop after this many workouts.
 const TIP_WORDS = { words: 'tipWords', breathing: 'tipBreathing', gains: 'tipGains', settled: 'tipSettled' };
@@ -333,13 +334,13 @@ function followSet(item, exercise) {
 // After a set is ticked, or its reps corrected: where the reps say enough, there is no question. The first two times that
 // a weight was too heavy, it also says not to worry.
 const CALM_TIMES = 2;
+const FOLLOWS = ['none', 'big', 'chose', 'over', 'judged', 'calm']; // What is kept with an answer, and goes when it changes.
 function judgeSet(item, set, afterWarm) {
   const exercise = exerciseOf(item);
   const same = item.sets.filter((s) => s.type === set.type && s.done);
   if (same.at(-1) !== set || (set.type === 'normal' && !item.sets.some((s) => s.type === 'normal' && !s.done))) return;
   if (set.type === 'warmup' && item.sets.some((s) => s.type === 'normal' && s.done)) return;
-  delete set.feel;
-  for (const key of ['none', 'big', 'chose', 'over', 'calm']) delete set[key];
+  for (const key of ['feel', ...FOLLOWS]) delete set[key];
   judge(same, ruleOf(exercise, item.label).early);
   if (!set.judged) return;
   if (set.type === 'warmup') { afterWarm(); return; }
@@ -853,9 +854,18 @@ function targetButton(set, { weight, reps }, name, apply) {
 
 const addSetButtons = (warmup, main) => h('div', { class: 'add-sets' }, button(t('addWarmup'), warmup, 'warm'), button(t('addSet'), main));
 
+// The answer kept with a set. During a workout a tap corrects it, and `answered` then works out what follows.
+function feltLabel(set, name, answered) {
+  if (!set.done || !FEELS[set.feel]) return null;
+  const text = t(FEELS[set.feel]);
+  if (!answered) return h('span', { class: 'felt' }, text);
+  return h('button', { type: 'button', class: 'felt', 'aria-label': t('feltAs', { name, feel: text }), onclick: () => openSheet(t('feltAsk', { name }),
+    Object.entries(FEELS).map(([feel, words]) => button(marked(t(words), feel === set.feel), () => { closeSheet(); if (feel !== set.feel) answered(set, feel); }, 'wide'))) }, text);
+}
+
 // One set. During a workout `tick` is called when a set is ticked or unticked, `last` shows last session's
 // numbers and `target` is what to aim for today.
-function setRow({ item, index, changed, redraw, tick, last, target, autofill, guide, corrected }) {
+function setRow({ item, index, changed, redraw, tick, last, target, autofill, guide, corrected, answered }) {
   const { sets } = item;
   const set = sets[index];
   const number = sets.slice(0, index + 1).filter((s) => s.type === set.type).length;
@@ -894,7 +904,8 @@ function setRow({ item, index, changed, redraw, tick, last, target, autofill, gu
     } }, drawing(DRAWINGS.tick)),
     tick && h('div', { class: 'previous' },
       target && targetButton(set, target, name, () => { row.show('weight'); row.show('reps'); changed(); }),
-      h('span', {}, match ? t('lastTime', { set: showSet(match) }) : t(last ? 'notLastTime' : 'noEarlier'))), guide);
+      h('span', {}, match ? t('lastTime', { set: showSet(match) }) : t(last ? 'notLastTime' : 'noEarlier')), feltLabel(set, name, answered)),
+    !tick && set.feel && h('div', { class: 'previous' }, feltLabel(set, name)), guide);
   // Puts a number filled in from above into this row's box.
   row.show = (key) => {
     const box = row.querySelectorAll('input')[key === 'weight' ? 0 : 1];
@@ -1294,7 +1305,7 @@ function sessionCards(session, live) {
     restAfter(session, set);
     if (!beginnerNow()) return;
     spoken = item.id;
-    if (!set.done) for (const key of ['feel', 'none', 'big', 'chose', 'over', 'judged', 'calm']) delete set[key];
+    if (!set.done) for (const key of ['feel', ...FOLLOWS]) delete set[key];
     if (finding && set.type === 'normal') item.find = 'on';
     if (set.done && set.weight && noteThere(exerciseOf(item), set.weight)) save('exercises', exerciseOf(item));
     const known = mainWeight(plan);
@@ -1354,7 +1365,19 @@ function sessionCards(session, live) {
       !finding && guide && !guide.at && !guide.first && guide.box,
       h('div', { class: live ? 'sets' : 'sets plain' }, setHeadings(), item.sets.map((set, index) => setRow({
         item, index, changed, redraw, autofill: live && autofillOn(), tick: live && ((s) => { hideWarmup(); ticked(item, finding, s, plan, asks); }), last,
-        target: finding || eased ? null : goals?.[normals.indexOf(set)], guide: guide?.at === set && guide.box, corrected: live && finding && beginnerNow() && ((s) => {
+        target: finding || eased ? null : goals?.[normals.indexOf(set)], guide: guide?.at === set && guide.box, answered: live && ((s, feel) => {
+          for (const key of FOLLOWS) delete s[key];
+          s.feel = feel;
+          const same = item.sets.filter((other) => other.type === s.type && other.done);
+          // Only the newest answer decides what comes next.
+          if (same.at(-1) === s && beginnerNow()) {
+            if (s.type === 'normal' && finding) followSet(item, exercise);
+            if (s.type === 'warmup' && !normals.some((n) => n.done) && (asks || (finding && !mainWeight(plan)))) afterWarm(item, plan)();
+          }
+          spoken = item.id;
+          redraw();
+          showCoach();
+        }), corrected: live && finding && beginnerNow() && ((s) => {
           if (s.type === 'warmup' && mainWeight(plan) && !asks) return;
           judgeSet(item, s, afterWarm(item, plan));
           // Not under a finger or a keyboard that is on its way to something else.

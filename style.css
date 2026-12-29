@@ -295,6 +295,8 @@ main, .sheet { overflow-x: clip; }
 
 /* Help for new lifters: one line at a time, on the card or under the set it is about. */
 .coach { display: grid; gap: 10px; padding: 12px; border-radius: 12px; background: #1d3040; font-size: 17px; font-weight: 600; }
+.previous .felt { flex: none; margin-left: auto; padding: 4px 11px; border: 1px solid #4a6a80; border-radius: 14px; background: none; color: #b8d4e8; font: inherit; font-size: 15px; font-weight: 650; white-space: nowrap; position: relative; }
+button.felt::after { content: ''; position: absolute; inset: -8px; }
 .set .coach { grid-column: 1 / -1; }
 .feels { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; }
 .feels .button { min-height: 50px; padding: 6px 4px; font-size: 16px; }

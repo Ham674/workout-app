@@ -202,6 +202,8 @@ export const TEXT = {
   feelEasy: 'Too easy',
   feelRight: 'About right',
   feelHard: 'Too hard',
+  feltAs: '{name}, {feel}. Change',
+  feltAsk: 'How did it feel? {name}',
   findUp: 'Go up to {weight} {unit}.',
   findDown: 'Go down to {weight} {unit}, and take it steady.',
   findDownTired: 'Go down to {weight} {unit}. Tiredness builds up over the sets, so this is normal.',
