@@ -448,6 +448,8 @@ export const WARMUP_WEIGHTS = {
   'machine-leg-press': 10, 'machine-leg-extension': 5, 'cable-lat-pulldown': 10, 'cable-triceps-pushdown': 5,
   'machine-hack-squat': 5, 'machine-seated-leg-curl': 5, 'machine-lying-leg-curl': 5, 'cable-close-grip-pulldown': 10, 'cable-straight-arm-pulldown': 5, 'cable-overhead-triceps-extension': 5,
   'cable-biceps-curl': 5, 'cable-rope-hammer-curl': 5, 'cable-seated-row': 10, 'machine-standing-leg-curl': 5, 'machine-standing-calf-raise': 10, 'machine-seated-calf-raise': 5,
+  // The weight of one side where there is a cable for each hand
+  'cable-fly': 2.5, 'cable-low-to-high-fly': 2.5, 'cable-rear-delt-fly': 2.5, 'cable-lateral-raise': 2.5, 'cable-front-raise': 5, 'cable-face-pull': 5,
   'machine-chest-press': 5, 'machine-incline-chest-press': 5, 'machine-pec-deck': 5, 'machine-shoulder-press': 5, 'machine-reverse-pec-deck': 5,
 };
 const OWN_WARMUPS = { Dumbbell: 2, Barbell: 10, Kettlebell: 4, Machine: 5, Cable: 5 }; // For exercises people make themselves.
@@ -501,7 +503,11 @@ export function warmupWeight(exercise) {
   let kg = times === 1 ? usual : compared(drawing) * times;
   if (equipment === 'Barbell') kg = Math.max(usual, kg);
   // The plates of a stack come in whole steps
-  if (onMachine(equipment)) return kg === usual && unit === 'kg' ? kg : toKg(Math.max(usualStep(equipment), Math.floor(inUnit(kg).value / usualStep(equipment) + 1e-6) * usualStep(equipment)));
+  if (onMachine(equipment)) {
+    if (kg === usual && unit === 'kg') return kg;
+    const step = usualStep(equipment) / (usual < 5 ? 2 : 1); // The lightest cable exercises go by half steps, or they'd start too heavy in pounds
+    return toKg(Math.max(step, Math.floor(inUnit(kg).value / step + 1e-6) * step));
+  }
   if (unit === 'kg') return kg === usual ? kg : Math.max(1, kg < 10 ? Math.floor(kg + 0.25) : Math.floor(kg / usualStep(equipment)) * usualStep(equipment));
   return toKg(Math.max(kg < 2 ? 2 : 5, Math.floor(kg / KG_IN.lb / 5 + 1e-6) * 5));
 }

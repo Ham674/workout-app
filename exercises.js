@@ -1022,4 +1022,70 @@ export const EXERCISES = {
       'Keep your chest on the pad and your shoulders down. If you have to swing or shrug, use less weight.',
     ],
   },
+  'cable-fly': {
+    name: 'Cable fly', equipment: 'Cable', muscles: ['Chest', 'Shoulders', 'Biceps'],
+    main: 'pecs', helping: 'front delts, biceps', ends: ['Open', 'Closed'],
+    steps: [
+      'Set both pulleys to about shoulder height, a single handle on each and the same weight on both sides. Log the weight of one side.',
+      'Take a handle in each hand and step forward, one foot in front of the other. Open your arms wide, palms facing forward and elbows slightly bent.',
+      'Breathe out and bring your hands together in front of your chest in a wide arc, as if hugging a tree. Squeeze your chest for a moment.',
+      'Breathe in and open slowly until your hands are level with your chest and you feel a stretch. Don’t let the weights pull you further.',
+      'Keep your body still and the bend in your elbows the same. If it turns into a press, use less weight.',
+    ],
+  },
+  'cable-low-to-high-fly': {
+    name: 'Low-to-high cable fly', equipment: 'Cable', muscles: ['Chest', 'Shoulders', 'Biceps'],
+    main: 'pecs, mostly the upper part', helping: 'front delts, biceps', ends: ['Down', 'Up'],
+    steps: [
+      'Set both pulleys to the lowest position, a single handle on each and the same weight on both sides. Log the weight of one side.',
+      'Take a handle in each hand and step forward, one foot in front of the other. Let your arms go down and out to the sides, palms forward and elbows slightly bent.',
+      'Breathe out and sweep your hands up and together until they meet in front of your upper chest. Squeeze for a moment.',
+      'Breathe in and lower slowly along the same path until you feel a stretch across your chest.',
+      'Keep your shoulders down and your body still. If you have to lean back or swing, use less weight.',
+    ],
+  },
+  'cable-lateral-raise': {
+    name: 'Cable lateral raise', equipment: 'Cable', muscles: ['Shoulders', 'Traps'],
+    main: 'side delts', helping: 'traps, front and rear delts', ends: ['Down', 'Up'],
+    steps: [
+      'Set the pulley to the lowest position with a single handle. Stand side-on to the machine and hold it with your near hand for balance.',
+      'Reach across your body and take the handle with your far hand. Let it rest in front of your thighs, elbow slightly bent.',
+      'Breathe out and raise your arm out to the side, leading with your elbow, until your hand is at shoulder height.',
+      'Breathe in and lower slowly until your hand is back in front of your thighs.',
+      'Don’t lean, swing or shrug. Finish all your reps, then turn round and do the other arm.',
+    ],
+  },
+  'cable-front-raise': {
+    name: 'Cable front raise', equipment: 'Cable', muscles: ['Shoulders'],
+    main: 'front delts', helping: 'upper pecs, side delts, traps', ends: ['Down', 'Up'],
+    steps: [
+      'Fix a straight bar to the lowest pulley. Stand with your back to the machine and the cable running between your legs.',
+      'Hold the bar in front of your thighs, palms facing your legs, hands about shoulder width apart and elbows slightly bent.',
+      'Breathe out and raise the bar in front of you in an arc until it’s at shoulder height.',
+      'Breathe in and lower slowly until the bar is just in front of your thighs.',
+      'Keep your body still. If you have to lean back or swing, use less weight.',
+    ],
+  },
+  'cable-rear-delt-fly': {
+    name: 'Cable rear delt fly', equipment: 'Cable', muscles: ['Shoulders', 'Upper back', 'Traps'],
+    main: 'rear delts', helping: 'side delts, infraspinatus, middle and lower traps', ends: ['In', 'Out'],
+    steps: [
+      'Set both pulleys to about shoulder height with the same weight on both sides. Log the weight of one side.',
+      'Take the left cable in your right hand and the right cable in your left. Step back and stand tall, arms crossed in front of you, elbows slightly bent.',
+      'Breathe out and open your arms in a wide arc until they’re level with your back. Lead with your elbows.',
+      'Breathe in and let your arms come forward slowly until they cross again.',
+      'Keep your shoulders down and your body still. This is a small muscle, so start light.',
+    ],
+  },
+  'cable-face-pull': {
+    name: 'Face pull', equipment: 'Cable', muscles: ['Shoulders', 'Traps', 'Upper back', 'Biceps'],
+    main: 'rear delts, middle traps', helping: 'infraspinatus, lower traps, teres major, side delts, biceps', ends: ['Out', 'In'],
+    steps: [
+      'Fix the rope to a pulley at about head height. Take one end in each hand with your thumbs pointing back towards you.',
+      'Step back until your arms are almost straight and the weight is lifted. Stand tall with your knees soft.',
+      'Breathe out and pull the rope towards your forehead, letting your hands move apart. Keep your elbows high and out to the sides.',
+      'Finish with your hands beside your head and your shoulder blades squeezed together. Hold for a moment.',
+      'Breathe in and straighten your arms slowly. If you have to lean back, use less weight.',
+    ],
+  },
 };

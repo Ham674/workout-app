@@ -265,6 +265,8 @@ export function pose(skeleton, movement, t, way = heldWay(skeleton, movement)) {
   const hands = [...dumbbells];
   // Where the handle on a cable is, now and with the weights down. The two ends of a rope just follow the hands.
   const [barAt, barStart] = movement.machine?.rope ? [hands[0].middle, t ? pose(skeleton, movement, 0, way).hands[0].middle : hands[0].middle] : movement.machine ? [t, 0].map((k) => movement.arms(k, 'R').bar) : [];
+  // Where both hands are with the weights down, for cables that go to each hand
+  const handsStart = movement.machine?.kind === 'sideCables' && t ? pose(skeleton, movement, 0, way).hands : hands;
   if (movement.machine) dumbbells.length = 0;
   if (body.weight) dumbbells.push(body.weight.chest ? { middle: onChest(body.weight.middle), axis: alongChest(body.weight.axis) } : body.weight); // One that lies on him, with his hands resting on it
   bends.fill((bends[0] + bends[1]) / 2); // Both sides share it, or the lower back would split down the middle
@@ -278,7 +280,7 @@ export function pose(skeleton, movement, t, way = heldWay(skeleton, movement)) {
     const [x, y, z, w] = q, [a, b, c] = [3, 7, 11].map((k) => matrices[i * 12 + k] / 2);
     spins.set([...q, a * w + b * z - c * y, b * w + c * x - a * z, c * w + a * y - b * x, -a * x - b * y - c * z], i * 8);
   });
-  return { matrices, blades, bends, spins, dumbbells, barbell, places, strain, tense, flex, lengths, up, hold, hips: at, hipsStart: movement.body && t ? movement.body(0).hips : at, t, hands, barAt, barStart };
+  return { matrices, blades, bends, spins, dumbbells, barbell, places, strain, tense, flex, lengths, up, hold, hips: at, hipsStart: movement.body && t ? movement.body(0).hips : at, t, hands, handsStart, barAt, barStart };
 }
 // Which way the front of the leg faces: the way the knee bends, or straight ahead when the leg is straight
 function forwardOf(knee, hip, ankle, forward) {

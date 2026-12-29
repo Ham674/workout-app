@@ -235,6 +235,18 @@ const deckHand = ([x, z], from, to, high) => (t) => { const a = degrees(from + (
 const deckArms = (hand, pivot) => (t) => { const [x, y, z] = hand(t), a = Math.atan2(z - pivot[1], x - pivot[0]); return { bar: [x, y], wide: z, grip: [0, 1, 0], elbow: [-Math.sin(a), -0.35, Math.cos(a)] }; };
 const DECK_IN = deckHand(DECK, 97, -12, 96), DECK_OUT = deckHand(DECK_BACK, 0, 93, 96);
 
+// An arm on a cable that swings in one flat arc round the shoulder, from one direction to another, with the same small bend in the elbow all the way. The hand is
+// ahead of the elbow by "bend" degrees, or behind it if that is below 0. The thumb points away from the plane of the arc, so the upper arm never twists.
+const arc = (from, to, bend) => {
+  const a = unit(from), b = unit(to), dot = a.reduce((s, v, i) => s + v * b[i], 0), side = unit(b.map((v, i) => v - dot * a[i])), whole = Math.acos(dot), half = degrees(bend / 2);
+  const out = [a[1] * side[2] - a[2] * side[1], a[2] * side[0] - a[0] * side[2], a[0] * side[1] - a[1] * side[0]], up = out[1] < 0 ? out.map((v) => -v) : out, way = (d) => a.map((v, i) => v * Math.cos(d) + side[i] * Math.sin(d));
+  return (t) => ({ upper: way(whole * t - half), fore: way(whole * t + half), grip: up });
+};
+// Two cable towers, one on each side of him; one foot in front of the other
+const TOWERS = { kind: 'sideCables', x: 116, high: 178 }, STAGGERED = (lean) => () => { const [x, y] = tip(-28, 0, 26); return { angle: degrees(lean), hips: [-3, 95], look: degrees(-4), legs: { R: { ankle: [18, 7.7, 14], out: 5 }, L: { ankle: [x, y, 14], heel: 26, out: 5 } } }; };
+// The rear delt fly crosses the cables, so one hand starts above the other
+const OPENING = [1, -1].map((s) => arc([0.94, 0.115 * s, -0.34], [-0.06, 0, 1], -16));
+
 export const MOVEMENTS = {
   'dumbbell-bench-press': {
     alt: ['Dumbbells beside the chest, elbows bent', 'Arms straight, dumbbells above the shoulders'],
@@ -889,6 +901,47 @@ export const MOVEMENTS = {
     works: { 'Rear shoulders': main(), 'Side shoulders': help(0.5), Infraspinatus: help(0.8), 'Middle traps': help(0.8), 'Lower traps': help(0.5) },
     body: () => ({ angle: degrees(94), round: 0, hips: [0, 53.6], look: degrees(-4), legs: { ankle: [34, 7.7, 26], knee: [1, 0.6, 0.6] } }),
     arms: deckArms(DECK_OUT, DECK_BACK),
+  },
+  // Cables to each hand, from towers beside him
+  'cable-fly': {
+    ...STANDING, view: { turn: -1.1, tilt: 0.24, box: [-138.3, -211.5, 245.7, 230.3] }, alt: ['Standing between two cable towers, arms open wide at chest height, elbows slightly bent', 'Hands together in front of the chest'],
+    floor: [-60, 72], effort: { peak: 0.85, start: 0.25, end: 0.95 }, held: 1, machine: { ...TOWERS, along: -34, low: 138 },
+    works: { ...CHEST, 'Front shoulders': help(0.8), ...biceps(0.5) },
+    body: STAGGERED(98), arms: arc([-0.08, -0.12, 1], [0.95, -0.17, -0.24], 28),
+  },
+  'cable-low-to-high-fly': {
+    ...STANDING, view: { turn: -1.1, tilt: 0.24, box: [-138.3, -211.5, 245.7, 230.3] }, alt: ['Standing between two low cables, arms down and out to the sides, palms facing forward', 'Hands together in front of the upper chest'],
+    floor: [-60, 72], effort: { peak: 0.85, start: 0.2, end: 0.95 }, held: 1, machine: { ...TOWERS, along: -34, low: 18 },
+    works: { ...UPPER_CHEST, 'Front shoulders': help(0.9), ...biceps(0.5) },
+    body: STAGGERED(96), arms: arc([-0.12, -0.72, 0.68], [0.95, 0.02, -0.2], 28),
+  },
+  'cable-rear-delt-fly': {
+    ...STANDING, view: { turn: 0.95, tilt: 0.3, box: [-92.9, -219.7, 253.4, 237.5] }, alt: ['Standing between two cable towers, arms straight ahead and crossed, each hand holding the cable from the other side', 'Arms opened out to the sides at shoulder height'],
+    floor: [-46, 90], effort: RAISING, held: 1, machine: { ...TOWERS, along: 58, low: 141, crossed: true },
+    works: { 'Rear shoulders': main(), 'Side shoulders': help(0.5), Infraspinatus: help(0.8), 'Middle traps': help(0.8), 'Lower traps': help(0.5) },
+    body: () => ({ angle: degrees(92), hips: [1.5, HIGH], legs: { ankle: [2, 7.7, 14] } }), arms: (t, side) => OPENING[side === 'L' ? 1 : 0](t),
+  },
+  'cable-lateral-raise': {
+    ...STANDING, view: { turn: -1.0, tilt: 0.24, box: [-96.7, -188.8, 213.1, 199.8] }, alt: ['Standing side-on to a low cable, the far hand holding it in front of the thighs, the other hand on the machine', 'That arm raised out to the side at shoulder height'],
+    oneSided: [], floor: [-46, 56], effort: RAISING, held: 1, machine: { kind: 'sideCables', sides: [-1], crossed: true, along: 34, x: 66, high: 176, low: 18 },
+    works: { 'Side shoulders': main(), 'Front shoulders': help(0.6), 'Rear shoulders': help(0.7), 'Upper traps': help(0.7), 'Middle traps': help(0.4), Serratus: help(0.4) },
+    body: () => ({ angle: degrees(90), hips: [1.5, HIGH], legs: { ankle: [4, 7.7, 14] } }),
+    arms: (() => { const up = move([0.28, -0.95, 0.1], [0.02, 0, 1], [0.4, -0.9, -0.17], [0.13, -0.03, 0.99], [1, 0, 0]); return (t, side) => (side === 'L' ? { lean: [6, 112, -47], elbow: [-0.6, -1, 0.3], grip: [0, 1, 0] } : up(t)); })(),
+  },
+  // Facing away from a low cable that runs between his legs
+  'cable-front-raise': {
+    ...STANDING, view: { turn: -0.95, tilt: 0.24, box: [-112.2, -197, 222.7, 208.7] }, alt: ['Standing with the back to a low cable that runs between the legs, bar in front of the thighs', 'Arms straight out in front, bar at shoulder height'],
+    floor: [-84, 74], effort: RAISING, held: 1, machine: { kind: 'pushdown', behind: true, x: -54, high: 176, low: 14 },
+    works: { 'Front shoulders': main(), 'Side shoulders': help(0.6), 'Upper chest': help(0.7), 'Upper traps': help(0.4), Serratus: help(0.5) },
+    body: () => ({ angle: degrees(93), hips: [-2, 97.5], look: degrees(-2), legs: { ankle: [2, 7.7, 22] } }),
+    arms: (t) => { const a = degrees(blend(26, 91, t)); return { bar: [SHOULDERS[0] + 62.5 * Math.sin(a), SHOULDERS[1] - 62.5 * Math.cos(a)], wide: 19, grip: [0, 0, -1], elbow: turn([-0.7, 0, 1], [0, -0.45, 1])(t) }; },
+  },
+  'cable-face-pull': {
+    ...STANDING, view: { turn: 0.6, tilt: 0.24, box: [-85.9, -230.7, 254.9, 238.9] }, alt: ['Standing at a high cable, arms straight ahead, one end of a rope in each hand', 'Hands beside the forehead, elbows out to the sides at shoulder height'],
+    floor: [-46, 140], effort: RAISING, held: 1, machine: { kind: 'pushdown', rope: 35, x: 124, high: 204, low: 160 },
+    works: { 'Rear shoulders': main(), 'Middle traps': main(0.8), Infraspinatus: help(0.9), 'Lower traps': help(0.6), 'Teres major': help(0.5), 'Side shoulders': help(0.5), ...biceps(0.5), Brachialis: help(0.4) },
+    body: () => ({ angle: degrees(88), hips: [0, 98.5], look: degrees(0), legs: { ankle: [2, 7.7, 16] } }),
+    arms: (() => { const grip = turn([-0.3, 1, 0], [-0.75, 0.1, 0.6]), elbow = turn([-0.1, -0.5, 1], [-0.45, -0.1, 1]); return (t) => ({ reach: [blend(0.915, 0.3, t), blend(0.16, 0.38, t), blend(5, 27, t)], elbow: elbow(t), grip: grip(t), blade: DRAWN_BACK(t) }); })(),
   },
 };
 

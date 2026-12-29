@@ -157,8 +157,8 @@ export function load() {
 // The blue a muscle flashes when its name is tapped, as on the recovery map (style.css).
 const FLASH = rgb('#4d9dff');
 
-// How solid the part of a machine in front of him (side 1) or behind him (-1) is, by how far it has turned towards the viewer.
-const clear = (turn, side) => { const k = Math.max(0, Math.min(1, (-Math.sin(turn) * side - 0.35) / 0.45)); return 1 - 0.8 * k * k * (3 - 2 * k); };
+// How solid the part of a machine that stands on one side of him ("way") is, by how far it has turned towards the viewer.
+const clear = (turn, way) => { const k = Math.max(0, Math.min(1, (way[2] * Math.cos(turn) - way[0] * Math.sin(turn) - 0.35) / 0.45)); return 1 - 0.8 * k * k * (3 - 2 * k); };
 
 // How far a seat, back rest or bench has faded, from 0 to 1. "facing" points from it to him, and may say when it starts
 // and ends fading: seen from its other side, it is in front of him.
@@ -213,10 +213,10 @@ export function draw(target, movement, t, find = null) {
   gl.useProgram(propProgram.p); gl.bindVertexArray(propShape);
   // A machine's tower or sled that stands between him and the viewer turns see-through, so it never hides him
   // and so does what he sits or lies on, which keeps clearer edges so that it can still be made out
-  const near = movement.machine && things.count ? clear(turn, movement.machine.behind ? -1 : 1) : 1, gone = things.count ? passing(movement.view, things.facing) : 0;
+  const towers = things.count ? things.towers.map((v) => ({ ...v, near: movement.machine ? clear(turn, v.way) : 1 })) : [], gone = things.count ? passing(movement.view, things.facing) : 0;
   const see = (fill, line) => (part) => gl.uniform1f(propProgram.at('solid'), part ? line : fill);
   const thing = (from, to, shade = see(1, 1)) => { if (to <= from) return; shade(0); gl.uniform1f(propProgram.at('edge'), 0); gl.cullFace(gl.BACK); gl.drawArrays(gl.TRIANGLES, from, to - from); from = Math.max(from, things.flat); shade(1); gl.uniform1f(propProgram.at('edge'), OUTLINE); gl.cullFace(gl.FRONT); gl.drawArrays(gl.TRIANGLES, from, to - from); };
-  if (things.count) { thing(0, things.rest); if (!gone) thing(things.rest, things.tower); if (near === 1) thing(things.tower, things.count); }
+  if (things.count) { thing(0, things.rest); if (!gone) thing(things.rest, things.tower); for (const { from, to, near } of towers) if (near === 1) thing(from, to); }
   gl.useProgram(bodyProgram.p); gl.bindVertexArray(bodyShape);
   gl.uniform1f(at('edge'), 0); gl.cullFace(gl.BACK); gl.drawElements(gl.TRIANGLES, count, gl.UNSIGNED_SHORT, 0);
   gl.uniform1f(at('edge'), OUTLINE); gl.cullFace(gl.FRONT); gl.drawElements(gl.TRIANGLES, count, gl.UNSIGNED_SHORT, 0);
@@ -227,7 +227,7 @@ export function draw(target, movement, t, find = null) {
     gl.enable(gl.BLEND); gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA); thing(from, to, see(fill, line)); gl.disable(gl.BLEND);
   };
   if (gone) fade(things.rest, things.tower, 1 - 0.7 * gone, 1 - 0.35 * gone);
-  if (near < 1) fade(things.tower, things.count, near, near);
+  for (const { from, to, near } of towers) if (near < 1) fade(from, to, near, near);
   const paper = target.getContext('2d');
   paper.clearRect(0, 0, width, height);
   paper.drawImage(canvas, 0, canvas.height - height, width, height, 0, 0, width, height);
