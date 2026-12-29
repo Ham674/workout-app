@@ -8,7 +8,7 @@ import {
 import { beep, keepScreenOn, readySound } from './device.js';
 import { AT_BOTTOM, LIBRARY, loadFigure, musclePicture, paintFigure, positionAt, readyMade, shapeOf, showStill } from './library.js';
 
-const APP_VERSION = '1.15.0'; // Set by tests/stamp.js.
+const APP_VERSION = '1.15.1'; // Set by tests/stamp.js.
 const app = document.getElementById('app');
 const sheet = document.getElementById('sheet');
 const toastBox = document.getElementById('toast');
@@ -391,7 +391,7 @@ function showExercise(exercise) {
     exercise.description && h('p', { class: 'words' }, exercise.description),
     images.map((image, i) => h('img', { class: 'full', src: image.data, alt: `${exercise.name}, image ${i + 1}` })),
     moving && howTo(moving),
-    button('Edit exercise', () => { closeSheet(); go(`exercise/${exercise.id}`); }, 'wide'));
+    button('Edit exercise', () => { closeSheet(); go(`exercise/${keep(exercise).id}`); }, 'wide'));
 }
 
 function amountBox(set, key, name, onChange) {
@@ -513,28 +513,32 @@ function exerciseRow(exercise, onclick) {
     h('span', { class: 'grow' }, h('strong', {}, exercise.name), h('span', { class: 'muted' }, [exercise.equipment, ...exercise.muscles].join(', '))));
 }
 
-// Everything on the exercise list: the person's own, and ready-made ones they haven't added yet.
-function listEntries(onPick, onReadyMade) {
+// A built-in exercise looks and works like any other, but is only saved once it is used or edited.
+const builtIn = (key) => ({ id: null, name: LIBRARY[key].name, equipment: LIBRARY[key].equipment, muscles: [...LIBRARY[key].muscles],
+  pinned: '', description: '', drawing: key, archived: false });
+
+function keep(exercise) {
+  if (exercise.id) return exercise;
+  const saved = data.exercises.find((e) => !e.archived && e.drawing === exercise.drawing);
+  if (saved) return saved;
+  const added = { ...exercise, id: newId(), createdAt: new Date().toISOString() };
+  data.exercises.push(added);
+  save('exercises', added);
+  return added;
+}
+
+// Everything on the exercise list: the person's own, and the built-in ones they haven't got a copy of.
+function listEntries(onPick) {
   const own = data.exercises.filter((e) => !e.archived);
-  const added = new Set(own.map((e) => e.drawing));
-  return [
-    ...own.map((e) => ({ name: e.name, equipment: e.equipment, muscles: e.muscles.length ? e.muscles : readyMade(e.drawing)?.muscles || [],
-      row: () => exerciseRow(e, () => onPick(e)) })),
-    ...Object.entries(LIBRARY).filter(([key]) => !added.has(key)).map(([key, e]) => ({ name: e.name, equipment: e.equipment, muscles: e.muscles,
-      row: () => readyMadeRow(key, () => showReadyMade(key, onReadyMade)) })),
-  ].sort(byName);
+  const saved = new Set(own.map((e) => e.drawing));
+  return [...own, ...Object.keys(LIBRARY).filter((key) => !saved.has(key)).map(builtIn)]
+    .map((e) => ({ name: e.name, equipment: e.equipment, muscles: e.muscles.length ? e.muscles : readyMade(e.drawing)?.muscles || [],
+      row: () => exerciseRow(e, () => onPick(e)) }))
+    .sort(byName);
 }
 
-function readyMadeRow(key, onclick) {
-  const entry = LIBRARY[key];
-  return h('button', { type: 'button', class: 'row', onclick },
-    h('span', { class: 'thumb-box moving', 'aria-hidden': 'true' }, stillImage(key)),
-    h('span', { class: 'grow' }, h('strong', {}, entry.name), h('span', { class: 'muted' }, [entry.equipment, ...entry.muscles].join(', ')),
-      h('span', { class: 'ready' }, 'Ready-made, tap to add')));
-}
-
-function searchableList(onPick, onReadyMade) {
-  const entries = listEntries(onPick, onReadyMade);
+function searchableList(onPick) {
+  const entries = listEntries(onPick);
   const list = h('div', { class: 'sections' });
   const fill = (text = '') => {
     const words = text.toLowerCase().split(/\s+/).filter(Boolean);
@@ -550,39 +554,13 @@ function searchableList(onPick, onReadyMade) {
   return [entries.length > 5 && search, list];
 }
 
-function showReadyMade(key, onDone) {
-  const entry = LIBRARY[key];
-  const own = data.exercises.filter((e) => !e.archived).sort(byName);
-  const addNew = () => {
-    const exercise = { id: newId(), name: entry.name, equipment: entry.equipment, muscles: [...entry.muscles], pinned: '', description: '',
-      drawing: key, createdAt: new Date().toISOString(), archived: false };
-    data.exercises.push(exercise);
-    save('exercises', exercise);
-    closeSheet();
-    onDone(exercise);
-  };
-  const link = (exercise) => {
-    exercise.drawing = key;
-    save('exercises', exercise);
-    closeSheet();
-    onDone(exercise);
-  };
-  openSheet(entry.name,
-    movingFigure(entry),
-    button('Add as a new exercise', addNew, 'main wide'),
-    own.length > 0 && button('Add to one I already have', () => openSheet('Which exercise?',
-      h('p', { class: 'muted' }, 'It only gains the moving picture and how-to. Your name, notes, images and history stay as they are.'),
-      h('div', { class: 'list' }, own.map((e) => exerciseRow(e, () => link(e))))), 'wide'),
-    howTo(entry));
-}
-
 function pickExercise(title, onPick) {
   openSheet(title,
     button('Create your own', () => {
       const form = exerciseForm(null);
       openSheet('New exercise', form.fields, button('Save and use', () => { const e = form.finish(); if (e) { closeSheet(); onPick(e); } }, 'main wide'));
     }, 'wide'),
-    searchableList((exercise) => { closeSheet(); onPick(exercise); }, onPick));
+    searchableList((exercise) => { closeSheet(); onPick(keep(exercise)); }));
 }
 
 // ---------- Exercises ----------
@@ -590,8 +568,7 @@ function pickExercise(title, onPick) {
 function exercisesScreen() {
   // One with a moving picture opens that first. It has its own Edit button.
   const open = (e) => (readyMade(e.drawing) ? showExercise(e) : go(`exercise/${e.id}`));
-  const added = (e) => { refresh(); showExercise(e); toast(`${e.name} is ready to use.`); };
-  return [topBar('Exercises'), h('main', {}, button('Create your own', () => go('exercise/new'), 'wide main'), searchableList(open, added)), tabs('exercises')];
+  return [topBar('Exercises'), h('main', {}, button('Create your own', () => go('exercise/new'), 'wide main'), searchableList(open)), tabs('exercises')];
 }
 
 // Shrinks a photo so that backups stay small enough to share.
@@ -730,7 +707,8 @@ function exerciseScreen(id) {
       const active = activeSession();
       if (used.length) { toast(`First remove it from: ${used.map((t) => t.name || 'Unnamed routine').join(', ')}.`); return; }
       if (active?.items.some((i) => i.exerciseId === id)) { toast('It is in the workout in progress.'); return; }
-      askFirst('Delete this exercise?', 'It leaves your exercise list. Past sessions that used it stay as they are.', 'Delete exercise', () => {
+      const after = readyMade(exercise.drawing) ? 'Your changes go and the built-in exercise stays on the list.' : 'It leaves your exercise list.';
+      askFirst('Delete this exercise?', `${after} Past sessions that used it stay as they are.`, 'Delete exercise', () => {
         exercise.archived = true;
         save('exercises', exercise);
         back('exercises');
