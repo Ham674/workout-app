@@ -94,7 +94,7 @@ nav.tabs button[aria-current] { color: var(--ink); background: var(--chalk); }
 .set.warmup .kind { height: 48px; background: var(--yellow); color: var(--ink); }
 .set.warmup input, .set.warmup .tick { height: 48px; }
 .set.warmup + .set:not(.warmup) { margin-top: 10px; }
-.button.switch { display: flex; justify-content: space-between; padding-inline: 16px; }
+.button.switch { display: flex; align-items: center; justify-content: space-between; padding-inline: 16px; }
 .button.switch[aria-checked=true] span:last-child { color: var(--green); font-weight: 750; }
 .add-sets { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .add-sets .warm { color: var(--yellow); }
@@ -219,3 +219,29 @@ main, .sheet { overflow-x: clip; }
 
 .units { display: grid; grid-template-columns: 1fr 76px 76px; gap: 10px; align-items: center; font-weight: 650; }
 .units .button[aria-pressed=true] { background: var(--chalk); color: var(--ink); }
+
+/* Info buttons: small to look at, 44 points to tap. */
+.info { width: 44px; height: 44px; display: inline-grid; place-items: center; color: var(--dust); vertical-align: middle; }
+.info svg, .tag svg { width: 20px; height: 20px; }
+.info[aria-expanded=true] { color: var(--chalk); }
+.advice .info { margin: -12px -10px; }
+.explained { display: grid; grid-template-columns: minmax(0, 1fr) 44px; column-gap: 4px; align-items: center; }
+.info-words { grid-column: 1 / -1; padding: 8px 4px 4px; }
+.info-words, .tips { display: grid; gap: 8px; font-size: 16px; }
+.opens { position: relative; }
+.opens h2 button { font-weight: inherit; text-align: left; overflow-wrap: anywhere; }
+.opens h2 button::after { content: ''; position: absolute; inset: 0; }
+.opens:active { opacity: .7; }
+.opens .tag { position: relative; z-index: 1; min-height: 44px; margin: -10px 0; padding-right: 6px; }
+.tag svg { width: 18px; height: 18px; color: var(--dust); }
+
+/* The numbers behind the targets */
+.rules, .numbers { display: grid; gap: 12px; }
+.rules .button { padding-inline: 8px; }
+.rules .button[aria-pressed=true] { background: var(--chalk); color: var(--ink); }
+.rules .button:disabled { opacity: .3; }
+.stepper { display: grid; grid-template-columns: minmax(0, 1fr) 54px 44px 54px; gap: 6px; align-items: center; font-weight: 650; }
+.stepper .button { font-size: 24px; line-height: 1; }
+.stepper output { text-align: center; font-size: 24px; font-weight: 750; font-variant-numeric: tabular-nums; }
+.field .explained > span { font-weight: 650; }
+.field .explained h3 { margin: 0; }

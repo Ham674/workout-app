@@ -134,8 +134,36 @@ export function matchingSet(last, sets, index) {
 
 // ---------- Suggestions ----------
 
-// The rule Ham chose. The last normal set goes to failure and decides what happens next time.
-export const RULE = { upFrom: 12, downBelow: 8, aim: 12, early: 10 };
+// The numbers behind the targets. The last normal set decides what happens next time: from `upFrom` reps the weight
+// goes up, under `downBelow` it goes down. `aim` is the target for the last set and `early` for the ones before it.
+// buildMuscle is the rule Ham chose, and the default. The numbers can be changed, for everything or for one exercise.
+export const PRESETS = {
+  buildMuscle: { upFrom: 12, downBelow: 8, aim: 12, early: 10 },
+  strength: { upFrom: 6, downBelow: 3, aim: 6, early: 5 },
+};
+const RULE_KEYS = ['aim', 'early', 'upFrom', 'downBelow'];
+const MOST_REPS = 100;
+// False for numbers that contradict each other, such as going down at the reps where it should go up.
+export const isRule = (rule) => Boolean(rule) && RULE_KEYS.every((key) => Number.isInteger(rule[key]) && rule[key] >= 1 && rule[key] <= MOST_REPS)
+  && rule.downBelow < rule.upFrom && rule.downBelow <= rule.aim && rule.aim <= rule.upFrom;
+export const presetOf = (rule) => Object.keys(PRESETS).find((name) => RULE_KEYS.every((key) => PRESETS[name][key] === rule[key]));
+
+let appRule = PRESETS.buildMuscle;
+export const ruleNow = () => appRule;
+export function useRule(rule) { appRule = isRule(rule) ? rule : PRESETS.buildMuscle; }
+export const ruleOf = (exercise) => (isRule(exercise?.rule) ? exercise.rule : appRule);
+
+// The rule with one number moved, or null where that isn't possible. The last set's target takes the others with it.
+export function moveRule(rule, key, by) {
+  const within = (reps) => Math.min(MOST_REPS, Math.max(1, reps));
+  const next = { ...rule, [key]: rule[key] + by };
+  if (key === 'aim') for (const other of RULE_KEYS.slice(1)) next[other] = within(rule[other] + by);
+  return isRule(next) ? next : null;
+}
+
+// Sets this heavy are better not taken to failure, and need a longer rest. Sources: the note on 1.18.0 in tests/README.md.
+export const isHeavyRule = (rule) => rule.aim <= 6;
+export const HEAVY_REST = 180;
 // Steps are in today's unit. Each unit has its own, because gyms with pounds have different weights.
 const STEPS = {
   kg: { Barbell: 2.5, 'Smith machine': 2.5, Dumbbell: 2, Kettlebell: 4, Machine: 5, Cable: 5, usual: 2.5 },
@@ -154,16 +182,17 @@ export function switchSuggestions(exercise, label) {
 
 // What to do with today's sets, or null with nothing to go on. `position` counts normal sets from 0.
 // With no weight to change, or none left to take off, it only gives the reps to beat.
-export function suggest(last, sets, step, rule = RULE) {
+export function suggest(last, sets, step, rule = appRule) {
   const before = last ? last.sets.filter((s) => s.type === 'normal') : [];
   if (!before.length) return null;
   const { reps } = before[before.length - 1];
   // More sets today than last time: the extra ones start at the last weight, as fillSets does.
   const weights = Array.from({ length: sets.filter((s) => s.type === 'normal').length }, (_, i) => before[Math.min(i, before.length - 1)].weight);
-  const same = { change: 'same', reps };
-  if (!weights.length || weights.some((w) => !w)) return { ...same, change: reps < rule.aim ? 'sameNoWeight' : 'beat' };
+  // Someone who reached the target but not yet the point where the weight goes up aims for that point.
+  const same = { change: 'same', reps, aim: reps < rule.aim ? rule.aim : rule.upFrom };
+  if (!weights.length || weights.some((w) => !w)) return { ...same, aim: rule.aim, change: reps < rule.aim ? 'sameNoWeight' : 'beat' };
   const end = weights.length - 1;
-  const to = (change, position, direction) => ({ change, reps, position, from: weights[position], weight: moveWeight(weights[position], step, direction) });
+  const to = (change, position, direction) => ({ change, reps, aim: rule.aim, position, from: weights[position], weight: moveWeight(weights[position], step, direction) });
   if (reps < rule.downBelow) return inUnit(weights[end]).value > step ? to('down', end, -1) : same;
   if (reps < rule.upFrom) return same;
   const top = Math.max(...weights);
@@ -172,22 +201,37 @@ export function suggest(last, sets, step, rule = RULE) {
 }
 
 // Today's target for each normal set, in order, or null with nothing to go on. The weights are last time's with
-// the suggested step, and the reps to aim for are 10, then 12 on the last set, which goes to failure.
-export function targets(last, sets, step, rule = RULE) {
+// the suggested step, and the reps to aim for come from the rule.
+export function targets(last, sets, step, rule = appRule) {
   const advice = suggest(last, sets, step, rule);
   if (!advice) return null;
   const before = last.sets.filter((s) => s.type === 'normal');
   return sets.filter((s) => s.type === 'normal').map((_, i, all) => ({
     weight: advice.position === i ? advice.weight : before[Math.min(i, before.length - 1)].weight,
-    reps: i === all.length - 1 ? rule.aim : rule.early,
+    reps: i === all.length - 1 ? advice.aim : rule.early,
   }));
 }
 
 // Where suggestions are on, the unticked normal sets start with their targets.
 export function fillTargets(sets, last, exercise, label) {
-  const found = exercise && suggestsFor(exercise, label) ? targets(last, sets, stepOf(exercise)) : null;
+  const found = exercise && suggestsFor(exercise, label) ? targets(last, sets, stepOf(exercise), ruleOf(exercise)) : null;
   if (found) sets.filter((s) => s.type === 'normal').forEach((set, i) => { if (!set.done) Object.assign(set, found[i]); });
   return sets;
+}
+
+// Makes a change to the rules during a workout. Boxes still on their old target move to the new one, as ticking a set
+// records what its boxes say. Anything typed or ticked stays.
+export function changeRules(session, sessions, exercises, change) {
+  const goals = () => (session?.items || []).map((item) => {
+    const exercise = exercises.find((e) => e.id === item.exerciseId);
+    return exercise && suggestsFor(exercise, item.label) ? targets(lastTime(sessions, exercise.id, item.label), item.sets, stepOf(exercise), ruleOf(exercise)) : null;
+  });
+  const before = goals();
+  change();
+  goals().forEach((after, n) => after && session.items[n].sets.filter((s) => s.type === 'normal').forEach((set, i) => {
+    if (!set.done && set.reps === before[n][i].reps) set.reps = after[i].reps;
+    if (!set.done && set.weight === before[n][i].weight) set.weight = after[i].weight;
+  }));
 }
 
 // ---------- Rest timer ----------
@@ -400,6 +444,7 @@ function checkData(data) {
     if (!isText(e.name) || !isText(e.equipment) || !isText(e.pinned) || !isText(e.description) || !Array.isArray(e.muscles) || !e.muscles.every(isText)) bad('exercises');
     if (e.drawing !== undefined && !isText(e.drawing)) bad('exercises');
     for (const step of [e.step, e.stepLb]) if (step !== undefined && !(isAmount(step) && step)) bad('exercises');
+    if (e.rule !== undefined && !isRule(e.rule)) bad('exercises');
     if (e.switched !== undefined && !(Array.isArray(e.switched) && e.switched.every(isText))) bad('exercises');
   }
   for (const i of data.images) {
@@ -424,5 +469,7 @@ function checkData(data) {
   if (autofill && typeof autofill.value !== 'boolean') bad('autofill');
   const saved = data.meta.find((m) => m.key === 'unit');
   if (saved && !UNITS.includes(saved.value)) bad('unit');
+  const rule = data.meta.find((m) => m.key === 'rule');
+  if (rule && !isRule(rule.value)) bad('rule');
   if (rest && !(rest.value && Number.isInteger(rest.value.seconds) && rest.value.seconds > 0)) bad('rest timer');
 }
