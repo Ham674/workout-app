@@ -124,8 +124,8 @@ export const EXERCISES = {
     ],
   },
   'dumbbell-upright-row': {
-    name: 'Dumbbell upright row', equipment: 'Dumbbell', muscles: ['Shoulders', 'Traps', 'Biceps'],
-    main: 'side delts', helping: 'traps, front delts, biceps', ends: ['Down', 'Up'],
+    name: 'Dumbbell upright row', equipment: 'Dumbbell', muscles: ['Shoulders', 'Traps', 'Biceps', 'Forearms'],
+    main: 'side delts', helping: 'traps, front delts, biceps, forearms', ends: ['Down', 'Up'],
     steps: [
       'Stand tall with the dumbbells in front of your thighs, palms facing your legs.',
       'Breathe out and lift your elbows up and out to the sides, keeping the dumbbells close to your body.',
@@ -134,8 +134,8 @@ export const EXERCISES = {
     ],
   },
   'one-arm-dumbbell-row': {
-    name: 'One-arm dumbbell row', equipment: 'Dumbbell', muscles: ['Lats', 'Traps', 'Upper back', 'Biceps'],
-    main: 'lats, middle traps', helping: 'teres major, infraspinatus, rear delts, biceps', ends: ['Down', 'Up'],
+    name: 'One-arm dumbbell row', equipment: 'Dumbbell', muscles: ['Lats', 'Traps', 'Upper back', 'Biceps', 'Forearms'],
+    main: 'lats, middle traps', helping: 'teres major, infraspinatus, rear delts, biceps, forearms', ends: ['Down', 'Up'],
     steps: [
       'Put your left hand and left knee on a bench, with your right foot on the floor and your back flat.',
       'Let the dumbbell hang straight down from your right shoulder, palm facing your body.',
@@ -144,8 +144,8 @@ export const EXERCISES = {
     ],
   },
   'bent-over-dumbbell-row': {
-    name: 'Bent-over dumbbell row', equipment: 'Dumbbell', muscles: ['Lats', 'Traps', 'Upper back', 'Biceps', 'Lower back'],
-    main: 'lats, middle traps', helping: 'teres major, infraspinatus, rear delts, biceps, erectors', ends: ['Down', 'Up'],
+    name: 'Bent-over dumbbell row', equipment: 'Dumbbell', muscles: ['Lats', 'Traps', 'Upper back', 'Biceps', 'Lower back', 'Forearms'],
+    main: 'lats, middle traps', helping: 'teres major, infraspinatus, rear delts, biceps, erectors, forearms', ends: ['Down', 'Up'],
     steps: [
       'Bend your knees slightly and push your hips back until you are leaning well forward, with a flat back.',
       'Let the dumbbells hang straight down, palms facing each other.',
@@ -154,8 +154,8 @@ export const EXERCISES = {
     ],
   },
   'chest-supported-dumbbell-row': {
-    name: 'Chest-supported dumbbell row', equipment: 'Dumbbell', muscles: ['Lats', 'Traps', 'Upper back', 'Biceps'],
-    main: 'lats, middle traps', helping: 'teres major, infraspinatus, rear delts, biceps', ends: ['Down', 'Up'],
+    name: 'Chest-supported dumbbell row', equipment: 'Dumbbell', muscles: ['Lats', 'Traps', 'Upper back', 'Biceps', 'Forearms'],
+    main: 'lats, middle traps', helping: 'teres major, infraspinatus, rear delts, biceps, forearms', ends: ['Down', 'Up'],
     steps: [
       'Set the bench to about 40 degrees. Lie with your chest on it, your head above the top and the balls of your feet on the floor.',
       'Let the dumbbells hang straight down, palms facing each other.',
@@ -275,7 +275,7 @@ export const EXERCISES = {
     ],
   },
   'dumbbell-romanian-deadlift': {
-    name: 'Dumbbell Romanian deadlift', equipment: 'Dumbbell', muscles: ['Hamstrings', 'Glutes', 'Lower back', 'Adductors'],
+    name: 'Dumbbell Romanian deadlift', equipment: 'Dumbbell', muscles: ['Hamstrings', 'Glutes', 'Lower back', 'Adductors', 'Forearms'],
     main: 'hamstrings (back of thighs), glutes', helping: 'erectors, adductors, forearms', ends: ['Down', 'Up'],
     steps: [
       'Stand with your feet hip-width apart, dumbbells in front of your thighs, palms facing you and knees slightly bent.',
@@ -430,8 +430,8 @@ export const EXERCISES = {
     ],
   },
   'barbell-upright-row': {
-    name: 'Barbell upright row', equipment: 'Barbell', muscles: ['Shoulders', 'Traps', 'Biceps'],
-    main: 'side delts', helping: 'traps, front delts, biceps', ends: ['Down', 'Up'],
+    name: 'Barbell upright row', equipment: 'Barbell', muscles: ['Shoulders', 'Traps', 'Biceps', 'Forearms'],
+    main: 'side delts', helping: 'traps, front delts, biceps, forearms', ends: ['Down', 'Up'],
     steps: [
       'Stand tall with the bar in front of your thighs, palms facing your legs and hands wider than your shoulders.',
       'Breathe out and lift your elbows up and out to the sides, keeping the bar close to your body.',
@@ -452,8 +452,8 @@ export const EXERCISES = {
     ],
   },
   'bent-over-barbell-row': {
-    name: 'Bent-over barbell row', equipment: 'Barbell', muscles: ['Lats', 'Traps', 'Upper back', 'Biceps', 'Lower back'],
-    main: 'lats, middle traps', helping: 'teres major, infraspinatus, rear delts, biceps, erectors', ends: ['Down', 'Up'],
+    name: 'Bent-over barbell row', equipment: 'Barbell', muscles: ['Lats', 'Traps', 'Upper back', 'Biceps', 'Lower back', 'Forearms'],
+    main: 'lats, middle traps', helping: 'teres major, infraspinatus, rear delts, biceps, erectors, forearms', ends: ['Down', 'Up'],
     steps: [
       'Hold the bar with your palms facing you, hands just outside your legs, and stand up with it.',
       'Bend your knees slightly and push your hips back until you are leaning well forward with a flat back. Let the bar hang at knee height.',
@@ -713,8 +713,8 @@ export const EXERCISES = {
     ],
   },
   'chest-supported-barbell-row': {
-    name: 'Chest-supported barbell row', equipment: 'Barbell', muscles: ['Lats', 'Traps', 'Upper back', 'Biceps'],
-    main: 'lats, middle traps', helping: 'teres major, infraspinatus, rear delts, biceps', ends: ['Down', 'Up'],
+    name: 'Chest-supported barbell row', equipment: 'Barbell', muscles: ['Lats', 'Traps', 'Upper back', 'Biceps', 'Forearms'],
+    main: 'lats, middle traps', helping: 'teres major, infraspinatus, rear delts, biceps, forearms', ends: ['Down', 'Up'],
     steps: [
       'Also called a seal row. You need a flat bench high enough for the bar to hang under it without touching the floor. Some gyms have one made for this.',
       'Lie face down with your chin past the end. Take the bar with your palms facing your feet and your hands wider than the bench.',
@@ -743,7 +743,7 @@ export const EXERCISES = {
     ] } },
   },
   'overhead-barbell-triceps-extension': {
-    name: 'Overhead barbell triceps extension', equipment: 'Barbell', muscles: ['Triceps', 'Shoulders'],
+    name: 'Overhead barbell triceps extension', equipment: 'Barbell', muscles: ['Triceps', 'Shoulders', 'Forearms'],
     main: 'triceps, with a long stretch', helping: 'front and side delts, to hold your arms up, and forearms', ends: ['Down', 'Up'],
     steps: [
       'Start very light, as the bar goes behind your head. The EZ bar (the zigzag one) is kinder to your wrists and elbows: choose it above.',
@@ -806,8 +806,8 @@ export const EXERCISES = {
     ],
   },
   'cable-lat-pulldown': {
-    name: 'Lat pulldown', equipment: 'Cable', muscles: ['Lats', 'Upper back', 'Biceps'],
-    main: 'lats', helping: 'teres major, lower and middle traps, rear delts, biceps, brachialis', ends: ['Up', 'Down'],
+    name: 'Lat pulldown', equipment: 'Cable', muscles: ['Lats', 'Upper back', 'Biceps', 'Forearms'],
+    main: 'lats', helping: 'teres major, lower and middle traps, rear delts, biceps, brachialis, forearms', ends: ['Up', 'Down'],
     steps: [
       'Set the roller so it holds your thighs down. Take the bar with your palms facing forward, hands a little wider than your shoulders, then sit.',
       'Lean back very slightly with your chest up, arms straight above you, feet flat on the floor.',
@@ -817,7 +817,7 @@ export const EXERCISES = {
     ],
   },
   'cable-triceps-pushdown': {
-    name: 'Triceps pushdown', equipment: 'Cable', muscles: ['Triceps'],
+    name: 'Triceps pushdown', equipment: 'Cable', muscles: ['Triceps', 'Forearms'],
     main: 'triceps', helping: 'forearms', ends: ['Up', 'Down'],
     steps: [
       'Fix a straight bar to the high pulley. Take it with your palms facing down, hands about shoulder width apart.',
@@ -862,8 +862,8 @@ export const EXERCISES = {
     ],
   },
   'cable-close-grip-pulldown': {
-    name: 'Close-grip lat pulldown', equipment: 'Cable', muscles: ['Lats', 'Upper back', 'Biceps'],
-    main: 'lats', helping: 'teres major, lower and middle traps, rear delts, biceps, brachialis', ends: ['Up', 'Down'],
+    name: 'Close-grip lat pulldown', equipment: 'Cable', muscles: ['Lats', 'Upper back', 'Biceps', 'Forearms'],
+    main: 'lats', helping: 'teres major, lower and middle traps, rear delts, biceps, brachialis, forearms', ends: ['Up', 'Down'],
     steps: [
       'Fix the close handle to the cable, the one shaped like a V or triangle. Set the roller so it holds your thighs down.',
       'Take the handle with your palms facing each other, then sit with your arms straight above you and your feet flat on the floor.',
@@ -884,7 +884,7 @@ export const EXERCISES = {
     ],
   },
   'cable-overhead-triceps-extension': {
-    name: 'Cable overhead triceps extension', equipment: 'Cable', muscles: ['Triceps', 'Shoulders'],
+    name: 'Cable overhead triceps extension', equipment: 'Cable', muscles: ['Triceps', 'Shoulders', 'Forearms'],
     main: 'triceps', helping: 'front and side delts, forearms', ends: ['Back', 'Out'],
     steps: [
       'Fix the rope to a pulley set at about head height. Take one end in each hand, palms facing each other, and turn your back to the machine.',
@@ -924,8 +924,8 @@ export const EXERCISES = {
     ],
   },
   'cable-seated-row': {
-    name: 'Seated cable row', equipment: 'Cable', muscles: ['Lats', 'Traps', 'Upper back', 'Biceps'],
-    main: 'lats, middle traps', helping: 'teres major, infraspinatus, rear delts, lower traps, biceps', ends: ['Out', 'In'],
+    name: 'Seated cable row', equipment: 'Cable', muscles: ['Lats', 'Traps', 'Upper back', 'Biceps', 'Forearms'],
+    main: 'lats, middle traps', helping: 'teres major, infraspinatus, rear delts, lower traps, biceps, forearms', ends: ['Out', 'In'],
     steps: [
       'Fix the close handle to the pulley. Sit with your feet on the plates and your knees slightly bent, and take the handle with your palms facing each other.',
       'Sit back with your arms straight and your back flat, until you are leaning back only slightly. Stay there for the whole set.',

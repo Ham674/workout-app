@@ -15,7 +15,7 @@ import { bodyView } from './body-view.js';
 import { keepScreenOn, readySound, ringAlarm, stopAlarm } from './device.js';
 import { AT_BOTTOM, LIBRARY, loadFigure, musclePicture, paintFigure, spinToSee, positionAt, readyMade, recoveryMap, tiredness, shapeOf, showStill } from './library.js';
 
-const APP_VERSION = '1.48.2'; // Set by tests/stamp.js.
+const APP_VERSION = '1.48.3'; // Set by tests/stamp.js.
 const app = document.getElementById('app');
 const sheet = document.getElementById('sheet');
 const toastBox = document.getElementById('toast');
@@ -60,10 +60,12 @@ const DRAWINGS = {
 const button = (text, onclick, style = '') => h('button', { type: 'button', class: `button ${style}`, onclick }, text);
 const unitName = () => nameOf('units', unitNow());
 const detailsOf = ({ equipment, muscles }) => listOf([nameOf('equipment', equipment), ...muscles.map((m) => nameOf('muscles', m))]);
+// Someone's saved copy of a ready-made exercise keeps the muscles it had then, so ones added to the ready-made one since are shown as well.
+const shownMuscles = ({ drawing, muscles }) => [...new Set([...muscles, ...(readyMade(drawing)?.muscles || [])])];
 // An exercise's muscles as main ones and helping ones, split as the recovery map counts them: by the moving picture, or
 // for an exercise without one, the first muscle picked is the main one.
-function muscleGroups({ drawing, muscles }) {
-  const works = readyMade(drawing)?.movement.works;
+function muscleGroups(exercise) {
+  const works = readyMade(exercise.drawing)?.movement.works, muscles = shownMuscles(exercise);
   const isMain = (name, i) => (works ? Boolean(PARTS[name]?.some((part) => works[part]?.[0] === 'main')) : i === 0);
   return [['mainMuscles', muscles.filter(isMain)], ['helpingMuscles', muscles.filter((name, i) => !isMain(name, i))]].filter(([, names]) => names.length);
 }
@@ -984,7 +986,7 @@ function showExercise(exercise, choice = exercise.choice || '', onChoice = (to) 
   };
   // Main muscles and helping ones on a line each. With a moving picture, each name is a link that shows where it is.
   const lines = moving
-    ? [['mainMuscles', 'main'], ['helpingMuscles', 'help']].map(([label, role]) => [label, exercise.muscles.flatMap((name) => namedParts(name, moving.movement.works, role))
+    ? [['mainMuscles', 'main'], ['helpingMuscles', 'help']].map(([label, role]) => [label, shownMuscles(exercise).flatMap((name) => namedParts(name, moving.movement.works, role))
       .map((muscle) => h('button', { type: 'button', class: 'link muscle', onclick: () => show(muscle) }, muscle.label, muscle.most && h('span', { class: 'most' }, t('worksMost'))))]).filter(([, links]) => links.length)
     : muscleGroups(exercise).map(([label, muscles]) => [label, muscles.map((name) => nameOf('muscles', name))]);
   const groups = lines.map(([label, muscles]) => h('p', {}, h('b', {}, t(label)), muscles.map((muscle, i) => [i > 0 && t('comma'), muscle])));
