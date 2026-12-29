@@ -67,12 +67,10 @@ export const TEXT = {
 
   // The recovery map on the Workout tab
   recovery: 'Recovery',
-  recoveryMap: 'Recovery map. {muscles}',
   recoveryPicture: 'Front and back of the body, redder where muscles are more tired',
   allFresh: 'All fresh. Muscles colour in as you tick sets.',
   stillTired: 'Fresh in about',
   days: { one: '{n} day', other: '{n} days' },
-  moreMuscles: '+ {n} more',
   recoveryScale: { one: '{n} hard set', other: '{n} or more' },
   infoRecoveryGuide: 'This is a guide, not a measurement. It’s worked out from the sets you tick, so go by how you feel too.',
   infoRecoveryColour: 'One hard set turns a muscle light pink, and {full} turn it fully red. Helping muscles get half as much or less.',

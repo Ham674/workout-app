@@ -13,7 +13,7 @@ import { LOCALE } from './text.js';
 import { beep, keepScreenOn, readySound } from './device.js';
 import { AT_BOTTOM, LIBRARY, loadFigure, musclePicture, paintFigure, positionAt, readyMade, recoveryMap, shapeOf, showStill } from './library.js';
 
-const APP_VERSION = '1.19.0'; // Set by tests/stamp.js.
+const APP_VERSION = '1.19.1'; // Set by tests/stamp.js.
 const app = document.getElementById('app');
 const sheet = document.getElementById('sheet');
 const toastBox = document.getElementById('toast');
@@ -241,8 +241,9 @@ function homeScreen() {
 const recoveryDays = () => { const saved = savedMeta('recovery'); return isRecovery(saved) ? saved : RECOVERY; };
 const recovering = () => recoveryNow(data.sessions, data.exercises, (e) => readyMade(e.drawing)?.movement.works || roughWorks(e.muscles), recoveryDays());
 const daysText = (n) => t('days', { n });
-const waitingList = (muscles) => h('dl', { class: 'facts waiting' }, muscles.map((m) => h('div', {}, h('dt', {}, nameOf('muscles', m.name)), h('dd', {}, daysText(m.days)))));
-const SHOWN = 4; // Muscles listed beside the map. The rest are a tap away.
+// The muscles that are fresh on the same day share a line, so that the list stays short beside the map.
+const waitingList = (muscles) => h('dl', { class: 'waiting' }, [...new Set(muscles.map((m) => m.days))].sort((a, b) => a - b).map((days) => h('div', {},
+  h('dt', {}, daysText(days)), h('dd', {}, listOf(muscles.filter((m) => m.days === days).map((m) => nameOf('muscles', m.name)))))));
 
 function recoveryPicture(levels) {
   const map = svgBox('figure map', recoveryMap(levels));
@@ -257,18 +258,12 @@ function recoveryInfo() {
 }
 const recoveryHeading = () => h('div', { class: 'explained' }, h('h2', {}, t('recovery')), infoButton(t('recovery'), () => infoSheet(t('recovery'), recoveryInfo())));
 
+// Nearly fills the screen, but always leaves the top of what comes next in view (style.css).
 function recoveryCard() {
   const { levels, waiting } = recovering();
-  const more = waiting.length - SHOWN;
-  const spoken = waiting.length ? `${t('stillTired')}: ${listOf(waiting.map((m) => `${nameOf('muscles', m.name)} ${daysText(m.days)}`))}` : t('allFresh');
-  return h('section', { class: 'card recovery' }, recoveryHeading(),
-    h('div', { class: 'opens recovery-now' }, recoveryPicture(levels),
-      h('div', { class: 'grow' }, waiting.length ? [h('p', { class: 'muted' }, t('stillTired')), waitingList(waiting.slice(0, SHOWN)), more > 0 && h('p', { class: 'muted' }, t('moreMuscles', { n: more }))]
-        : h('p', { class: 'muted' }, t('allFresh'))),
-      h('button', { type: 'button', class: 'cover', 'aria-label': t('recoveryMap', { muscles: spoken }), onclick: () => openSheet(t('recovery'),
-        recoveryPicture(levels),
-        h('div', { class: 'scale' }, h('span', {}, t('recoveryScale', { n: 1 })), h('span', { class: 'scale-bar', 'aria-hidden': 'true' }), h('span', {}, t('recoveryScale', { n: FULL }))),
-        waiting.length ? [h('h3', {}, t('stillTired')), waitingList(waiting)] : h('p', { class: 'muted' }, t('allFresh'))) })));
+  return h('section', { class: 'card recovery' }, recoveryHeading(), recoveryPicture(levels),
+    h('div', { class: 'scale' }, h('span', {}, t('recoveryScale', { n: 1 })), h('span', { class: 'scale-bar', 'aria-hidden': 'true' }), h('span', {}, t('recoveryScale', { n: FULL }))),
+    waiting.length ? [h('h3', {}, t('stillTired')), waitingList(waiting)] : h('p', { class: 'muted' }, t('allFresh')));
 }
 
 function recoveryEditor() {

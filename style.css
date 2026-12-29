@@ -246,15 +246,20 @@ main, .sheet { overflow-x: clip; }
 .field .explained > span { font-weight: 650; }
 .field .explained h3 { margin: 0; }
 
-/* The recovery map: on the Workout tab beside the muscles that aren't fresh yet, and large in a sheet. */
-.recovery-now { display: flex; gap: 14px; align-items: center; }
-.recovery-now .grow { flex: 1; min-width: 0; display: grid; gap: 6px; }
-.recovery-now .map { flex: none; width: 47%; max-width: 230px; padding: 8px 4px 4px; }
-.recovery .explained { margin: -8px 0 -6px; }
-.recovery .waiting { gap: 4px; }
-.waiting div { flex-wrap: wrap; gap: 0 8px; }
-.waiting dt { color: var(--chalk); }
-.waiting dd { color: var(--dust); font-variant-numeric: tabular-nums; }
-.cover { position: absolute; inset: 0; border-radius: 16px; }
+/* The recovery map on the Workout tab. The most room it takes is the screen without the title, the tabs and a strip
+   for what comes next. On a small phone the picture gives way, never the words. */
+.recovery { display: flex; flex-direction: column; gap: 10px; padding-block: 12px 14px; max-height: max(340px, calc(100vh - var(--top) - var(--bottom) - 214px)); }
+@supports (height: 1svh) { .recovery { max-height: max(340px, calc(100svh - var(--top) - var(--bottom) - 214px)); } }
+.recovery > * { flex: none; }
+.recovery .map { flex: 0 1 auto; min-height: 0; width: 100%; aspect-ratio: 420 / 449; padding: 8px; }
+.recovery .map svg { height: 100%; }
+/* The smallest screens can't hold it all, so there the card runs on below the edge instead. */
+@media (max-height: 600px) { .card.recovery { max-height: none; } .recovery .map { height: 220px; } }
+.recovery .explained { margin-block: -4px -6px; }
+.recovery h3 { margin: 0; }
+.waiting { display: grid; gap: 4px; margin: 0; font-size: 16px; }
+.waiting div { display: grid; grid-template-columns: 58px minmax(0, 1fr); gap: 10px; }
+.waiting dt { color: var(--dust); font-weight: 600; font-variant-numeric: tabular-nums; }
+.waiting dd { margin: 0; }
 .scale { display: flex; align-items: center; gap: 12px; color: var(--dust); font-size: 16px; }
 .scale-bar { flex: 1; height: 12px; border-radius: 6px; background: linear-gradient(90deg, #f7c3bd, #f0181f); } /* The same colours as in muscle-map.js */
