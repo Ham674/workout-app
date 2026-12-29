@@ -285,8 +285,8 @@ main, .sheet { overflow-x: clip; }
 .scale.away { visibility: hidden; }
 .where { font-size: 16px; font-weight: 600; min-height: 22px; }
 @media (max-width: 350px) { .where { font-size: 14px; } }
-/* Blue, as no muscle on the map ever is. Four slow flashes, well under three a second. */
-.map .flash { animation: flash .8s ease-in-out 4; }
+/* Blue, as no muscle on the map ever is. A slow pulse, as it goes on until something else is tapped. */
+.map .flash { animation: flash 1.6s ease-in-out infinite; }
 @keyframes flash { 30%, 70% { fill: #4d9dff; stroke: #4d9dff; } }
 .recovery .map { scroll-margin: calc(var(--top) + 76px) 0 calc(var(--bottom) + 84px); }
 @media (prefers-reduced-motion: reduce) { .map .flash { animation: none; fill: #4d9dff; stroke: #4d9dff; } }
