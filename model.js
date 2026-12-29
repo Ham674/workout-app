@@ -451,6 +451,7 @@ export const WARMUP_WEIGHTS = {
   // The weight of one side where there is a cable for each hand
   'cable-fly': 2.5, 'cable-low-to-high-fly': 2.5, 'cable-rear-delt-fly': 2.5, 'cable-lateral-raise': 2.5, 'cable-front-raise': 5, 'cable-face-pull': 5,
   'machine-chest-press': 5, 'machine-incline-chest-press': 5, 'machine-pec-deck': 5, 'machine-shoulder-press': 5, 'machine-reverse-pec-deck': 5,
+  'machine-preacher-curl': 5, 'machine-triceps-extension': 5, 'machine-dip': 5, 'machine-ab-crunch': 5,
 };
 const OWN_WARMUPS = { Dumbbell: 2, Barbell: 10, Kettlebell: 4, Machine: 5, Cable: 5 }; // For exercises people make themselves.
 // Where the light bar above says too much about how strong the exercise is next to the others.

@@ -172,14 +172,24 @@ function camCable({ base, tower }, { pivot, x, high, side, angle }) {
 }
 // The part from "from" (on the arm of the machine, or the edge of its round plate) down, along the floor and up to the weights. "down" is where it meets
 // the wheel near the floor, if that isn't right under "from".
-function floorCable({ base, tower }, { from, down = from[0], x, high, lift }) {
+function floorCable({ base, tower }, { from, down = from[0], x, high, lift, lane = LANE, rail }) {
   const lowRun = LOWER - SMALL, way = Math.sign(x - from[0]), wheels = [down + way * SMALL, x - way * SMALL], top = high + 8, r = 4;
-  base.cable([...from, LANE], [down, LOWER, LANE]); base.cable([wheels[0], lowRun, LANE], [wheels[1], lowRun, LANE]);
-  for (const w of wheels) { base.wheel([w, LOWER], SMALL, LANE); base.box([w, 7.5, LANE + 3], [2, 5.5, 1.2]); base.box([w, 2, LANE / 2], [2.5, 2, -LANE / 2]); }
-  tower.cable([x, LOWER, LANE], [x, top, LANE]); tower.cable([x, top + r, LANE + r], [x, top + r, -r]); tower.cable([x, top, 0], [x, high, 0]);
-  for (const z of [LANE + r, -r]) { bar(tower.out, [x, top, z], [1, 0, 0], -1.6, 1.6, r, tower.C.steel, tower.C.steel, tower.C.grip); tower.box([x - 2.8, high + 5, z], [1, 5, 1.5]); }
-  tower.box([x - 2.8, high + 1, (LANE - 2) / 2], [1.5, 1.8, (2 - LANE) / 2]);
+  base.cable([...from, lane], [down, LOWER, lane]); base.cable([wheels[0], lowRun, lane], [wheels[1], lowRun, lane]);
+  for (const w of wheels) { base.wheel([w, LOWER], SMALL, lane); base.box([w, 7.5, lane + 3], [2, 5.5, 1.2]); if (!rail) base.box([w, 2, lane / 2], [2.5, 2, -lane / 2]); }
+  tower.cable([x, LOWER, lane], [x, top, lane]); tower.cable([x, top + r, lane + r], [x, top + r, -r]); tower.cable([x, top, 0], [x, high, 0]);
+  for (const z of [lane + r, -r]) { bar(tower.out, [x, top, z], [1, 0, 0], -1.6, 1.6, r, tower.C.steel, tower.C.steel, tower.C.grip); tower.box([x - 2.8, high + 5, z], [1, 5, 1.5]); }
+  tower.box([x - 2.8, high + 1, (lane - 2) / 2], [1.5, 1.8, (2 - lane) / 2]);
   tower.stack({ x, high, lift });
+}
+// A lever on his left that turns level with a joint, for arms and trunk: its round plate and cable are outside it, and a post outside those carries it, on a
+// beam along the floor, so that nothing crosses his feet. "end" is what it moves, a bar or a pad, and "turned" how far it has gone, in radians.
+const LEVER = -37;
+function sideLever({ base, tower }, { pivot, end, turned, side, x, high = 118, tie = -6 }) {
+  const lane = LEVER - 5, out = LEVER - 11, [px, py] = pivot;
+  base.beam([px, py, LEVER], [...end, LEVER], 5, 1.8); base.wheel(pivot, CAM, lane); base.rod([px, py, LEVER], [px, py, out], 2);
+  const far = Math.max(px + 4, px + side * CAM + 2); base.beam([px, 4, out], [px, py + 3, out], 5, 2.5); base.box([(x + far) / 2, 2, out], [(far - x) / 2, 2, 2.5]);
+  for (const at of [x, tie]) base.box([at, 2, out / 2 - 8], [3, 2, -out / 2 - 8]);
+  floorCable({ base, tower }, { from: [px + side * CAM, py], x, high, lift: turned * CAM, lane, rail: true });
 }
 // A cable machine: the weights in a tower at "x", and an arm at the top that brings the cable to a wheel above the front, at "over".
 // "end" is where the cable is fixed to the handle, and "start" where that is with the weights down. With "low" there is no arm: the cable
@@ -369,6 +379,35 @@ const MACHINES = {
     tower.box([column, 2, 0], [3, 2, 32]); tower.beam([column, high, -W], [column, high, W], 5, 2.5);
     base.rod([...pivot, -OUT - 2], [...pivot, OUT + 2], 2); base.wheel(pivot, cam);
     tower.cable([pivot[0], level], [x + SMALL, level]); drop(tower, { x, y: level, high, lift, sides: [0], way: 1 });
+  },
+  // Upper arms on a sloping pad (drawn by "rest"), hands on a bar whose lever turns level with the elbows. "side" is 1 for a curl and -1 for an extension.
+  elbowLever({ base, tower }, { pivot, side, x, grip = 28 }, body) {
+    const way = (b) => Math.atan2(b[1] - pivot[1], b[0] - pivot[0]), end = body.barAt;
+    base.rod([...end, LEVER - 1.8], [...end, grip], 1.6);
+    sideLever({ base, tower }, { pivot, end, turned: Math.abs(way(end) - way(body.barStart)), side, x });
+  },
+  // Sitting with a padded roller against the upper chest, on a lever that turns level with the waist
+  abCrunch({ base, tower, rest }, { pivot, hips, lean, x, roller }, body) {
+    const way = (b) => Math.atan2(b[1] - pivot[1], b[0] - pivot[0]), end = body.barAt, back = (u, v) => [hips[0] + u * Math.cos(lean) + v * Math.sin(lean), hips[1] - u * Math.sin(lean) + v * Math.cos(lean)], high = hips[1] - 8.6;
+    rest.face(); rest.pad([-15, high], [22, high]); rest.post(-6, high - 7); rest.foot(-6);
+    rest.pad(back(-22, -9), back(-8, -9)); rest.beam(back(-15, -16), [back(-15, -16)[0] - 8, high - 9], 4, 3); rest.beam([back(-15, -16)[0] - 10, high - 9], [0, high - 9], 4, 3);
+    base.rod([...end, LEVER - 1.8], [...end, 33], 1.6); base.roller(end, 17, roller);
+    sideLever({ base, tower }, { pivot, end, turned: Math.abs(way(end) - way(body.barStart)), side: -1, x });
+  },
+  // Sitting between two levers that he pushes down, with a handle on each pointing forward. Each winds a cable down from two wheels above the weights
+  dipMachine({ base, tower, rest }, { at, pivot, wide, lean, hips, cam, column, x }, body) {
+    const t = body.t, [hx, hy] = at(t), [px, py] = pivot, turned = (k) => { const p = at(k); return Math.atan2(p[1] - py, p[0] - px); }, lift = (turned(0) - turned(t)) * cam, W = 25, high = 118, TOP = high + 12, front = px + cam;
+    const long = Math.hypot(hx - px, hy - py), way = [(hx - px) / long, (hy - py) / long], spot = (k) => [hx + way[0] * k, hy + way[1] * k];
+    seat(rest, { hips, lean, column });
+    for (const s of [-1, 1]) {
+      base.beam([...pivot, s * wide], [...spot(-8), s * wide], 5, 1.8); base.rod([...spot(-9), s * wide], [...spot(8), s * wide], 1.6); base.wheel(pivot, 5, s * (wide + 2.4));
+      tower.beam([px, 4, s * W], [px, py + 2.5, s * W], 5, 2.5); tower.box([(px + x) / 2, 6.5, s * W], [(px - x) / 2, 2.5, 2.5]);
+      base.wheel(pivot, cam, s * 6); tower.cable([front, py, s * 6], [front, TOP - SMALL, s * 6]); tower.wheel([front - SMALL, TOP - SMALL], SMALL, s * 6); tower.cable([front - SMALL, TOP, s * 6], [x + SMALL, TOP, s * 6]);
+      for (const k of [-2.6, 2.6]) tower.beam([front - SMALL, high, s * 6 + k], [front - SMALL, TOP - SMALL + 2, s * 6 + k], 3, 0.7);
+    }
+    tower.beam([x, high], [front - SMALL + 2, high], 5, 3); tower.box([px, 2, 0], [3, 2, 32]);
+    base.rod([...pivot, -wide - 2], [...pivot, wide + 2], 2);
+    drop(tower, { x, y: TOP, high, lift, sides: [-6, 6], way: 1 });
   },
   // Two arms that swing round upright pivots right above his shoulders, each with an upright handle hanging from its end. Facing the weights he opens
   // them (reverse), and with his back to them he closes them. Each arm winds a cable onto a round plate under its pivot.

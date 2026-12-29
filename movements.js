@@ -247,6 +247,11 @@ const TOWERS = { kind: 'sideCables', x: 116, high: 178 }, STAGGERED = (lean) => 
 // The rear delt fly crosses the cables, so one hand starts above the other
 const OPENING = [1, -1].map((s) => arc([0.94, 0.115 * s, -0.34], [-0.06, 0, 1], -16));
 
+// Arm and trunk machines. The elbows stay level with the pivot of the preacher curl and triceps machines.
+const ELBOWS = [35.2, 78.7], DIP_PATH = swung([12, 69], [15, 42.5], -66, pace(1.1, 0.6)), dips = (t) => { const at = DIP_PATH.at(t); return { bar: at, wide: 35, grip: unit([at[0] - DIP_PATH.pivot[0], at[1] - DIP_PATH.pivot[1], 0]), elbow: [-1, 0.25, 0.08] }; };
+// The spine curls so that the chest goes round this pivot in a circle, within a millimetre. The roller goes along with it
+const WAIST = [-3, 64.5], ON_CHEST = (t) => { const a = degrees(blend(51.8, 19.7, t)); return [WAIST[0] + 38.3 * Math.cos(a), WAIST[1] + 38.3 * Math.sin(a)]; };
+
 export const MOVEMENTS = {
   'dumbbell-bench-press': {
     alt: ['Dumbbells beside the chest, elbows bent', 'Arms straight, dumbbells above the shoulders'],
@@ -942,6 +947,35 @@ export const MOVEMENTS = {
     works: { 'Rear shoulders': main(), 'Middle traps': main(0.8), Infraspinatus: help(0.9), 'Lower traps': help(0.6), 'Teres major': help(0.5), 'Side shoulders': help(0.5), ...biceps(0.5), Brachialis: help(0.4) },
     body: () => ({ angle: degrees(88), hips: [0, 98.5], look: degrees(0), legs: { ankle: [2, 7.7, 16] } }),
     arms: (() => { const grip = turn([-0.3, 1, 0], [-0.75, 0.1, 0.6]), elbow = turn([-0.1, -0.5, 1], [-0.45, -0.1, 1]); return (t) => ({ reach: [blend(0.915, 0.3, t), blend(0.16, 0.38, t), blend(5, 27, t)], elbow: elbow(t), grip: grip(t), blade: DRAWN_BACK(t) }); })(),
+  },
+  // Arms and core
+  'machine-preacher-curl': {
+    ...STANDING, view: { turn: -0.75, tilt: 0.3, box: [-82.6, -149.6, 183.7, 172.2] }, alt: ['Sitting with both upper arms on the sloping pad of a curl machine, arms almost straight, palms up', 'Elbows bent, the bar in front of the shoulders, upper arms still on the pad'],
+    rest: { at: [32.8, 75.0], half: 12.6, slope: degrees(48), wide: 30 }, floor: [-84, 84], effort: { peak: 0.5, start: 0.35, end: 0.85 }, held: 1, machine: { kind: 'elbowLever', behind: true, pivot: ELBOWS, side: 1, x: -58 },
+    body: () => ({ angle: degrees(106), hips: [1.5, 53.6], look: degrees(10), legs: { ankle: [44, 7.7, 22], out: 14 } }),
+    works: { 'Biceps, outer': main(), 'Biceps, inner': main(), Brachialis: help(0.8), 'Outer forearm': help(0.5), 'Inner forearm': help(0.4) },
+    arms: barSwing([0.67, -0.74, 0.03], ELBOWS, 21.5, 56, 155, 1),
+  },
+  'machine-triceps-extension': {
+    ...STANDING, view: { turn: 0.33, tilt: 0.16, box: [-78.3, -139.5, 162.6, 152.4] }, alt: ['Sitting with both upper arms on the sloping pad of a triceps machine, elbows bent, hands on the bar near the shoulders', 'Arms almost straight, the bar pushed down, upper arms still on the pad'],
+    rest: { at: [32.8, 75.0], half: 12.6, slope: degrees(48), wide: 30 }, floor: [-84, 84], effort: EXTENDING, held: 1, machine: { kind: 'elbowLever', behind: true, pivot: ELBOWS, side: -1, x: -58 },
+    body: () => ({ angle: degrees(106), hips: [1.5, 53.6], look: degrees(10), legs: { ankle: [44, 7.7, 22], out: 14 } }),
+    works: { 'Triceps, outer': main(), 'Triceps, inner': main(), 'Outer forearm': help(0.3), 'Inner forearm': help(0.3) },
+    arms: barSwing([0.67, -0.74, 0.03], ELBOWS, 21.5, 152, 55, -1),
+  },
+  'machine-dip': {
+    ...STANDING, view: { turn: -0.2, tilt: 0.16, box: [-101.8, -147.7, 174, 163.1] }, alt: ['Sitting in a dip machine, a handle at each side of the lower chest, elbows bent and pointing back', 'Arms almost straight, the handles pushed down beside the hips'],
+    floor: [-112, 78], effort: PRESSING, machine: { kind: 'dipMachine', behind: true, ...DIP_PATH, wide: 35, lean: degrees(80), hips: PRESS_SEAT, cam: 14, column: -60, x: -90 },
+    works: { 'Triceps, outer': main(), 'Triceps, inner': main(), 'Lower chest': help(0.8), 'Upper chest': help(0.4), 'Front shoulders': help(0.6) },
+    body: () => ({ angle: degrees(80), round: 0, hips: PRESS_SEAT, look: degrees(6), legs: PRESS_LEGS }),
+    arms: dips,
+  },
+  'machine-ab-crunch': {
+    ...STANDING, view: { turn: -0.42, tilt: 0.1, box: [-81.2, -143.1, 162.3, 152.1] }, alt: ['Sitting upright in an ab crunch machine, a padded roller against the chest, hands on its ends', 'Upper back curled forward and down, the roller moved towards the thighs, hips still on the seat'],
+    floor: [-84, 78], effort: { peak: 0.9, start: 0.3, end: 0.95 }, machine: { kind: 'abCrunch', behind: true, pivot: WAIST, hips: [1.5, 53.6], lean: degrees(86), x: -58, roller: 5 },
+    works: { 'Upper abs': main(), 'Lower abs': main(0.85), Obliques: help(0.6) },
+    body: (t) => ({ angle: degrees(86 + 36 * t), round: degrees(36 * t), hips: [1.5, 53.6], look: degrees(6), legs: { ankle: [44, 7.7, 17] } }),
+    arms: (t) => ({ bar: ON_CHEST(t), wide: 27, grip: [0, 0, 1], elbow: [-0.35, -1, 0.5] }),
   },
 };
 

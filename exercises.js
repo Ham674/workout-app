@@ -1088,4 +1088,48 @@ export const EXERCISES = {
       'Breathe in and straighten your arms slowly. If you have to lean back, use less weight.',
     ],
   },
+  'machine-preacher-curl': {
+    name: 'Preacher curl machine', equipment: 'Machine', muscles: ['Biceps', 'Forearms'],
+    main: 'biceps', helping: 'brachialis (under the biceps), forearms', ends: ['Down', 'Up'],
+    steps: [
+      'Set the seat so your upper arms lie flat on the pad, with your elbows level with the point where the machine’s arm turns.',
+      'Hold the bar with your palms up, hands about shoulder width apart. Keep your chest up against the pad.',
+      'Breathe out and curl the bar up towards your shoulders. Squeeze your biceps for a moment.',
+      'Breathe in and lower slowly until your arms are almost straight. Don’t let the weight pull them straight.',
+      'Keep your upper arms on the pad and your wrists straight. If your elbows lift, use less weight.',
+    ],
+  },
+  'machine-triceps-extension': {
+    name: 'Triceps extension machine', equipment: 'Machine', muscles: ['Triceps'],
+    main: 'triceps', helping: 'forearms', ends: ['Up', 'Down'],
+    steps: [
+      'Set the seat so your upper arms lie flat on the pad, with your elbows level with the point where the machine’s arm turns.',
+      'Hold the bar with your palms facing away from you and your elbows bent, so your hands start near your shoulders.',
+      'Breathe out and push the bar forward and down until your arms are almost straight. Squeeze the back of your arms.',
+      'Breathe in and let the bar come back slowly until you feel a mild stretch in the back of your arms.',
+      'Only your forearms move. If your elbows lift or slide apart, use less weight.',
+    ],
+  },
+  'machine-dip': {
+    name: 'Dip machine', equipment: 'Machine', muscles: ['Triceps', 'Chest', 'Shoulders'],
+    main: 'triceps', helping: 'lower pecs, front delts', ends: ['Up', 'Down'],
+    steps: [
+      'Sit with your back against the pad and your feet flat on the floor. If there’s a belt, fasten it so you don’t lift off the seat.',
+      'Hold the handles with your palms facing in and your elbows bent, pointing straight back.',
+      'Breathe out and push the handles down until your arms are almost straight. Don’t snap your elbows.',
+      'Breathe in and let the handles rise slowly until your elbows are bent to about 90 degrees or a little more.',
+      'Keep your shoulders down, away from your ears. If they roll forward or it hurts at the front, don’t go as high.',
+    ],
+  },
+  'machine-ab-crunch': {
+    name: 'Ab crunch machine', equipment: 'Machine', muscles: ['Core'],
+    main: 'abs', helping: 'obliques (sides of the waist)', ends: ['Up', 'Down'],
+    steps: [
+      'Set the seat so the padded roller rests against your chest when you sit tall. Put your feet flat and hold the handles lightly.',
+      'Breathe out and curl your upper back forward and down, as if bringing your ribs towards your hips.',
+      'Squeeze your abs for a second at the bottom. Your hips stay still on the seat.',
+      'Breathe in and come back up slowly until you’re sitting tall. Don’t let the weights touch down between reps.',
+      'Let your abs do the work, not your arms or a swing. If you have to jerk, use less weight.',
+    ],
+  },
 };
