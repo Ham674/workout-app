@@ -76,8 +76,8 @@ const PROP_VERTEX = `#version 300 es
   precision highp float; in vec3 point, normal, tint; out vec3 shade; ${VIEW}
   void main() { shade = tint; gl_Position = placed(point, normal, 0.); }`;
 const PROP_COLOUR = `#version 300 es
-  precision highp float; in vec3 shade; out vec4 colour; uniform vec3 line; uniform float edge;
-  void main() { colour = vec4(edge > 0. ? line : shade, 1.); }`;
+  precision highp float; in vec3 shade; out vec4 colour; uniform vec3 line; uniform float edge, solid;
+  void main() { colour = vec4(edge > 0. ? line : shade, solid); }`;
 
 let gl, canvas, bodyProgram, propProgram, bodyShape, count, propBuffer, propShape, raise, ready;
 const bytes = (text, Type) => { const s = atob(text), b = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) b[i] = s.charCodeAt(i); return new Type(b.buffer); };
@@ -157,6 +157,9 @@ export function load() {
 // The blue a muscle flashes when its name is tapped, as on the recovery map (style.css).
 const FLASH = rgb('#4d9dff');
 
+// How solid the part of a machine in front of him (side 1) or behind him (-1) is, by how far it has turned towards the viewer.
+const clear = (turn, side) => { const k = Math.max(0, Math.min(1, (-Math.sin(turn) * side - 0.35) / 0.45)); return 1 - 0.8 * k * k * (3 - 2 * k); };
+
 // Draws one moment of a movement on "target". t runs from 0 (first position) to 1 (second position).
 // "movement.flash" ({ names, mix }) turns those muscles that far towards blue.
 // With "find.names" it draws nothing, and counts how many pixels of those muscles can be seen.
@@ -204,11 +207,18 @@ export function draw(target, movement, t, find = null) {
     return name;
   }
   gl.useProgram(propProgram.p); gl.bindVertexArray(propShape);
-  gl.uniform1f(propProgram.at('edge'), 0); gl.cullFace(gl.BACK); gl.drawArrays(gl.TRIANGLES, 0, things.count);
-  gl.uniform1f(propProgram.at('edge'), OUTLINE); gl.cullFace(gl.FRONT); gl.drawArrays(gl.TRIANGLES, things.flat, things.count - things.flat);
+  // A machine's tower or sled that stands between him and the viewer turns see-through, so it never hides him
+  const near = movement.machine && things.count ? clear(turn, movement.machine.behind ? -1 : 1) : 1, solid = near < 1 ? things.tower : things.count;
+  const thing = (from, to) => { gl.uniform1f(propProgram.at('edge'), 0); gl.cullFace(gl.BACK); gl.drawArrays(gl.TRIANGLES, from, to - from); from = Math.max(from, things.flat); gl.uniform1f(propProgram.at('edge'), OUTLINE); gl.cullFace(gl.FRONT); gl.drawArrays(gl.TRIANGLES, from, to - from); };
+  gl.uniform1f(propProgram.at('solid'), 1); if (things.count) thing(0, solid);
   gl.useProgram(bodyProgram.p); gl.bindVertexArray(bodyShape);
   gl.uniform1f(at('edge'), 0); gl.cullFace(gl.BACK); gl.drawElements(gl.TRIANGLES, count, gl.UNSIGNED_SHORT, 0);
   gl.uniform1f(at('edge'), OUTLINE); gl.cullFace(gl.FRONT); gl.drawElements(gl.TRIANGLES, count, gl.UNSIGNED_SHORT, 0);
+  if (solid < things.count) {
+    // First only how near it is, then its colour once, so its own parts don't show through each other
+    gl.useProgram(propProgram.p); gl.bindVertexArray(propShape); gl.colorMask(false, false, false, false); thing(solid, things.count); gl.colorMask(true, true, true, true);
+    gl.enable(gl.BLEND); gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.uniform1f(propProgram.at('solid'), near); thing(solid, things.count); gl.disable(gl.BLEND);
+  }
   const paper = target.getContext('2d');
   paper.clearRect(0, 0, width, height);
   paper.drawImage(canvas, 0, canvas.height - height, width, height, 0, 0, width, height);

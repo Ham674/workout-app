@@ -6,6 +6,7 @@ const rgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 25
 
 // A box from its middle, three directions and three half sizes. The top is lighter than the sides.
 function block(out, middle, ways, half, top, side) {
+  out.solids?.push({ middle, ways, half });
   const corner = (s) => ways.reduce((p, w, i) => add(p, w, s[i] * half[i]), middle), away = (s) => unit(ways.reduce((p, w, i) => add(p, w, s[i]), [0, 0, 0]));
   for (let axis = 0; axis < 3; axis++) for (const sign of [-1, 1]) {
     const [u, v] = [(axis + 1) % 3, (axis + 2) % 3], tint = rgb(axis === 1 && sign > 0 ? top : side);
@@ -15,6 +16,7 @@ function block(out, middle, ways, half, top, side) {
 }
 // A round bar along "axis"
 function bar(out, middle, axis, from, to, r, side, face, dot) {
+  out.solids?.push({ middle, axis, from, to, r });
   const across = unit(cross(Math.abs(axis[1]) > 0.8 ? [1, 0, 0] : [0, 1, 0], axis)), up = cross(axis, across), N = 28;
   const way = (i) => { const a = (i / N) * 2 * Math.PI; return across.map((v, k) => v * Math.cos(a) + up[k] * Math.sin(a)); };
   const spot = (i, along, radius, sign, tint) => [...add(add(middle, axis, along), way(i), radius), ...unit(add(way(i), axis, sign * 0.6)), ...rgb(tint)];
@@ -109,11 +111,102 @@ function barbell(out, { middle, axis, plate = 16, pad }, C) {
   }
 }
 
+// Machines, built from the same few parts. Every kind below draws one machine: "at" (on the movement) gives where its moving part is.
+// "tower" holds what stands in front of him or behind him and could hide him: figure3d.js makes that part see-through when it is on the viewer's side.
+const UPRIGHT = [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
+function parts(out, C) {
+  const deep = (p) => [p[0], p[1], p[2] || 0];
+  const box = (middle, half, top = C.steel, side = C.padSide) => block(out, deep(middle), UPRIGHT, half, top, side);
+  // A straight piece between two spots, "thick" from edge to edge as seen from the side, and "half" its half width. Spots are on its top edge if "under" is 1
+  const beam = (a, b, thick = 5, half = 3, top = C.steel, side = C.padSide, under = 0) => {
+    const [from, to] = [deep(a), deep(b)], line = add(to, from, -1), way = unit(line), across = unit(cross(way, Math.abs(way[2]) > 0.8 ? [1, 0, 0] : [0, 0, 1])), up = across.map((v) => -v);
+    const lift = up[1] < 0 ? across : up, out3 = cross(way, lift);
+    block(out, add(from.map((v, i) => (v + to[i]) / 2), lift, -under * thick / 2), [way, lift, out3], [Math.hypot(...line) / 2, thick / 2, half], top, side);
+  };
+  const pad = (a, b, half = HALF, thick = 7) => beam(a, b, thick, half, C.pad, C.padSide, 1);
+  const post = (x, high, z = 0, low = 4) => box([x, (low + high) / 2, z], [STEEL, (high - low) / 2, STEEL]);
+  const foot = (x, half = 24) => box([x, 2, 0], [3, 2, half]);
+  const roller = (at, half, r = 4.8, z = 0) => bar(out, [at[0], at[1], z], [0, 0, 1], -half, half, r, C.pad, C.padSide);
+  const wheel = (at, r = 6, z = 0) => bar(out, [at[0], at[1], z], [0, 0, 1], -1.6, 1.6, r, C.steel, C.steel, C.grip);
+  const rod = (a, b, r = 1.4) => { const from = deep(a), line = add(deep(b), from, -1); bar(out, from, unit(line), 0, Math.hypot(...line), r, C.grip, C.grip); };
+  const cable = (a, b) => rod(a, b, 0.55);
+  // The weights: a pile of plates between two posts. The upper "picked" ones hang on the cable and go up by "lift"; the rest stay down.
+  const stack = ({ x, high, lift, plates = 11, picked = 5 }) => {
+    const LOW = 12, EACH = 4.2, rest = plates - picked, top = LOW + plates * EACH + lift;
+    foot(x, 26); for (const z of [-21, 21]) box([x, (high + 4) / 2, z], [2.5, (high - 4) / 2, 2.5]);
+    box([x, high, 0], [3, 2.5, 23.5]); box([x, 8, 0], [5, 2, 18.5]);
+    for (const z of [-11, 11]) rod([x, 10, z], [x, high - 2, z], 0.9);
+    for (let i = 0; i < plates; i++) box([x, LOW + (i + 0.5) * EACH + (i < rest ? 0 : lift), 0], [5.5, EACH / 2 - 0.35, 15], C.plate, C.plateSide);
+    cable([x, top, 0], [x, high - 2, 0]);
+  };
+  return { box, beam, pad, post, foot, roller, wheel, rod, cable, stack };
+}
+// A cable machine: the weights in a tower at "x", and an arm at the top that brings the cable to a wheel above the front, at "over".
+// "end" is where the cable is fixed to the handle, and "start" where that is with the weights down.
+function cableTower(t, { x, high, over }, end, start) {
+  const wheel = 6, from = [over, high - 9], paid = (p) => Math.hypot(p[0] - from[0], p[1] - from[1]);
+  t.stack({ x, high, lift: paid(end) - paid(start) });
+  t.beam([x + 3, high + 5], [over - 4, high + 5], 5, 3); t.beam([over, high + 3], from, 3, 1.2);
+  t.wheel(from, wheel); t.cable([over + 2, high - 3.4], [x, high - 3.4]);
+}
+const MACHINES = {
+  // Lying back with the feet on a plate that slides up two rails, with round weights on both sides of it
+  legPress({ base, tower }, { at, hips, lean, slope }, body) {
+    const [way, up] = [[Math.cos(slope), Math.sin(slope)], [-Math.sin(slope), Math.cos(slope)]], ankle = at(body.t), spot = (p, along, above) => [p[0] + way[0] * along + up[0] * above, p[1] + way[1] * along + up[1] * above];
+    const back = (u, v) => [hips[0] + u * Math.cos(lean) + v * Math.sin(lean), hips[1] - u * Math.sin(lean) + v * Math.cos(lean)];
+    const sole = spot(ankle, 7.9, 5), RAIL = -27, low = spot(hips, 6, RAIL), high = spot(hips, 128, RAIL);
+    // The seat, on a frame that stands on the floor
+    base.pad(back(-88, -8.8), back(-6, -8.8)); base.pad(back(-7, -10.5), back(15, -4));
+    base.beam([back(-60, -14)[0], 6], back(-60, -14), 5, 3); base.beam([back(-60, -14)[0], 6], [high[0], 6], 5, 3); base.beam([low[0] - 8, 6], back(4, -14), 5, 3); base.foot(back(-60, 0)[0]);
+    for (const z of [-24, 24]) base.beam([body.hands[0].middle[0] - 6, 6, z], [body.hands[0].middle[0] + 2, body.hands[0].middle[1] - 3.6, z], 3, 1.5);
+    for (const { middle: [x, y, z] } of body.hands) base.rod([x - 7, y, z], [x + 7, y, z], 1.5);
+    // The rails, and the posts under their far end
+    for (const z of [-27, 27]) { tower.beam([...low, z], [...high, z], 5, 2.5); tower.beam([high[0] - 5, 4, z], [high[0] - 5, high[1] - 7, z], 5, 2.5); }
+    tower.box([high[0] - 5, 2, 0], [4, 2, 31]); tower.beam([high[0] - 5, high[1] - 30, -27], [high[0] - 5, high[1] - 30, 27], 4, 2);
+    // What slides: the plate under his feet, its two legs on the rails, and the weights
+    tower.beam(spot(sole, 2, -20), spot(sole, 2, 22), 4, 27, tower.C.steel, tower.C.steel);
+    for (const z of [-27, 27]) { tower.beam([...spot(sole, 6, 8), z], [...spot(ankle, 34, RAIL + 5), z], 5, 2.5); tower.beam([...spot(ankle, 4, RAIL + 4), z], [...spot(ankle, 40, RAIL + 4), z], 5, 3.4); }
+    const peg = spot(ankle, 31, -19), turn = [0, 0, 1], middle = [peg[0], peg[1], 0];
+    bar(tower.out, middle, turn, -48, 48, 2.2, tower.C.grip, tower.C.grip);
+    for (const s of [-1, 1]) bar(tower.out, middle, turn, Math.min(s * 32, s * 42), Math.max(s * 32, s * 42), 16, tower.C.plateSide, tower.C.plate, tower.C.plateSide);
+  },
+  // Sitting with a padded roller in front of the ankles, on an arm that turns level with the knees
+  legExtension({ base, tower }, { at, hips, lean }, body) {
+    const back = (u, v) => [hips[0] + u * Math.cos(lean) + v * Math.sin(lean), hips[1] - u * Math.sin(lean) + v * Math.cos(lean)], { knee } = body.hold, a = at(body.t), shin = [Math.sin(a), -Math.cos(a)], front = [Math.cos(a), Math.sin(a)];
+    const pad = [0, 1].map((k) => knee[k] + shin[k] * 38 + front[k] * 9.8), SIDE = -28, seat = hips[1] - 8.8;
+    base.pad(back(-62, -9), back(-7, -9)); base.pad([-17, seat], [knee[0] - 13, seat]);
+    base.beam([-52, 6], [knee[0] - 6, 6], 5, 3); base.post(knee[0] - 21, seat - 7); base.foot(knee[0] - 10, 30); base.beam(back(-40, -17), [-26, 6], 5, 3); base.beam([-24, seat - 9], [knee[0] - 19, seat - 9], 4, 3);
+    base.box([knee[0] - 21, seat - 9, SIDE / 2], [3, 2, -SIDE / 2]); base.beam([knee[0] - 21, seat - 9, SIDE], [knee[0], knee[1], SIDE], 5, 2);
+    base.wheel(knee, 8, SIDE - 1); base.beam([knee[0], knee[1], SIDE], [...pad, SIDE], 4.5, 1.8); base.rod([...pad, SIDE], [...pad, 24], 1.4); base.roller(pad, 11, 4.8, 12.6); base.roller(pad, 11, 4.8, -12.6);
+    for (const z of [-24, 24]) { const [hx, hy] = body.hands[0].middle; base.rod([hx - 7, hy, z], [hx + 7, hy, z], 1.5); base.beam([hx, hy - 3.6, z], [hx, seat - 9, z], 2.5, 1.2); base.beam([hx, seat - 9, 0], [hx, seat - 9, z], 3, 1.5); }
+    tower.stack({ x: -52, high: 118, lift: (a - at(0)) * 17 });
+  },
+  // A seat under the cable, with a roller over the thighs that keeps him down
+  pulldown({ base, tower }, { roller, ...frame }, body) {
+    const bar = (b) => [b[0], b[1] + 5], [end, start] = [bar(body.barAt), bar(body.barStart)];
+    base.pad([-17, SEAT], [15, SEAT]); base.post(0, SEAT - 7); base.foot(0); base.beam([0, 6.5], [frame.x, 6.5], 5, 3);
+    base.post(roller[0], roller[1]); base.roller(roller, 24, 5);
+    cableTower(tower, frame, end, start); base.cable([frame.over, frame.high - 14], end); pulled(base, body.barAt, 48, 11);
+  },
+  // Standing in front of the cable
+  pushdown({ base, tower }, frame, body) {
+    const hook = (b) => { const line = [frame.over - b[0], frame.high - 9 - b[1]], l = Math.hypot(...line); return [b[0] + line[0] / l * 5, b[1] + line[1] / l * 5]; }, [end, start] = [hook(body.barAt), hook(body.barStart)];
+    cableTower(tower, frame, end, start); base.cable([frame.over, frame.high - 14], end); pulled(base, body.barAt, 24, 0, end);
+  },
+};
+// The bar on the end of a cable: "half" is half its straight part and "drop" how far its ends bend down
+function pulled(base, [x, y], half, drop, hook = [x, y + 5]) {
+  base.rod([x, y, -half], [x, y, half], 1.5); base.rod([x, y, 0], hook, 1);
+  if (drop) for (const s of [-1, 1]) base.rod([x, y, s * (half - 0.5)], [x, y - drop, s * (half + 14)], 1.5);
+}
+
 export function props(movement, body, C) {
   const out = [], [back, front] = movement.floor || [-108, 84], floor = rgb(C.floor);
   for (const [x, z] of [[back, -50], [back, 50], [front, 50], [back, -50], [front, 50], [front, -50]]) out.push(x, -0.3, z, 0, 1, 0, ...floor);
-  const flat = 6;
+  const flat = 6, tower = [];
+  if (movement.solids) out.solids = tower.solids = movement.solids;
   bench(out, movement, body, C);
+  if (movement.machine) MACHINES[movement.machine.kind]({ base: parts(out, C), tower: { ...parts(tower, C), out: tower, C } }, movement.machine, body);
   if (movement.stands) stands(out, movement.stands, C);
   if (body.barbell) barbell(out, body.barbell, C);
   for (const { middle, axis } of body.dumbbells) {
@@ -121,5 +214,7 @@ export function props(movement, body, C) {
     bar(out, middle, axis, -14, -7, 7.8, C.plateSide, C.plate, C.plateSide);
     bar(out, middle, axis, 7, 14, 7.8, C.plateSide, C.plate, C.plateSide);
   }
-  return { data: new Float32Array(out), count: out.length / 9, flat };
+  const count = (out.length + tower.length) / 9, all = new Float32Array(count * 9);
+  all.set(out); all.set(tower, out.length); // The part that can turn see-through comes last, from "tower" on
+  return { data: all, count, flat, tower: out.length / 9 };
 }

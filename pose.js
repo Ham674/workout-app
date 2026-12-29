@@ -259,6 +259,9 @@ export function pose(skeleton, movement, t, way = heldWay(skeleton, movement)) {
   // One barbell instead: its middle lies between the two hands, and it is always level
   const barbell = movement.barbell && { ...movement.barbell, hands: dumbbells.map((d) => d.middle), middle: dumbbells[0].middle.map((v, i) => (v + dumbbells[1].middle[i]) / 2), axis: [0, 0, 1] };
   if (barbell) dumbbells.length = 0;
+  // On a machine his hands hold handles, or a bar on a cable, that props.js draws
+  const hands = [...dumbbells], [barAt, barStart] = movement.machine ? [t, 0].map((k) => movement.arms(k, 'R').bar) : [];
+  if (movement.machine) dumbbells.length = 0;
   if (body.weight) dumbbells.push(body.weight.chest ? { middle: onChest(body.weight.middle), axis: alongChest(body.weight.axis) } : body.weight); // One that lies on him, with his hands resting on it
   bends.fill((bends[0] + bends[1]) / 2); // Both sides share it, or the lower back would split down the middle
   const matrices = new Float32Array(list.length * 12);
@@ -271,7 +274,7 @@ export function pose(skeleton, movement, t, way = heldWay(skeleton, movement)) {
     const [x, y, z, w] = q, [a, b, c] = [3, 7, 11].map((k) => matrices[i * 12 + k] / 2);
     spins.set([...q, a * w + b * z - c * y, b * w + c * x - a * z, c * w + a * y - b * x, -a * x - b * y - c * z], i * 8);
   });
-  return { matrices, blades, bends, spins, dumbbells, barbell, places, strain, tense, flex, lengths, up, hold, hips: at };
+  return { matrices, blades, bends, spins, dumbbells, barbell, places, strain, tense, flex, lengths, up, hold, hips: at, t, hands, barAt, barStart };
 }
 // Which way the front of the leg faces: the way the knee bends, or straight ahead when the leg is straight
 function forwardOf(knee, hip, ankle, forward) {

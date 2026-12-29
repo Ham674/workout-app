@@ -745,4 +745,49 @@ export const EXERCISES = {
       'This is hard. Start with short rolls, and go further as you get stronger instead of adding weight. Stop if your lower back hurts.',
     ],
   },
+  'machine-leg-press': {
+    name: 'Leg press', equipment: 'Machine', muscles: ['Quads', 'Glutes'],
+    main: 'quads, glutes', helping: 'adductors, hamstrings, calves', ends: ['Down', 'Up'],
+    steps: [
+      'Try it with no plates first, as the empty sled can weigh 35 to 55 kg (75 to 125 lb). Log only the plates you add, both sides together.',
+      'Sit with your back, hips and head flat on the pads. Put your feet flat on the plate at shoulder width, toes slightly out.',
+      'Push the plate up a little, then turn the safety handles to free it. Hold the handles beside the seat.',
+      'Breathe in and lower the plate slowly until your knees are bent to about 90 degrees. Stop sooner if your lower back or hips start to lift off the pad.',
+      'Breathe out and push through your whole foot until your legs are almost straight. Never snap your knees straight, and don’t let them fall inwards.',
+      'After the last rep, turn the safety handles back before you let go of the weight.',
+    ],
+  },
+  'machine-leg-extension': {
+    name: 'Leg extension', equipment: 'Machine', muscles: ['Quads'],
+    main: 'quads', helping: '', ends: ['Down', 'Up'],
+    steps: [
+      'Set the back pad so your knees are level with the point where the machine’s arm turns, with your back against the pad.',
+      'Set the roller so it rests on your shins just above your ankles. Hold the handles beside the seat.',
+      'Breathe out and lift the roller smoothly until your legs are almost straight. Squeeze the front of your thighs for a moment.',
+      'Breathe in and lower slowly, without letting the weights drop onto the pile between reps.',
+      'Keep your hips on the seat. If you have to swing or lift off, use less weight. Stop if the front of your knee hurts.',
+    ],
+  },
+  'cable-lat-pulldown': {
+    name: 'Lat pulldown', equipment: 'Cable', muscles: ['Lats', 'Upper back', 'Biceps'],
+    main: 'lats', helping: 'teres major, lower and middle traps, rear delts, biceps, brachialis', ends: ['Up', 'Down'],
+    steps: [
+      'Set the roller so it holds your thighs down. Take the bar with your palms facing forward, hands a little wider than your shoulders, then sit.',
+      'Lean back very slightly with your chest up, arms straight above you, feet flat on the floor.',
+      'Breathe out, draw your shoulders down, and pull your elbows down towards your ribs until the bar reaches the top of your chest.',
+      'Breathe in and let the bar rise slowly until your arms are straight again.',
+      'Keep your body still. If you have to swing back, use less weight. Always pull to the front, not behind your neck.',
+    ],
+  },
+  'cable-triceps-pushdown': {
+    name: 'Triceps pushdown', equipment: 'Cable', muscles: ['Triceps'],
+    main: 'triceps', helping: 'forearms', ends: ['Up', 'Down'],
+    steps: [
+      'Fix a straight bar to the high pulley. Take it with your palms facing down, hands about shoulder width apart.',
+      'Stand close with your feet at hip width, leaning forward very slightly. Tuck your elbows against your sides.',
+      'Breathe out and push the bar down towards your thighs until your arms are almost straight. Only your forearms move.',
+      'Breathe in and let the bar rise slowly until your forearms are just above level, with your elbows still at your sides.',
+      'If your elbows drift forward or you lean on the bar, use less weight.',
+    ],
+  },
 };
