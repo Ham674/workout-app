@@ -471,4 +471,59 @@ export const EXERCISES = {
       'Breathe in and lower slowly until your shoulders are all the way down.',
     ],
   },
+  'close-grip-barbell-bench-press': {
+    name: 'Close-grip barbell bench press', equipment: 'Barbell', muscles: ['Triceps', 'Chest', 'Shoulders'],
+    main: 'triceps', helping: 'pecs, front delts', ends: ['Down', 'Up'],
+    steps: [
+      'Set safety pins just below chest height, or ask someone to spot you. Failing a rep without either can trap you under the bar.',
+      'Lie with your eyes under the bar, feet flat and shoulder blades back. Grip at shoulder width, thumbs wrapped round the bar. Any closer strains your wrists.',
+      'Lift the bar out of the hooks and hold it over your shoulders with straight arms.',
+      'Breathe in and lower it slowly to just below your chest, elbows close to your sides and wrists above your elbows. Touch lightly.',
+      'Breathe out and press up and slightly back until the bar is over your shoulders again. Squeeze your triceps.',
+    ],
+  },
+  'lying-barbell-triceps-extension': {
+    name: 'Lying barbell triceps extension', equipment: 'Barbell', muscles: ['Triceps', 'Forearms'],
+    main: 'triceps', helping: 'forearms, to keep your wrists steady', ends: ['Down', 'Up'],
+    steps: [
+      'Start very light, as the bar passes close to your head. An EZ bar (the zigzag one) is kinder to your wrists and elbows, if there is one.',
+      'Lie on a bench and ask someone to hand you the bar. Grip it at shoulder width, palms facing your feet when your arms are straight.',
+      'Hold the bar above your eyes, so your arms lean slightly back.',
+      'Breathe in and bend only your elbows to lower the bar slowly, until it is just past the top of your head.',
+      'Breathe out and straighten your arms along the same curve. Keep your upper arms still and your elbows from drifting out.',
+      'Stop the set while you could still do 2 or 3 more reps. Stop if your elbows hurt.',
+    ],
+  },
+  'barbell-biceps-curl': {
+    name: 'Barbell biceps curl', equipment: 'Barbell', muscles: ['Biceps', 'Forearms'],
+    main: 'biceps', helping: 'brachialis (under the biceps), forearms, front delts', ends: ['Down', 'Up'],
+    steps: [
+      'Stand tall with the bar in front of your thighs, palms facing forward and hands at shoulder width.',
+      'Breathe out and bend your elbows to lift the bar in a smooth curve. Keep your upper arms still and your wrists straight.',
+      'Stop with the bar in front of your shoulders and squeeze your biceps. Don’t swing or lean back.',
+      'Breathe in and lower slowly until your arms are almost straight.',
+      'If a straight bar hurts your wrists, use an EZ bar (the zigzag one). It works your biceps about as well.',
+    ],
+  },
+  'barbell-reverse-curl': {
+    name: 'Barbell reverse curl', equipment: 'Barbell', muscles: ['Forearms', 'Biceps'],
+    main: 'outer forearms, brachialis (under the biceps)', helping: 'biceps, front delts', ends: ['Down', 'Up'],
+    steps: [
+      'Stand tall with the bar in front of your thighs, palms facing your legs, hands at shoulder width and thumbs wrapped round the bar.',
+      'Breathe out and bend your elbows to lift the bar. Keep your upper arms still and don’t let your wrists drop.',
+      'Stop with the bar just below shoulder height and squeeze for a second.',
+      'Breathe in and lower slowly until your arms are almost straight. Use less weight than for a normal curl.',
+      'If your wrists feel strained, an EZ bar (the zigzag one) lets them sit more naturally.',
+    ],
+  },
+  'barbell-wrist-curl': {
+    name: 'Barbell wrist curl', equipment: 'Barbell', muscles: ['Forearms'],
+    main: 'inner forearms, which bend your wrists', helping: 'none', ends: ['Down', 'Up'],
+    steps: [
+      'Sit on a bench with your feet flat and a light bar in your hands, palms up. Rest your forearms on your thighs, wrists just past your knees.',
+      'Breathe in and let your hands bend back slowly until you feel a comfortable stretch. Keep your fingers closed round the bar.',
+      'Breathe out and curl your hands up as far as you can, moving only your wrists. Squeeze for a second.',
+      'Lower slowly. Go light, as wrists tire quickly, and keep your forearms on your thighs.',
+    ],
+  },
 };
