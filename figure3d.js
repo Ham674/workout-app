@@ -59,8 +59,10 @@ const BODY_VERTEX = `#version 300 es
 const BODY_COLOUR = `#version 300 es
   precision highp float; in vec2 at; in vec3 facing; in float half_, relief; out vec4 colour;
   uniform sampler2D which, drawn; uniform vec4 paint[${MALE.names.length * 2}]; // His right side, then his left
-  uniform vec3 body, line, light; uniform float edge;
+  uniform vec3 body, line, light; uniform float edge, find;
   void main() {
+    // To find the muscle at a spot, each one is drawn in a flat colour that holds its number and a check on it
+    if (find > 0.) { float m = floor(texture(which, at).r * 51. + .5); colour = vec4(m / 255., mod(m * 97., 251.) / 255., 1., 1.); return; }
     if (edge > 0.) { colour = vec4(line, 1.); return; }
     vec4 paper = texture(drawn, at); vec4 muscle = paint[int(texture(which, at).r * 51. + .5) + (half_ > 0. ? 0 : ${MALE.names.length})];
     float on = smoothstep(.25, .75, paper.g);
@@ -153,11 +155,13 @@ export function load() {
 }
 
 // Draws one moment of a movement on "target". t runs from 0 (first position) to 1 (second position).
-export function draw(target, movement, t) {
+// With "find" (a spot on "target" and how far around it to look, in its pixels) it draws nothing, and gives the name of the muscle there or null.
+export function draw(target, movement, t, find = null) {
   const { width, height } = target, { turn, tilt, box } = movement.view;
   if (canvas.width < width || canvas.height < height) { canvas.width = Math.max(canvas.width, width); canvas.height = Math.max(canvas.height, height); }
-  if (gl.isContextLost()) return;
+  if (gl.isContextLost()) return null;
   const body = pose(skeleton(MALE), movement, t), things = props(movement, body, COLOURS);
+  if (movement.alone) things.count = things.flat = 0; // Only him: nothing in his hands, and no floor
   gl.viewport(0, 0, width, height); gl.depthMask(true);
   gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
   // The shown part keeps its shape and sits in the middle, whatever the shape of the canvas
@@ -165,7 +169,7 @@ export function draw(target, movement, t) {
   const area = [box[0] - (wide - box[2]) / 2, box[1] - (high - box[3]) / 2, wide, high];
   for (const { p, at } of [propProgram, bodyProgram]) { gl.useProgram(p); gl.uniform4f(at('turn'), Math.cos(turn), Math.sin(turn), Math.cos(tilt), Math.sin(tilt)); gl.uniform4f(at('box'), ...area); gl.uniform3f(at('line'), ...rgb(COLOURS.edge)); }
   gl.bindBuffer(gl.ARRAY_BUFFER, propBuffer); gl.bufferData(gl.ARRAY_BUFFER, things.data, gl.DYNAMIC_DRAW);
-  const { at } = bodyProgram, now = effort(movement, t), plain = [...rgb(COLOURS.muscle), 0], paint = [false, true].flatMap((left) => MALE.names.flatMap((name) => { const work = movement.works[name]; return work && !(left && movement.oneSided && !movement.oneSided.includes(name)) ? working(work, now) : plain; }));
+  const { at } = bodyProgram, now = effort(movement, t), plain = [...rgb(COLOURS.muscle), 0], paint = [false, true].flatMap((left) => MALE.names.flatMap((name) => { const work = movement.works[name]; if (movement.paint?.[name]) return [...movement.paint[name], 0]; return work && !(left && movement.oneSided && !movement.oneSided.includes(name)) ? working(work, now) : plain; }));
   gl.uniform4fv(at('bones'), body.matrices); gl.uniform4fv(at('spins'), body.spins); gl.uniform4f(at('tense'), ...body.tense); gl.uniform2f(at('up'), ...body.up); gl.uniform4f(at('blades'), ...body.blades, ...body.bends); gl.uniform4fv(at('flex'), body.flex); gl.uniform4fv(at('paint'), paint);
   gl.uniform3f(at('body'), ...rgb(COLOURS.body));
   // The light comes from above, a little to the viewer's left
@@ -173,6 +177,18 @@ export function draw(target, movement, t) {
   const d = light[2] * ce - light[1] * 0; gl.uniform3f(at('light'), (light[0] * ct - d * st) / l, light[1] / l, (light[0] * st + d * ct) / l);
   gl.uniform1i(at('which'), 0); gl.uniform1i(at('drawn'), 1);
   raise(movement.ahead);
+  if (find) {
+    gl.useProgram(bodyProgram.p); gl.bindVertexArray(bodyShape); gl.cullFace(gl.BACK);
+    gl.uniform1f(at('edge'), 0); gl.uniform1f(at('find'), 1); gl.drawElements(gl.TRIANGLES, count, gl.UNSIGNED_SHORT, 0); gl.uniform1f(at('find'), 0);
+    const r = Math.round(find.reach), size = 2 * r + 1, seen = new Uint8Array(size * size * 4);
+    gl.readPixels(Math.round(find.x) - r, height - Math.round(find.y) - r, size, size, gl.RGBA, gl.UNSIGNED_BYTE, seen);
+    let [name, nearest] = [null, r * r + 1];
+    for (let i = 0; i < size * size; i++) {
+      const [m, check, blue, solid] = seen.subarray(i * 4, i * 4 + 4), far = (i % size - r) ** 2 + (Math.floor(i / size) - r) ** 2;
+      if (far < nearest && MALE.names[m] && check === (m * 97) % 251 && blue === 255 && solid === 255) [name, nearest] = [MALE.names[m], far];
+    }
+    return name;
+  }
   gl.useProgram(propProgram.p); gl.bindVertexArray(propShape);
   gl.uniform1f(propProgram.at('edge'), 0); gl.cullFace(gl.BACK); gl.drawArrays(gl.TRIANGLES, 0, things.count);
   gl.uniform1f(propProgram.at('edge'), OUTLINE); gl.cullFace(gl.FRONT); gl.drawArrays(gl.TRIANGLES, things.flat, things.count - things.flat);
@@ -182,4 +198,5 @@ export function draw(target, movement, t) {
   const paper = target.getContext('2d');
   paper.clearRect(0, 0, width, height);
   paper.drawImage(canvas, 0, canvas.height - height, width, height, 0, 0, width, height);
+  return null;
 }

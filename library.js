@@ -3,7 +3,7 @@
 // person typed is ever replaced. Never rename or remove a key once it is in use.
 import { EXERCISES } from './exercises.js';
 import { MOVEMENTS } from './movements.js';
-import { muscleMap, recoveryMap } from './muscle-map.js';
+import { muscleMap, recoveryMap, tiredness } from './muscle-map.js';
 import { EXERCISE_TEXT } from './text.js';
 
 // A new batch only adds to exercises.js (words) and movements.js (how it moves).
@@ -16,7 +16,7 @@ export const LIBRARY = Object.fromEntries(Object.entries(EXERCISES).map(([key, e
 // Undefined if there is no drawing, or if it came from a newer version of the app.
 export const readyMade = (key) => (key && Object.hasOwn(LIBRARY, key) ? LIBRARY[key] : undefined);
 
-export { recoveryMap };
+export { recoveryMap, tiredness };
 export const musclePicture = (entry) => muscleMap(entry.movement.works);
 
 // The 3D body is large, so it is fetched when the first picture is needed and

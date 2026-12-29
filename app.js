@@ -10,11 +10,12 @@ import {
 import { compareNames, listOf, nameOf, t } from './language.js';
 import { FULL, PARTS, recoveryNow, roughWorks } from './recovery.js';
 import { swipeToRemove } from './swipe.js';
-import { LOCALE } from './text.js';
+import { BODY_PARTS, LOCALE } from './text.js';
+import { bodyView } from './body-view.js';
 import { keepScreenOn, readySound, ringAlarm, stopAlarm } from './device.js';
-import { AT_BOTTOM, LIBRARY, loadFigure, musclePicture, paintFigure, positionAt, readyMade, recoveryMap, shapeOf, showStill } from './library.js';
+import { AT_BOTTOM, LIBRARY, loadFigure, musclePicture, paintFigure, positionAt, readyMade, recoveryMap, tiredness, shapeOf, showStill } from './library.js';
 
-const APP_VERSION = '1.30.0'; // Set by tests/stamp.js.
+const APP_VERSION = '1.31.0'; // Set by tests/stamp.js.
 const app = document.getElementById('app');
 const sheet = document.getElementById('sheet');
 const toastBox = document.getElementById('toast');
@@ -46,6 +47,7 @@ function drawing(path) {
   return box.firstChild;
 }
 const DRAWINGS = {
+  expand: '<path d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7"/>',
   info: '<circle cx="12" cy="12" r="9.5"/><path d="M12 11v6M12 7.200h.01"/>',
   down: '<path d="M6 9.5l6 6 6-6"/>',
   tick: '<path d="M4 12.5l5.5 5.5L20 6.5"/>',
@@ -200,6 +202,7 @@ const SCREENS = {
 
 function render() {
   stopFlash();
+  closeBody();
   closeSheet();
   if (undoPlace !== null && undoPlace !== location.hash) hideToast();
   learnWeights(data.sessions, data.exercises);
@@ -465,6 +468,7 @@ const waitingList = (muscles, onPick) => h('dl', { class: 'waiting' }, [...new S
 
 // Flashes a muscle on the map, front and back, until something else is tapped. With reduced motion it stays lit (style.css).
 let stopFlash = () => {};
+let justStopped = false;
 function flashMuscle(map, name, onStop) {
   stopFlash();
   const parts = [...map.querySelectorAll('[data-muscle]')].filter((path) => PARTS[name].includes(path.dataset.muscle));
@@ -474,7 +478,12 @@ function flashMuscle(map, name, onStop) {
   let from = null;
   const listening = new AbortController();
   const listen = (type, act) => document.addEventListener(type, act, { capture: true, signal: listening.signal });
-  const tapped = (event) => { if (!event.target.closest?.('.waiting .link')) stopFlash(); }; // Another name moves the flash itself.
+  const tapped = (event) => {
+    if (event.target.closest?.('.waiting .link')) return;
+    justStopped = true; // This tap only ends the flash, so on the body it doesn't also open the big one.
+    setTimeout(() => { justStopped = false; }, 400);
+    stopFlash();
+  }; // Another name moves the flash itself.
   listen('pointerdown', (event) => { from = event; });
   listen('pointercancel', () => { from = null; });
   listen('pointerup', (event) => { if (from && Math.hypot(event.clientX - from.clientX, event.clientY - from.clientY) < 10) tapped(event); });
@@ -493,6 +502,35 @@ function recoveryPicture(levels) {
   return map;
 }
 
+// The big 3D body, over the whole screen. A tapped muscle pulses and is explained below it.
+let closeBody = () => {};
+function openBody({ levels, days }) {
+  const canvas = h('canvas', { role: 'img', 'aria-label': t('bodyPicture') });
+  const about = h('div', { class: 'about-muscle', role: 'status' });
+  const again = h('button', { type: 'button', class: 'back-view', hidden: true, onclick: () => { view.reset(); again.hidden = true; } }, t('resetView'));
+  const stage = h('div', { class: 'body-stage', 'aria-busy': 'true' }, canvas, turnArrow(), again);
+  const screen = h('dialog', { class: 'body-screen', 'aria-label': t('recovery') },
+    h('div', { class: 'head' }, h('h2', { class: 'grow' }, t('recovery')), h('button', { type: 'button', class: 'icon', 'aria-label': t('close'), autofocus: true, onclick: () => closeBody() }, '✕')),
+    stage, recoveryScale(), about);
+  let view;
+  const explain = (name) => {
+    const part = name && BODY_PARTS[name];
+    about.replaceChildren(...(part ? [h('h3', {}, part.name), h('p', { class: 'muted' }, t('muscleWhere', { name: part.full, where: part.where })), h('p', {}, part.does),
+      h('p', { class: `ready ${days[name] ? '' : 'fresh'}` }, days[name] ? t('muscleReady', { days: daysText(days[name]) }) : t('muscleFresh'))] : [h('p', { class: 'muted' }, t('bodyHelp'))]));
+  };
+  explain(null);
+  closeBody = () => { closeBody = () => {}; screen.close(); screen.remove(); };
+  screen.addEventListener('cancel', (e) => { e.preventDefault(); closeBody(); });
+  document.body.append(screen);
+  screen.showModal();
+  const colours = Object.fromEntries(Object.keys(BODY_PARTS).map((name) => [name, tiredness(levels[name] || 0).map((v) => v / 255)]));
+  loadFigure().then(({ draw }) => { if (screen.open) view = bodyView(canvas, draw, colours, explain, (moving) => { stage.classList.toggle('turning', moving); if (moving) again.hidden = false; }); })
+    .catch(() => { stage.replaceChildren(h('p', { class: 'muted' }, t('bodyFailed'))); about.replaceChildren(); })
+    .finally(() => stage.removeAttribute('aria-busy'));
+}
+
+const recoveryScale = () => h('div', { class: 'scale' }, h('span', {}, t('recoveryScale', { n: 1 })), h('span', { class: 'scale-bar', 'aria-hidden': 'true' }), h('span', {}, t('recoveryScale', { n: FULL })));
+
 function recoveryInfo() {
   const { main, helping, comeback } = recoveryDays();
   return [t('infoRecoveryGuide'), t('infoRecoveryColour', { full: FULL }), t('infoRecoveryEffort'), t('infoRecoveryFade', { main: daysText(main), helping: daysText(helping) }),
@@ -502,9 +540,12 @@ const recoveryHeading = () => h('div', { class: 'explained' }, h('h2', {}, t('re
 
 // Nearly fills the screen, but always leaves the top of what comes next in view (style.css).
 function recoveryCard() {
-  const { levels, waiting } = recovering();
+  const now = recovering();
+  const { levels, waiting } = now;
   const map = recoveryPicture(levels);
-  const scale = h('div', { class: 'scale' }, h('span', {}, t('recoveryScale', { n: 1 })), h('span', { class: 'scale-bar', 'aria-hidden': 'true' }), h('span', {}, t('recoveryScale', { n: FULL })));
+  map.append(h('button', { type: 'button', class: 'open-body', 'aria-label': t('openBody'), onclick: () => { if (!justStopped) openBody(now); } },
+    h('span', {}, drawing(DRAWINGS.expand), t('bodyShort'))));
+  const scale = recoveryScale();
   // The words take the scale's place while the muscle flashes, so that nothing moves.
   const words = h('p', { class: 'where', role: 'status' });
   const show = (name) => {
@@ -688,12 +729,17 @@ const learnedTurning = () => { try { localStorage.setItem(TURNED, '1'); } catch 
 const TURN_PER_POINT = 0.011; // Radians: a swipe across the picture turns the figure most of the way round.
 
 // The moving figure. It stops by itself when the sheet closes or shows something else.
+// The curved arrow under his feet, wherever he can be turned. It fades while he turns (style.css).
+function turnArrow() {
+  return svgBox('turn-arrow', '<svg viewBox="0 0 140 34" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 9C34 31 106 31 128 9M24 8.500 12 9l-.500 12M116 8.500 128 9l.500 12"/></svg>');
+}
+
 function movingFigure(entry) {
   const { alt } = entry.movement;
   const canvas = h('canvas', { role: 'img', style: `aspect-ratio: ${shapeOf(entry)}` });
   const hint = h('p', { class: 'turn-hint', 'aria-hidden': 'true', hidden: true }, t('dragToTurn'));
   const back = h('button', { type: 'button', class: 'back-view', hidden: true, onclick: () => { spin = 0; back.hidden = true; repaint(); } }, t('resetView'));
-  const stage = h('div', { class: 'figure turns', 'aria-busy': 'true' }, canvas, hint, back);
+  const stage = h('div', { class: 'figure turns', 'aria-busy': 'true' }, canvas, turnArrow(), hint, back);
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   let playing = !calm;
   let clock = 0;
@@ -734,6 +780,7 @@ function movingFigure(entry) {
       if (Math.abs(across) < 6 || Math.abs(across) < Math.abs(e.clientY - drag.y)) return;
       drag = { ...drag, x: e.clientX, turning: true };
       stage.setPointerCapture(e.pointerId);
+      stage.classList.add('turning');
       hint.hidden = true;
       back.hidden = false;
       learnedTurning();
@@ -742,7 +789,7 @@ function movingFigure(entry) {
     spin = drag.spin + across * TURN_PER_POINT; // The side facing the person follows the finger.
     repaint();
   });
-  for (const end of ['pointerup', 'pointercancel']) stage.addEventListener(end, (e) => { if (e.isPrimary) drag = null; });
+  for (const end of ['pointerup', 'pointercancel']) stage.addEventListener(end, (e) => { if (e.isPrimary) { drag = null; stage.classList.remove('turning'); } });
   const play = button('', () => (playing ? pause() : resume()), 'play');
   const ends = entry.ends.map((text, end) => button(text, () => { clock = end ? 0 : AT_BOTTOM; position = end; pause(); paint(); }));
   function showState() {
@@ -1722,11 +1769,11 @@ async function importBackup(file) {
 
 // Shows a new status without closing anything that is open.
 function redrawIfIdle() {
-  if (!sheet.open && ['', '#home', '#backup'].includes(location.hash)) refresh();
+  if (!sheet.open && !document.querySelector('.body-screen') && ['', '#home', '#backup'].includes(location.hash)) refresh();
 }
 
 // The colours fade by the hour, so they are redrawn when the app is opened again.
-document.addEventListener('visibilitychange', () => { if (!document.hidden && data && !sheet.open && ['', '#home'].includes(location.hash)) refresh(); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden && data && !sheet.open && !document.querySelector('.body-screen') && ['', '#home'].includes(location.hash)) refresh(); });
 
 let updating = false;
 function useUpdate() {
