@@ -566,7 +566,7 @@ export const EXERCISES = {
     main: 'quads (front of thighs), glutes', helping: 'adductors, erectors, abs, hamstrings', ends: ['Down', 'Up'],
     steps: [
       'Use a rack with its safety pins just below your lowest point. Set the bar at mid-chest height.',
-      'Rest the bar on the front of your shoulders, close to your throat but not pressing on it. Hold it just outside your shoulders, elbows forward and up.',
+      'Rest the bar on the front of your shoulders, close to your throat but not pressing on it. Hold it just outside your shoulders, elbows pointing well forward.',
       'Your shoulders carry the bar, so your fingers only need to hook it. If your wrists hurt, cross your arms and hold it from above.',
       'Step back, feet shoulder-width apart, toes out a little. Breathe in and sit straight down, chest up, until your thighs are about level with the floor.',
       'Breathe out and push through your whole foot to stand, elbows leading. If you can’t get up, lower the bar onto the pins.',
