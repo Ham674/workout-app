@@ -84,7 +84,7 @@ nav.tabs button[aria-current] { color: var(--ink); background: var(--chalk); }
 .last-note { font-size: 16px; white-space: pre-wrap; overflow-wrap: anywhere; }
 .last-note b { color: var(--dust); font-weight: 600; }
 
-.sets { display: grid; gap: 12px; }
+.sets { display: grid; gap: 12px; margin-inline: -6px; padding-inline: 6px; overflow-x: clip; }
 .set { display: grid; grid-template-columns: 52px minmax(0, 1fr) minmax(0, .8fr) 60px; gap: 8px; align-items: center; }
 .sets.plain .set { grid-template-columns: 52px minmax(0, 1fr) minmax(0, 1fr); }
 .kind { height: 60px; border-radius: 12px; background: var(--field); font-size: 21px; font-weight: 750; line-height: 1; }
@@ -156,7 +156,7 @@ fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
 
 .list { display: grid; background: var(--card); border-radius: 16px; overflow: hidden; }
 .row { min-height: 68px; padding: 10px 16px; display: flex; gap: 12px; align-items: center; text-align: left; width: 100%; }
-.row + .row { border-top: 1px solid var(--line); }
+.list > * + * { border-top: 1px solid var(--line); }
 .row .grow { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .row strong { display: block; font-size: 19px; }
 .facts { display: grid; gap: 10px; margin: 0; }
@@ -208,3 +208,14 @@ html:has(dialog[open]) { overflow: hidden; }
 .previous span { white-space: nowrap; }
 .target { min-height: 36px; padding: 6px 12px; border-radius: 18px; border: 1px solid var(--green); color: var(--green); font-size: 16px; font-weight: 700; white-space: nowrap; }
 .previous { flex-wrap: wrap; row-gap: 4px; }
+
+/* Swiping left slides a row aside, and its Remove button comes in from the right. */
+main, .sheet { overflow-x: clip; }
+.swipes { position: relative; touch-action: pan-y pinch-zoom; transition: transform .18s ease-out; }
+.swipes.sliding { transition: none; }
+.swipe-remove { position: absolute; top: 0; bottom: 0; left: calc(100% + 8px); width: 88px; border-radius: 12px; background: var(--red); color: var(--ink); font-size: 17px; font-weight: 700; text-align: center; }
+.card > .swipe-remove { display: grid; align-content: start; justify-content: center; padding-top: 30px; border-radius: 16px; }
+#toast button { margin: -8px -10px -8px 10px; padding: 0 12px; min-height: 44px; font-weight: 800; text-decoration: underline; }
+
+.units { display: grid; grid-template-columns: 1fr 76px 76px; gap: 10px; align-items: center; font-weight: 650; }
+.units .button[aria-pressed=true] { background: var(--chalk); color: var(--ink); }

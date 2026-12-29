@@ -1,8 +1,10 @@
 // Rules about the data itself: no screens and no storage in here.
+import { showDay, showDecimal, nameOf, t } from './language.js';
 
 export const DATA_VERSION = 2;
 export const STORES = ['exercises', 'images', 'templates', 'sessions', 'bodyweight', 'meta'];
-export const SET_TYPES = { normal: 'Normal', warmup: 'Warm-up', drop: 'Drop set' };
+// Set types, labels, equipment, muscles and sections are saved by these names. What the screen calls them is in text.js.
+export const SET_TYPES = ['normal', 'warmup', 'drop'];
 export const DEFAULT_LABELS = ['Heavy', 'Maintenance', 'Light'];
 export const EQUIPMENT = ['Barbell', 'Dumbbell', 'Machine', 'Cable', 'Bodyweight', 'Smith machine', 'Kettlebell', 'Other'];
 export const MUSCLES = ['Chest', 'Shoulders', 'Triceps', 'Biceps', 'Forearms', 'Upper back', 'Lats', 'Traps',
@@ -34,7 +36,40 @@ export function parseReps(text) {
   return /^\d{1,3}$/.test(clean) ? Number(clean) : null;
 }
 
-export const showNumber = (value) => (value === null || value === undefined ? '' : String(value));
+export const showNumber = (value) => (value === null || value === undefined ? '' : showDecimal(value));
+
+// ---------- Kilograms and pounds ----------
+
+// Every weight is saved in kg, always, also in backups. Pounds are only a way of typing and showing them, so
+// switching never changes anything saved. A weight typed in pounds is saved unrounded and so comes back exactly.
+export const UNITS = ['kg', 'lb'];
+const KG_IN = { kg: 1, lb: 0.45359237 };
+let unit = 'kg';
+export const unitNow = () => unit;
+export function useUnit(name) { unit = UNITS.includes(name) ? name : 'kg'; }
+
+const round = (value, places) => Math.round(value * 10 ** places) / 10 ** places;
+export const toKg = (shown) => (shown === null ? null : shown * KG_IN[unit]);
+// The weight in today's unit, and whether it was typed in that unit rather than converted from the other one.
+function inUnit(kg) {
+  const exact = kg / KG_IN[unit];
+  const value = round(exact, 3);
+  return { value, typed: Math.abs(exact - value) < 1e-7 };
+}
+
+// A converted weight shows one decimal: 62.5 kg is 137.8 lb.
+export function showWeight(kg) {
+  if (kg === null || kg === undefined) return '';
+  const { value, typed } = inUnit(kg);
+  return showNumber(typed ? value : round(value, 1));
+}
+
+// One step up or down. From a converted weight it goes to a whole number of steps, as 142.8 lb can't be loaded.
+function moveWeight(kg, step, direction) {
+  const { value, typed } = inUnit(kg);
+  const moved = value + direction * step;
+  return toKg(round(typed ? moved : Math.max(1, Math.round(moved / step)) * step, 3));
+}
 
 export function localDate(when = new Date()) {
   const pad = (n) => String(n).padStart(2, '0');
@@ -47,12 +82,12 @@ export function showDate(date, long = false) {
     ? { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }
     : { weekday: 'short', day: 'numeric', month: 'short' };
   if (!long && y !== new Date().getFullYear()) options.year = 'numeric';
-  return new Intl.DateTimeFormat('en-GB', options).format(new Date(y, m - 1, d));
+  return showDay(new Date(y, m - 1, d), options);
 }
 
 export function showSet(set) {
   if (set.reps === null) return '';
-  return set.weight === null ? `${set.reps} reps` : `${showNumber(set.weight)} kg × ${set.reps}`;
+  return set.weight === null ? t('reps', { n: set.reps }) : t('weightAndReps', { weight: showWeight(set.weight), unit: nameOf('units', unit), reps: set.reps });
 }
 
 // ---------- Sets and history ----------
@@ -101,9 +136,14 @@ export function matchingSet(last, sets, index) {
 
 // The rule Ham chose. The last normal set goes to failure and decides what happens next time.
 export const RULE = { upFrom: 12, downBelow: 8, aim: 12, early: 10 };
-const STEPS = { Barbell: 2.5, 'Smith machine': 2.5, Dumbbell: 2, Kettlebell: 4, Machine: 5, Cable: 5 };
-export const usualStep = (equipment) => (Object.hasOwn(STEPS, equipment) ? STEPS[equipment] : 2.5);
-export const stepOf = (exercise) => exercise.step || usualStep(exercise.equipment);
+// Steps are in today's unit. Each unit has its own, because gyms with pounds have different weights.
+const STEPS = {
+  kg: { Barbell: 2.5, 'Smith machine': 2.5, Dumbbell: 2, Kettlebell: 4, Machine: 5, Cable: 5, usual: 2.5 },
+  lb: { Barbell: 5, 'Smith machine': 5, Dumbbell: 5, Kettlebell: 10, Machine: 10, Cable: 10, usual: 5 },
+};
+export const usualStep = (equipment) => (Object.hasOwn(STEPS[unit], equipment) ? STEPS[unit][equipment] : STEPS[unit].usual);
+export const stepField = () => (unit === 'lb' ? 'stepLb' : 'step'); // Where an exercise keeps its own step.
+export const stepOf = (exercise) => exercise[stepField()] || usualStep(exercise.equipment);
 
 // Heavy gets suggestions and every other label repeats last time, until switched for one exercise.
 export const suggestsFor = (exercise, label) => (label === 'Heavy') !== (exercise.switched || []).includes(label);
@@ -121,14 +161,14 @@ export function suggest(last, sets, step, rule = RULE) {
   // More sets today than last time: the extra ones start at the last weight, as fillSets does.
   const weights = Array.from({ length: sets.filter((s) => s.type === 'normal').length }, (_, i) => before[Math.min(i, before.length - 1)].weight);
   const same = { change: 'same', reps };
-  if (!weights.length || weights.some((w) => !w)) return same;
+  if (!weights.length || weights.some((w) => !w)) return { ...same, change: reps < rule.aim ? 'sameNoWeight' : 'beat' };
   const end = weights.length - 1;
-  const to = (change, position, by) => ({ change, reps, position, from: weights[position], weight: Math.round((weights[position] + by) * 1000) / 1000 });
-  if (reps < rule.downBelow) return weights[end] > step ? to('down', end, -step) : same;
+  const to = (change, position, direction) => ({ change, reps, position, from: weights[position], weight: moveWeight(weights[position], step, direction) });
+  if (reps < rule.downBelow) return inUnit(weights[end]).value > step ? to('down', end, -1) : same;
   if (reps < rule.upFrom) return same;
   const top = Math.max(...weights);
   const below = weights.findLastIndex((w) => w < top);
-  return to('up', below < 0 ? end : below, step);
+  return to('up', below < 0 ? end : below, 1);
 }
 
 // Today's target for each normal set, in order, or null with nothing to go on. The weights are last time's with
@@ -184,10 +224,18 @@ export function fillSets(sets, last, firstTime = []) {
 }
 
 // An exercise starts with these, or with as many as were done last time if that was more.
-export const DEFAULT_SETS = { warmup: 2, normal: 4 };
+export const DEFAULT_SETS = { warmup: 1, normal: 4 };
 export function defaultShape(last = null) {
   const done = (type) => (last ? last.sets.filter((s) => s.type === type).length : 0);
   return ['warmup', 'normal', 'drop'].flatMap((type) => Array.from({ length: Math.max(DEFAULT_SETS[type] || 0, done(type)) }, () => ({ type })));
+}
+
+// Routines made before a warm-up was the default get one for each exercise without. Returns the changed routines.
+export function giveWarmups(templates) {
+  const without = (item) => !item.sets.some((s) => s.type === 'warmup');
+  const changed = templates.filter((template) => template.items.some(without));
+  for (const { items } of changed) for (const item of items.filter(without)) addWarmup(item.sets, { type: 'warmup', weight: null, reps: null });
+  return changed;
 }
 
 // Warm-ups go after the warm-ups already there, ahead of the main sets.
@@ -271,7 +319,7 @@ export function finishSession(session, countEverything) {
 export function copyTemplate(template) {
   const copy = structuredClone(template);
   copy.id = newId();
-  copy.name = `${template.name} copy`;
+  copy.name = t('copyName', { name: template.name });
   copy.items.forEach((item) => { item.id = newId(); });
   copy.createdAt = new Date().toISOString();
   return copy;
@@ -316,19 +364,19 @@ const isAmount = (v) => v === null || (typeof v === 'number' && Number.isFinite(
 // Returns { exportedAt, data } or throws an error written for Ham to read.
 export function readFile(text) {
   let file;
-  try { file = JSON.parse(text); } catch { throw new Error('This isn’t a workout file, or it is damaged.'); }
+  try { file = JSON.parse(text); } catch { throw new Error(t('fileUnreadable')); }
   if (!file || file.app !== FILE_MARK || file.kind !== 'backup' || !file.data) {
-    throw new Error('This file didn’t come from the workout app.');
+    throw new Error(t('fileForeign'));
   }
-  if (!Number.isInteger(file.dataVersion) || file.dataVersion < 1) throw new Error('This file is damaged: it has no version.');
-  if (file.dataVersion > DATA_VERSION) throw new Error('This file came from a newer version of the app. Update the app, then try again.');
+  if (!Number.isInteger(file.dataVersion) || file.dataVersion < 1) throw new Error(t('fileNoVersion'));
+  if (file.dataVersion > DATA_VERSION) throw new Error(t('fileTooNew'));
   checkData(file.data);
   const data = upgradeData(file.data, file.dataVersion);
   return { exportedAt: file.exportedAt, data };
 }
 
 function checkData(data) {
-  const bad = (where) => { throw new Error(`This file is damaged (${where}). Nothing was changed.`); };
+  const bad = (where) => { throw new Error(t('fileDamaged', { part: nameOf('fileParts', where) })); };
   for (const store of STORES) {
     if (!Array.isArray(data[store])) bad(store);
     const key = store === 'meta' ? 'key' : 'id';
@@ -343,7 +391,7 @@ function checkData(data) {
       if (!item || !isText(item.id) || !isText(item.label) || !known.has(item.exerciseId) || !Array.isArray(item.sets)) bad(where);
       if (logged && !isText(item.note)) bad(where);
       for (const set of item.sets) {
-        if (!set || !Object.hasOwn(SET_TYPES, set.type) || !isAmount(set.weight) || !isAmount(set.reps)) bad(where);
+        if (!set || !SET_TYPES.includes(set.type) || !isAmount(set.weight) || !isAmount(set.reps)) bad(where);
         if (logged && (!isText(set.id) || typeof set.done !== 'boolean')) bad(where);
       }
     }
@@ -351,7 +399,7 @@ function checkData(data) {
   for (const e of data.exercises) {
     if (!isText(e.name) || !isText(e.equipment) || !isText(e.pinned) || !isText(e.description) || !Array.isArray(e.muscles) || !e.muscles.every(isText)) bad('exercises');
     if (e.drawing !== undefined && !isText(e.drawing)) bad('exercises');
-    if (e.step !== undefined && !(isAmount(e.step) && e.step)) bad('exercises');
+    for (const step of [e.step, e.stepLb]) if (step !== undefined && !(isAmount(step) && step)) bad('exercises');
     if (e.switched !== undefined && !(Array.isArray(e.switched) && e.switched.every(isText))) bad('exercises');
   }
   for (const i of data.images) {
@@ -374,5 +422,7 @@ function checkData(data) {
   const rest = data.meta.find((m) => m.key === 'rest');
   const autofill = data.meta.find((m) => m.key === 'autofill');
   if (autofill && typeof autofill.value !== 'boolean') bad('autofill');
+  const saved = data.meta.find((m) => m.key === 'unit');
+  if (saved && !UNITS.includes(saved.value)) bad('unit');
   if (rest && !(rest.value && Number.isInteger(rest.value.seconds) && rest.value.seconds > 0)) bad('rest timer');
 }

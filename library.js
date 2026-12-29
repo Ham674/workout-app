@@ -4,10 +4,14 @@
 import { EXERCISES } from './exercises.js';
 import { MOVEMENTS } from './movements.js';
 import { muscleMap } from './muscle-map.js';
+import { EXERCISE_TEXT } from './text.js';
 
 // A new batch only adds to exercises.js (words) and movements.js (how it moves).
 // Fixes there reach everyone who already added the exercise.
-export const LIBRARY = Object.fromEntries(Object.entries(EXERCISES).map(([key, entry]) => [key, { ...entry, movement: MOVEMENTS[key] }]));
+export const LIBRARY = Object.fromEntries(Object.entries(EXERCISES).map(([key, entry]) => {
+  const { alt = MOVEMENTS[key].alt, ...words } = EXERCISE_TEXT[key] || {};
+  return [key, { ...entry, ...words, movement: { ...MOVEMENTS[key], alt } }];
+}));
 
 // Undefined if there is no drawing, or if it came from a newer version of the app.
 export const readyMade = (key) => (key && Object.hasOwn(LIBRARY, key) ? LIBRARY[key] : undefined);
