@@ -742,7 +742,7 @@ export const EXERCISES = {
       'Tighten your stomach and tuck your hips under, so your lower back is slightly rounded. Keep your arms straight.',
       'Breathe in and roll the bar slowly forward, moving your hips along with it. Stop before your lower back starts to sag.',
       'Breathe out and pull the bar back with your stomach until your shoulders are over it again.',
-      'This is hard. Start with short rolls, and go further as you get stronger instead of adding weight. Stop if your lower back hurts.',
+      'The picture shows the full version, which is hard. Start with short rolls and go further as you get stronger, not heavier. Stop if your lower back hurts.',
     ],
   },
   'machine-leg-press': {

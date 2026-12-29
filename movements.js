@@ -670,10 +670,10 @@ export const MOVEMENTS = {
   // Kneeling. The knees stay where they are, the hips go forward with the shoulders, and the bar rolls along the floor on its plates.
   'barbell-ab-rollout': {
     ahead: true,
-    ...STANDING, view: { turn: -0.4, tilt: 0.1, box: [-72.3, -166.2, 260.9, 244.5] }, alt: ['Kneeling and stretched out low above the floor, arms straight, barbell rolled far forward', 'Kneeling with the shoulders above the barbell, arms straight'],
-    floor: [-66, 170], effort: { peak: 0.1, start: 0.95, end: 0.3 }, barbell: { plate: 16 },
+    ...STANDING, view: { turn: -0.4, tilt: 0.1, box: [-72.4, -169.1, 267.3, 250.5] }, alt: ['Knees on the floor, body stretched out in one long line just above it, arms straight, barbell rolled far forward', 'Kneeling with the shoulders above the barbell, arms straight'],
+    floor: [-66, 180], effort: { peak: 0.1, start: 0.95, end: 0.3 }, barbell: { plate: 16 },
     works: { 'Upper abs': main(), 'Lower abs': main(0.9), Obliques: help(0.8), Lats: help(0.6), 'Triceps, inner': help(0.4), Serratus: help(0.4) },
-    body: (t) => { const k = 1 - ROLL(t), a = degrees(blend(2, 55, k)); return { angle: degrees(blend(146, 184, k)), round: degrees(blend(26, 12, k)), hips: [45.2 * Math.sin(a), 5.4 + 45.2 * Math.cos(a)], look: degrees(-6), legs: { knee: [1, -1, 0.1], hooked: { thigh: [-Math.sin(a), -Math.cos(a), 0.05], shin: [-1, 0.02, 0], point: POINT } } }; },
+    body: (t) => { const k = 1 - ROLL(t), a = degrees(blend(2, 71, k)); return { angle: degrees(blend(146, 176, k)), round: degrees(blend(26, 6, k)), hips: [45.2 * Math.sin(a), blend(5.4, 6.6, k) + 45.2 * Math.cos(a)], look: degrees(-6), legs: { knee: [1, -1, 0.1], hooked: { thigh: [-Math.sin(a), -Math.cos(a), 0.05], shin: [-1, 0.02, 0], point: POINT } } }; },
     arms: () => ({ roll: [16, 22], grip: [0, 0, 1], elbow: [0, -0.3, 1] }),
   },
   'machine-leg-press': {
