@@ -492,7 +492,7 @@ export function addHeavier(item, exercise) {
 }
 
 // Warm-ups are worked out from today's main weight, whatever last time's were, unless that is switched off (meta 'warmups').
-// They climb evenly between these shares of it. Sources: the note on 1.29.0 in tests/README.md.
+// They climb evenly between these shares of it. Sources: the note on 1.30.0 in tests/README.md.
 const WARMUP_SHARES = { only: 0.55, first: 0.4, second: 0.6, last: 0.75 };
 const LONG_BAR = { kg: 20, lb: 45 };
 let moves = true;
@@ -524,7 +524,7 @@ function lighter(main, share, exercise) {
     // The long bar where it isn't much more than the share, and otherwise a short one with a fixed weight.
     const bar = LONG_BAR[unit];
     if (part < bar) value = bar <= whole * (share + 0.1) ? bar : down(unit === 'kg' ? 5 : 10);
-    if (part < 10) value = 10;
+    value = Math.max(value, unit === 'kg' ? WARMUP_WEIGHTS[exercise.drawing] || OWN_WARMUPS.Barbell : 10); // Some arm exercises start with less than 10 kg.
   }
   return value < whole ? toKg(round(value, 3)) : main;
 }
