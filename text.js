@@ -286,7 +286,7 @@ export const TEXT = {
   infoWarmup: 'A lighter set to get your muscles and joints ready. It’s saved, but never changes your targets.',
   infoNormal: 'A main set. Where suggestions are on, your last main set decides the weights next time.',
   infoDrop: 'Straight after a main set, lower the weight and keep going without resting. It’s saved, but never changes your targets.',
-  warmupsMove: 'Warm-ups follow your main weight',
+  warmupsMove: 'Work out warm-ups',
   warmupsMoveHelp: 'Each time, your warm-up weights are worked out from that day’s first main set. One warm-up is a bit over half of it. Two are about 40% and 60%. More of them climb evenly up to 75%.',
   warmupsMoveOff: 'Turn this off to repeat the warm-ups from last time. It takes effect in your next workout.',
   infoAutofillOnce: 'It happens once for each, so later changes stay in their own set. Ticked sets never change.',
