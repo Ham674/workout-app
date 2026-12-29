@@ -8,13 +8,13 @@ import {
   beginnerNow, beginnerSessions, nextTry, safeToFail, settled, takeGoal, useBeginner, fillUsual, followWarmup, judge, moreWarmup, addHeavier, learnWeights, spreadWeights,
 } from './model.js';
 import { compareNames, listOf, nameOf, t } from './language.js';
-import { FULL, recoveryNow, roughWorks } from './recovery.js';
+import { FULL, PARTS, recoveryNow, roughWorks } from './recovery.js';
 import { swipeToRemove } from './swipe.js';
 import { LOCALE } from './text.js';
 import { keepScreenOn, readySound, ringAlarm, stopAlarm } from './device.js';
 import { AT_BOTTOM, LIBRARY, loadFigure, musclePicture, paintFigure, positionAt, readyMade, recoveryMap, shapeOf, showStill } from './library.js';
 
-const APP_VERSION = '1.24.1'; // Set by tests/stamp.js.
+const APP_VERSION = '1.25.0'; // Set by tests/stamp.js.
 const app = document.getElementById('app');
 const sheet = document.getElementById('sheet');
 const toastBox = document.getElementById('toast');
@@ -417,8 +417,24 @@ const recoveryDays = () => { const saved = savedMeta('recovery'); return isRecov
 const recovering = () => recoveryNow(data.sessions, data.exercises, (e) => readyMade(e.drawing)?.movement.works || roughWorks(e.muscles), recoveryDays());
 const daysText = (n) => t('days', { n });
 // The muscles that are fresh on the same day share a line, so that the list stays short beside the map.
-const waitingList = (muscles) => h('dl', { class: 'waiting' }, [...new Set(muscles.map((m) => m.days))].sort((a, b) => a - b).map((days) => h('div', {},
-  h('dt', {}, daysText(days)), h('dd', {}, listOf(muscles.filter((m) => m.days === days).map((m) => nameOf('muscles', m.name)))))));
+// Each name is a link that shows where the muscle is.
+const waitingList = (muscles, onPick) => h('dl', { class: 'waiting' }, [...new Set(muscles.map((m) => m.days))].sort((a, b) => a - b).map((days) => h('div', {},
+  h('dt', {}, daysText(days)), h('dd', {}, muscles.filter((m) => m.days === days).map((m, i, all) => h('span', {},
+    h('button', { type: 'button', class: 'link', onclick: () => onPick(m.name) }, nameOf('muscles', m.name)), i < all.length - 1 && t('comma')))))));
+
+// Flashes a muscle on the map, front and back. With reduced motion it stays lit for the same time (style.css).
+const FLASHING = 3200; // As long as the animation in style.css.
+const EXPLAINED = 8000;
+let flashTimer;
+function flashMuscle(map, name) {
+  clearTimeout(flashTimer);
+  map.querySelectorAll('.flash').forEach((path) => path.classList.remove('flash'));
+  map.getBoundingClientRect(); // Starts the flashing again when the same name is tapped twice.
+  const parts = [...map.querySelectorAll('[data-muscle]')].filter((path) => PARTS[name].includes(path.dataset.muscle));
+  parts.forEach((path) => path.classList.add('flash'));
+  map.scrollIntoView({ block: 'nearest' });
+  flashTimer = setTimeout(() => parts.forEach((path) => path.classList.remove('flash')), FLASHING);
+}
 
 function recoveryPicture(levels) {
   const map = svgBox('figure map', recoveryMap(levels));
@@ -436,9 +452,20 @@ const recoveryHeading = () => h('div', { class: 'explained' }, h('h2', {}, t('re
 // Nearly fills the screen, but always leaves the top of what comes next in view (style.css).
 function recoveryCard() {
   const { levels, waiting } = recovering();
-  return h('section', { class: 'card recovery' }, recoveryHeading(), recoveryPicture(levels),
-    h('div', { class: 'scale' }, h('span', {}, t('recoveryScale', { n: 1 })), h('span', { class: 'scale-bar', 'aria-hidden': 'true' }), h('span', {}, t('recoveryScale', { n: FULL }))),
-    waiting.length ? [h('h3', {}, t('stillTired')), waitingList(waiting)] : h('p', { class: 'muted' }, t('allFresh')));
+  const map = recoveryPicture(levels);
+  const scale = h('div', { class: 'scale' }, h('span', {}, t('recoveryScale', { n: 1 })), h('span', { class: 'scale-bar', 'aria-hidden': 'true' }), h('span', {}, t('recoveryScale', { n: FULL })));
+  // The words take the scale's place for a while, so that nothing moves.
+  const words = h('p', { class: 'where', role: 'status' });
+  let wordsTimer;
+  const show = (name) => {
+    flashMuscle(map, name);
+    words.textContent = t('muscleWhere', { name: nameOf('muscles', name), where: nameOf('muscleWhere', name) });
+    scale.classList.add('away');
+    clearTimeout(wordsTimer);
+    wordsTimer = setTimeout(() => { words.textContent = ''; scale.classList.remove('away'); }, EXPLAINED);
+  };
+  return h('section', { class: 'card recovery' }, recoveryHeading(), map, h('div', { class: 'under-map' }, scale, words),
+    waiting.length ? [h('h3', {}, t('stillTired')), waitingList(waiting, show)] : h('p', { class: 'muted' }, t('allFresh')));
 }
 
 function recoveryEditor() {

@@ -71,6 +71,7 @@ export const TEXT = {
   allFresh: 'All fresh. Muscles colour in as you tick sets.',
   stillTired: 'Fresh in about',
   days: { one: '{n} day', other: '{n} days' },
+  muscleWhere: '{name}: {where}',
   recoveryScale: { one: '{n} hard set', other: '{n} or more' },
   infoRecoveryGuide: 'This is a guide, not a measurement. It’s worked out from the sets you tick, so go by how you feel too.',
   infoRecoveryColour: 'One hard set turns a muscle light pink, and {full} turn it fully red. Helping muscles get half as much or less.',
@@ -466,6 +467,13 @@ export const NAMES = {
   muscles: {
     Chest: 'Chest', Shoulders: 'Shoulders', Triceps: 'Triceps', Biceps: 'Biceps', Forearms: 'Forearms', 'Upper back': 'Upper back', Lats: 'Lats', Traps: 'Traps',
     'Lower back': 'Lower back', Core: 'Core', Glutes: 'Glutes', Quads: 'Quads', Hamstrings: 'Hamstrings', Adductors: 'Adductors', Calves: 'Calves',
+  },
+  // Where each muscle is, in plain words. Short enough for one line on a phone.
+  muscleWhere: {
+    Chest: 'the front of your upper body', Shoulders: 'the tops of your arms', Triceps: 'the backs of your upper arms', Biceps: 'the fronts of your upper arms',
+    Forearms: 'between elbow and wrist', 'Upper back': 'around your shoulder blades', Lats: 'the sides of your back', Traps: 'from your neck to mid-back',
+    'Lower back': 'just above your hips', Core: 'your stomach and sides', Glutes: 'your bum', Quads: 'the fronts of your thighs',
+    Hamstrings: 'the backs of your thighs', Adductors: 'your inner thighs', Calves: 'the backs of your lower legs',
   },
   sections: {
     Chest: 'Chest', Back: 'Back', Shoulders: 'Shoulders', Biceps: 'Biceps', Triceps: 'Triceps', Forearms: 'Forearms', Legs: 'Legs', Core: 'Core',
