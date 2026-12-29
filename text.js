@@ -126,6 +126,7 @@ export const TEXT = {
   muscles: 'Muscles',
   mainMuscles: 'Main: ',
   helpingMuscles: 'Helping: ',
+  worksMost: ' (most)', // After the part of a muscle that an exercise works clearly more than the other part
   muscleMap: 'Front and back of the body, with working muscles coloured',
   imageOf: '{name}, image {n}',
 

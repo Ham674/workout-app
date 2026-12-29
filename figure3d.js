@@ -16,7 +16,7 @@ const rgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 25
 const OUTLINE = 1.05; // Width of the dark outline
 // A working muscle keeps a faint tint when it is relaxed, so it can always be found, and fills with colour as it works.
 const FAINT = 0.24;
-export const working = ([part, much], now) => { const k = FAINT + (1 - FAINT) * much * now, from = rgb(COLOURS.muscle); return [...rgb(COLOURS[part]).map((v, i) => from[i] + (v - from[i]) * k), k]; };
+export const working = ([part, much, shown = much], now) => { const k = FAINT + (1 - FAINT) * shown * now, from = rgb(COLOURS.muscle); return [...rgb(COLOURS[part]).map((v, i) => from[i] + (v - from[i]) * k), k]; };
 
 // Shared by both shaders: turns a point into its place in the picture. "edge" pushes the back of the shape outwards to make the outline.
 const VIEW = `

@@ -8,7 +8,7 @@ const rgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
 // The harder a muscle works, the nearer it is to the full colour
 const fill = (work) => {
   if (!work) return COLOURS.muscle;
-  const [part, much] = work, from = rgb(COLOURS.muscle), k = 0.35 + 0.65 * much;
+  const [part, much, shown = much] = work, from = rgb(COLOURS.muscle), k = 0.35 + 0.65 * shown;
   return `rgb(${rgb(COLOURS[part]).map((v, i) => Math.round(from[i] + (v - from[i]) * k)).join(' ')})`;
 };
 

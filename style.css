@@ -320,6 +320,7 @@ main, .sheet { overflow-x: clip; }
 .names p { margin: 0; }
 .names b { color: var(--chalk); font-weight: 650; }
 .names .link { padding-block: 6px; }
+.names .most { display: inline-block; white-space: pre; color: var(--chalk); }
 /* Blue, as no muscle on the map ever is. A slow pulse, as it goes on until something else is tapped. */
 .map .flash { animation: flash 1.6s ease-in-out infinite; }
 @keyframes flash { 30%, 70% { fill: #4d9dff; stroke: #4d9dff; } }

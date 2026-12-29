@@ -15,7 +15,7 @@ import { bodyView } from './body-view.js';
 import { keepScreenOn, readySound, ringAlarm, stopAlarm } from './device.js';
 import { AT_BOTTOM, LIBRARY, loadFigure, musclePicture, paintFigure, spinToSee, positionAt, readyMade, recoveryMap, tiredness, shapeOf, showStill } from './library.js';
 
-const APP_VERSION = '1.48.0'; // Set by tests/stamp.js.
+const APP_VERSION = '1.48.1'; // Set by tests/stamp.js.
 const app = document.getElementById('app');
 const sheet = document.getElementById('sheet');
 const toastBox = document.getElementById('toast');
@@ -79,6 +79,9 @@ function namedParts(name, works, role) {
   const worked = (PARTS[name] || []).filter((part) => works[part]?.[0] === role);
   if (!worked.length) return [];
   const most = Math.max(...worked.map((part) => works[part][1]));
+  // The chest always has both parts named as main muscles, as one of them is hardly ever left out, with the one that works clearly more first and marked
+  if (name === 'Chest' && role === 'main' && worked.length > 1) return worked.map((part) => ({ part, much: works[part][1] })).sort((a, b) => b.much - a.much)
+    .map(({ part, much }, i, all) => ({ label: BODY_PARTS[part].name, where: t('muscleWhere', { name: BODY_PARTS[part].full, where: BODY_PARTS[part].where }), parts: [part], most: !i && all[1].much < much * 0.8 }));
   const clear = worked.filter((part) => works[part][1] >= most * 0.8);
   const apart = (NAMED_APART[name] || []).filter((some) => some.some((part) => clear.includes(part)));
   const whole = { label: nameOf('muscles', name), where: whereText(name), parts: PARTS[name] };
@@ -982,7 +985,7 @@ function showExercise(exercise, choice = exercise.choice || '', onChoice = (to) 
   // Main muscles and helping ones on a line each. With a moving picture, each name is a link that shows where it is.
   const lines = moving
     ? [['mainMuscles', 'main'], ['helpingMuscles', 'help']].map(([label, role]) => [label, exercise.muscles.flatMap((name) => namedParts(name, moving.movement.works, role))
-      .map((muscle) => h('button', { type: 'button', class: 'link muscle', onclick: () => show(muscle) }, muscle.label))]).filter(([, links]) => links.length)
+      .map((muscle) => h('button', { type: 'button', class: 'link muscle', onclick: () => show(muscle) }, muscle.label, muscle.most && h('span', { class: 'most' }, t('worksMost'))))]).filter(([, links]) => links.length)
     : muscleGroups(exercise).map(([label, muscles]) => [label, muscles.map((name) => nameOf('muscles', name))]);
   const groups = lines.map(([label, muscles]) => h('p', {}, h('b', {}, t(label)), muscles.map((muscle, i) => [i > 0 && t('comma'), muscle])));
   const names = [h('p', { class: 'muted' }, nameOf('equipment', exercise.equipment)), h('div', { class: 'muted names' }, groups), where];

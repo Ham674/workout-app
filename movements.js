@@ -35,8 +35,9 @@ const FROM_FEET = { turn: -0.8, tilt: 0.42, box: [-98, -167, 212, 198] };
 const FROM_FRONT = { turn: -1.02, tilt: 0.34, box: [-113, -171, 230, 214.9] };
 // Which muscles work in each exercise, and how much. Sources and reasons: muscles-by-exercise.md in the drawings folder.
 // "main" muscles are red and "help" muscles yellow; 1 is the strongest colour that muscle reaches in the exercise.
-const main = (much = 1) => ['main', much], help = (much) => ['help', much];
-const CHEST = { 'Upper chest': main(), 'Lower chest': main() }, UPPER_CHEST = { 'Upper chest': main(), 'Lower chest': main(0.6) };
+// "shown" makes a part's colour paler than its work alone would, so that a less worked part of the same muscle can be told apart.
+const main = (much = 1, shown = much) => ['main', much, shown], help = (much) => ['help', much];
+const CHEST = { 'Upper chest': main(), 'Lower chest': main() }, UPPER_CHEST = { 'Upper chest': main(), 'Lower chest': main(0.6, 0.4) };
 const triceps = (much) => ({ 'Triceps, outer': help(much), 'Triceps, inner': help(much) });
 const biceps = (much) => ({ 'Biceps, outer': help(much * 0.8), 'Biceps, inner': help(much) });
 const OVERHEAD = { 'Front shoulders': main(), 'Side shoulders': main(0.9), ...triceps(0.8), 'Upper traps': help(0.6), Serratus: help(0.55), 'Upper chest': help(0.45) };
@@ -274,7 +275,7 @@ export const MOVEMENTS = {
   'decline-dumbbell-press': {
     alt: ['Head end of the bench down, dumbbells beside the lower chest', 'Arms straight, dumbbells above the chest'],
     view: FROM_HEAD, effort: PRESSING,
-    works: { 'Lower chest': main(), 'Upper chest': main(0.7), 'Front shoulders': help(0.45), ...triceps(0.9) }, angle: degrees(-20), lift: 16, pad: [-97, 36], legs: { hooked: { thigh: [0.92, 0.39, 0.1], shin: [0.5, -0.86, 0.04] } },
+    works: { 'Lower chest': main(), 'Upper chest': main(0.7, 0.4), 'Front shoulders': help(0.45), ...triceps(0.9) }, angle: degrees(-20), lift: 16, pad: [-97, 36], legs: { hooked: { thigh: [0.92, 0.39, 0.1], shin: [0.5, -0.86, 0.04] } },
     arms: press([0.42, -0.2, 0.88], [0.22, 0.94, 0.24], [0.17, 0.96, -0.2], [0, 0, 1]),
   },
   'dumbbell-flyes': {
@@ -535,7 +536,7 @@ export const MOVEMENTS = {
   'decline-barbell-bench-press': {
     alt: ['Head end of the bench down, barbell touching the lower chest', 'Arms straight, barbell above the shoulders'],
     view: FROM_STANDS, effort: PRESSING, barbell: { plate: 16 }, stands: { at: [-62, 107], joined: true },
-    works: { 'Lower chest': main(), 'Upper chest': main(0.7), 'Front shoulders': help(0.45), ...triceps(0.9) }, angle: degrees(-20), lift: 16, pad: [-97, 36], legs: { hooked: { thigh: [0.92, 0.39, 0.1], shin: [0.5, -0.86, 0.04] } },
+    works: { 'Lower chest': main(), 'Upper chest': main(0.7, 0.4), 'Front shoulders': help(0.45), ...triceps(0.9) }, angle: degrees(-20), lift: 16, pad: [-97, 36], legs: { hooked: { thigh: [0.92, 0.39, 0.1], shin: [0.5, -0.86, 0.04] } },
     arms: barPress([-28, 77], [-44, 117.4], 38, [-0.03, -0.87, 0.29], [0.51, -0.06, 2.01], [0.92, 0.45]),
   },
   'barbell-overhead-press': {
@@ -924,7 +925,7 @@ export const MOVEMENTS = {
     ...STANDING, view: { turn: 0.95, tilt: 0.3, box: [-92.9, -219.7, 253.4, 237.5] }, alt: ['Standing between two cable towers, arms straight ahead and crossed, each hand holding the cable from the other side', 'Arms opened out to the sides at shoulder height'],
     floor: [-46, 90], effort: RAISING, held: 1, machine: { ...TOWERS, along: 58, low: 141, crossed: true },
     works: { 'Rear shoulders': main(), 'Side shoulders': help(0.5), Infraspinatus: help(0.8), 'Middle traps': help(0.8), 'Lower traps': help(0.5) },
-    body: () => ({ angle: degrees(92), hips: [1.5, HIGH], legs: { ankle: [2, 7.7, 14] } }), arms: (t, side) => OPENING[side === 'L' ? 1 : 0](t),
+    body: STAGGERED(88), arms: (t, side) => OPENING[side === 'L' ? 1 : 0](t),
   },
   'cable-lateral-raise': {
     ...STANDING, view: { turn: -1.0, tilt: 0.24, box: [-96.7, -188.8, 213.1, 199.8] }, alt: ['Standing side-on to a low cable, the far hand holding it in front of the thighs, the other hand on the machine', 'That arm raised out to the side at shoulder height'],
@@ -939,14 +940,15 @@ export const MOVEMENTS = {
     floor: [-84, 74], effort: RAISING, held: 1, machine: { kind: 'pushdown', behind: true, x: -54, high: 176, low: 14 },
     works: { 'Front shoulders': main(), 'Side shoulders': help(0.6), 'Upper chest': help(0.7), 'Upper traps': help(0.4), Serratus: help(0.5) },
     body: () => ({ angle: degrees(93), hips: [-2, 97.5], look: degrees(-2), legs: { ankle: [2, 7.7, 22] } }),
-    arms: (t) => { const a = degrees(blend(26, 91, t)); return { bar: [SHOULDERS[0] + 62.5 * Math.sin(a), SHOULDERS[1] - 62.5 * Math.cos(a)], wide: 19, grip: [0, 0, -1], elbow: turn([-0.7, 0, 1], [0, -0.45, 1])(t) }; },
+    arms: (t) => { const a = degrees(blend(17, 91, t)); return { bar: [2.8 + 1.1 * t + 65.5 * Math.sin(a), 145 + 1.3 * t - 65.5 * Math.cos(a)], wide: 19, grip: [0, 0, -1], elbow: turn([-0.7, 0, 1], [0, -0.45, 1])(t) }; },
   },
   'cable-face-pull': {
-    ...STANDING, view: { turn: 0.6, tilt: 0.24, box: [-85.9, -230.7, 254.9, 238.9] }, alt: ['Standing at a high cable, arms straight ahead, one end of a rope in each hand', 'Hands beside the forehead, elbows out to the sides at shoulder height'],
-    floor: [-46, 140], effort: RAISING, held: 1, machine: { kind: 'pushdown', rope: 35, x: 124, high: 204, low: 160 },
+    ...STANDING, view: { turn: 0.6, tilt: 0.24, box: [-91.9, -240.4, 265.2, 248.6] }, alt: ['Standing at a high cable, arms reaching up to it, one end of a rope in each hand', 'Rope pulled to the forehead, elbows high and out to the sides, forearms in line with the cable'],
+    floor: [-46, 140], effort: RAISING, held: 1, machine: { kind: 'pushdown', rope: 35, x: 124, high: 214, low: 190 },
     works: { 'Rear shoulders': main(), 'Middle traps': main(0.8), Infraspinatus: help(0.9), 'Lower traps': help(0.6), 'Teres major': help(0.5), 'Side shoulders': help(0.5), ...biceps(0.5), Brachialis: help(0.4) },
-    body: () => ({ angle: degrees(88), hips: [0, 98.5], look: degrees(0), legs: { ankle: [2, 7.7, 16] } }),
-    arms: (() => { const grip = turn([-0.3, 1, 0], [-0.75, 0.1, 0.6]), elbow = turn([-0.1, -0.5, 1], [-0.45, -0.1, 1]); return (t) => ({ reach: [blend(0.915, 0.3, t), blend(0.16, 0.38, t), blend(5, 27, t)], elbow: elbow(t), grip: grip(t), blade: DRAWN_BACK(t) }); })(),
+    body: () => ({ angle: degrees(86), hips: [0, 98.5], look: degrees(0), legs: { ankle: [2, 7.7, 16] } }),
+    // The upper arms rise until the elbows are level with the face, and the forearms stay close to the line of the cable (Ham's reference, 2026-12-29)
+    arms: (() => { const grip = turn([-0.6, 0.8, 0], [-0.6, 0.85, 0.15]), elbow = turn([-0.1, 0.05, 1], [-0.36, 0.45, 0.81]); return (t) => ({ reach: [blend(0.84, 0.34, t), blend(0.36, 0.33, t), blend(5, 20, t)], elbow: elbow(t), grip: grip(t), blade: DRAWN_BACK(t) }); })(),
   },
   // Arms and core
   'machine-preacher-curl': {
