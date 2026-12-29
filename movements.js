@@ -136,6 +136,9 @@ const pace = (start, end) => (t) => t * (start + t * (3 - 2 * start - end + t * 
 // A barbell bench press, from the chest to straight arms. "wide" is how far each hand is from the middle of the bar. The bar follows one smooth curve:
 // nearly straight up off the chest, then more and more back, ending over the shoulders (Ham's reference: back with the square of the height).
 const barPress = (low, high, wide, elbowLow, elbowHigh, [start, end]) => { const elbow = turn(elbowLow, elbowHigh), rise = pace(start, end); return (t) => { const h = rise(t); return { bar: [low[0] + (high[0] - low[0]) * h * h, low[1] + (high[1] - low[1]) * h], wide, grip: [0, 0, 1], elbow: elbow(t) }; }; };
+// A bar held in both hands while only the elbows bend: "upper" is the way the still upper arm points, "at" the place of the elbow (forward and up), and the
+// bar swings round it in one arc, at an even pace. The angles are the forearm's, in degrees from hanging straight down: 90 is forward, -90 back (or, lying down, towards the head).
+const barSwing = (upper, at, wide, from, to, thumb) => (t) => { const a = degrees(from + (to - from) * t); return { bar: [at[0] + ARC * Math.sin(a), at[1] - ARC * Math.cos(a)], wide, grip: [0, 0, thumb], elbow: upper }; }, ARC = 38.15;
 const HIGH = 99.4; // Hip height, standing
 // Overhead, the bar goes a little forward round the chin and then back over the shoulders, in one curve
 const round = (from, [a, b, c]) => (t) => from + t * (a + t * (b + t * c)), gentle = (from, to) => (t) => { const k = Math.max(0, Math.min(1, (t - from) / (to - from))); return k * k * k * (10 + k * (6 * k - 15)); };
@@ -473,5 +476,37 @@ export const MOVEMENTS = {
     effort: RAISING, barbell: { plate: 16 },
     works: { 'Upper traps': main(), 'Middle traps': help(0.5), 'Inner forearm': help(0.4), 'Outer forearm': help(0.4) },
     arms: (t) => ({ hang: [20.2, 25], grip: [0, 0, 1], blade: { up: 20 * t, back: 2 * t } }),
+  },
+  // Arms with a barbell. Both hands stay on the bar, so the palms can't turn: up in the curl, down in the reverse curl.
+  'barbell-biceps-curl': {
+    ...STANDING, view: { ...STANDING.view, box: [-84.6, -183.8, 207.8, 194.7] }, alt: ['Standing, barbell in front of the thighs, palms facing forward', 'Elbows bent, barbell in front of the shoulders, palms facing the shoulders'],
+    effort: RAISING, held: 1, barbell: { plate: 16 },
+    works: { 'Biceps, outer': main(), 'Biceps, inner': main(), Brachialis: help(0.9), 'Outer forearm': help(0.6), 'Inner forearm': help(0.4), 'Front shoulders': help(0.35) },
+    arms: barSwing([0.12, -0.97, 0.14], [7.8, 120.4], 22.3, 20, 146, 1),
+  },
+  'barbell-reverse-curl': {
+    ...STANDING, view: { ...STANDING.view, box: [-84.6, -183.8, 207.8, 194.7] }, alt: ['Standing, barbell in front of the thighs, palms facing the legs', 'Elbows bent, barbell in front of the shoulders, palms facing forward'],
+    effort: RAISING, held: 1, barbell: { plate: 16 },
+    works: { 'Outer forearm': main(), Brachialis: main(0.9), 'Biceps, outer': help(0.7), 'Biceps, inner': help(0.7), 'Front shoulders': help(0.3) },
+    arms: barSwing([0.12, -0.97, 0.14], [7.8, 120.4], 21, 20, 138, -1),
+  },
+  // Hands at shoulder width, elbows close to the sides, and the bar touches a little lower than in the wide bench press
+  'close-grip-barbell-bench-press': {
+    alt: ['Barbell touching just below the chest, elbows close to the sides', 'Arms straight, barbell above the shoulders'],
+    view: { ...FROM_FEET, box: [-129.3, -166.2, 209.2, 196.1] }, effort: PRESSING, barbell: { plate: 16 }, stands: { at: [-62, 108], joined: true },
+    works: { 'Triceps, inner': main(), 'Triceps, outer': main(), 'Upper chest': help(0.8), 'Lower chest': help(0.8), 'Front shoulders': help(0.8) },
+    arms: barPress([-26, 72], [-45, 122.8], 21, [0.5, -0.5, 0.2], [0.5, 0.1, 0.8], [0.9, 0.3]),
+  },
+  // The upper arms lean a little towards the head, so the bar passes behind the crown and the triceps never rest at the top
+  'lying-barbell-triceps-extension': {
+    ahead: true,
+    alt: ['Lying on a bench, elbows bent and pointing up, barbell just past the top of the head', 'Arms straight, barbell above the eyes'],
+    view: { ...FROM_FEET, box: [-149.2, -171.6, 216.5, 202.9] }, effort: EXTENDING, held: 1, barbell: { plate: 16 },
+    works: { 'Triceps, inner': main(), 'Triceps, outer': main(0.85), 'Inner forearm': help(0.3), 'Outer forearm': help(0.3) },
+    arms: barSwing([-0.2, 0.98, 0.02], [-53.1, 84.6], 18.4, -68, -157, -1),
+  },
+  'barbell-wrist-curl': {
+    ...WRISTS, alt: ['Sitting with the forearms along the thighs, palms up, barbell lowered in front of the knees', 'Hands curled up, forearms still on the thighs'], view: { ...WRISTS.view, turn: -0.95, box: [-60.1, -110.5, 193.5, 181.4] },
+    barbell: { plate: 11 }, works: { 'Inner forearm': main() }, arms: wrists(-36, 46, 1),
   },
 };
