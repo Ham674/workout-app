@@ -16,7 +16,7 @@ const fill = (work) => {
 export function muscleMap(works, colour = (name) => fill(works[name])) {
   const path = (p) => `M${p.map((q) => q.join(' ')).join('L')}Z`, edge = path(DRAWING.outline), open = path(DRAWING.outline.slice(0, -10)).slice(0, -1);
   const figure = (muscles, x, under) => {
-    const half = `<path d="${edge}" fill="${COLOURS.body}"/><g clip-path="url(#own-half)" stroke="${COLOURS.body}" stroke-width="0.9" stroke-linejoin="round">${muscles.map(([name, p]) => `<path d="${path(p)}" fill="${colour(name)}"/>`).join('')}</g><path d="${open}" fill="none" stroke="${COLOURS.body}" stroke-width="1.6"/>`;
+    const half = `<path d="${edge}" fill="${COLOURS.body}"/><g clip-path="url(#own-half)" stroke="${COLOURS.body}" stroke-width="0.9" stroke-linejoin="round">${muscles.map(([name, p]) => `<path d="${path(p)}" fill="${colour(name)}" data-muscle="${name}"/>`).join('')}</g><path d="${open}" fill="none" stroke="${COLOURS.body}" stroke-width="1.6"/>`;
     return `<g transform="translate(${x} 0)">${half}<g transform="scale(-1 1)">${half}</g>${under}<path d="${HEAD}" fill="${COLOURS.body}"/></g>`;
   };
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -25 420 449" role="img" aria-label="Front and back of the body, with working muscles coloured"><clipPath id="own-half"><path d="${edge}"/></clipPath>${figure(DRAWING.front, 105, CHIN)}${figure(DRAWING.back, 315, '')}</svg>`;
