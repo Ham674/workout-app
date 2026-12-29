@@ -29,10 +29,9 @@ export function readySound() {
 let ringing = null;
 let calls = 0; // Counts starts and stops, so an alarm stopped while the sound was waking up stays quiet.
 
-// A shrill four-pip call, high and square-edged so that it cuts through music, repeated until stopAlarm() or for
-// `seconds`. It plays over the music, which carries on, unless it must also be heard `onSilent`.
-// It is all booked at once, so a busy phone can't make it stutter.
-export function ringAlarm(seconds, onSilent = false) {
+// Two short soft notes and a higher one, once (a louder, repeating alarm was too much; the flashing screen does the rest).
+// It plays over the music, which carries on, unless it must also be heard `onSilent`.
+export function ringAlarm(onSilent = false) {
   stopAlarm();
   if (!audio) return;
   const call = calls;
@@ -41,19 +40,16 @@ export function ringAlarm(seconds, onSilent = false) {
     const tone = audio.createOscillator();
     const volume = audio.createGain();
     const from = audio.currentTime;
-    tone.type = 'square';
-    volume.gain.setValueAtTime(0, from);
-    for (let round = 0; round < seconds; round += 1) {
-      [2100, 2800, 2100, 2800].forEach((pitch, pip) => {
-        const at = from + round + pip * 0.13;
-        tone.frequency.setValueAtTime(pitch, at);
-        volume.gain.setValueAtTime(0.9, at);
-        volume.gain.setValueAtTime(0, at + 0.1);
-      });
+    for (const [after, pitch] of [[0, 880], [0.22, 880], [0.44, 1175]]) {
+      const at = from + after;
+      tone.frequency.setValueAtTime(pitch, at);
+      volume.gain.setValueAtTime(0.0001, at);
+      volume.gain.exponentialRampToValueAtTime(0.5, at + 0.02);
+      volume.gain.exponentialRampToValueAtTime(0.0001, at + 0.18);
     }
     tone.connect(volume).connect(audio.destination);
     tone.start(from);
-    tone.stop(from + seconds);
+    tone.stop(from + 0.64);
     tone.onended = () => { if (ringing?.volume === volume) stopAlarm(); };
     ringing = { volume, onSilent };
   };

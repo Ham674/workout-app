@@ -15,7 +15,7 @@ import { bodyView } from './body-view.js';
 import { keepScreenOn, readySound, ringAlarm, stopAlarm } from './device.js';
 import { AT_BOTTOM, LIBRARY, loadFigure, musclePicture, paintFigure, spinToSee, positionAt, readyMade, recoveryMap, tiredness, shapeOf, showStill } from './library.js';
 
-const APP_VERSION = '1.41.0'; // Set by tests/stamp.js.
+const APP_VERSION = '1.41.1'; // Set by tests/stamp.js.
 const app = document.getElementById('app');
 const sheet = document.getElementById('sheet');
 const toastBox = document.getElementById('toast');
@@ -1647,7 +1647,7 @@ let ringsAt = null; // The end being waited for, so each rest sounds once.
 let alarm = null;
 function startAlarm(endsAt, sound) {
   endAlarm();
-  if (sound) ringAlarm(ALARM_SECONDS, restSettings().onSilent);
+  if (sound) ringAlarm(restSettings().onSilent);
   const flash = h('div', { class: 'alarm', role: 'alert' }, h('div', {}, h('strong', {}, t('restOver')), h('span', {}, t('tapToStop'))));
   (sheet.open ? sheet : document.body).append(flash);
   alarm = { endsAt, flash };
@@ -1760,7 +1760,7 @@ function restSheet(session) {
     setting('auto', 'startsOnTick'),
     setting('sound', 'soundAtEnd'),
     setting('onSilent', 'soundOnSilent'),
-    button(t('tryAlarm'), () => { readySound(); ringAlarm(3, restSettings().onSilent); }, 'wide'),
+    button(t('tryAlarm'), () => { readySound(); ringAlarm(restSettings().onSilent); }, 'wide'),
     h('p', { class: 'hint' }, t('silentHelp')),
     button(t('startRest'), () => { readySound(); closeSheet(); startRest(session); }, 'main wide'),
     h('p', { class: 'hint' }, t('restHelp')));
