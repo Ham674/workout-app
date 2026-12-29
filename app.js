@@ -2,17 +2,18 @@
 import * as store from './storage.js';
 import {
   DEFAULT_LABELS, EQUIPMENT, MUSCLES, NO_SECTION, PRESETS, REST, SECTIONS, SET_TYPES, copyTemplate, countSets, fillSets, defaultShape, addWarmup, finishSession, giveWarmups, lastNote, lastTime,
-  localDate, makeBackup, matchingSet, fillTargets, targets, newId, newSessionItem, newSet, newestFirst, filler, parseClock, parseReps, parseWeight, readFile, sectionOf,
-  showClock, showDate, showNumber, showSet, showWeight, startSession, stepField, stepOf, suggest, suggestsFor, swapExercise, switchSuggestions, toKg, UNITS, unitNow, usualStep, useUnit,
-  HEAVY_REST, changeRules, isHeavyRule, moveRule, presetOf, ruleNow, ruleOf, useRule,
+  localDate, makeBackup, matchingSet, fillTargets, newId, newSessionItem, newSet, newestFirst, filler, parseClock, parseReps, parseWeight, readFile, sectionOf,
+  showClock, showDate, showNumber, showSet, showWeight, startSession, stepField, stepOf, suggestsFor, swapExercise, switchSuggestions, toKg, UNITS, unitNow, usualStep, useUnit,
+  maintenanceNow, moveMaintenance, planFor, repsLeft, useMaintenance, RECOVERY, isRecovery, moveRecovery, HEAVY_REST, changeRules, isHeavyRule, moveRule, presetOf, ruleNow, ruleOf, useRule,
 } from './model.js';
 import { compareNames, listOf, nameOf, t } from './language.js';
+import { FULL, recoveryNow, roughWorks } from './recovery.js';
 import { swipeToRemove } from './swipe.js';
 import { LOCALE } from './text.js';
 import { beep, keepScreenOn, readySound } from './device.js';
-import { AT_BOTTOM, LIBRARY, loadFigure, musclePicture, paintFigure, positionAt, readyMade, shapeOf, showStill } from './library.js';
+import { AT_BOTTOM, LIBRARY, loadFigure, musclePicture, paintFigure, positionAt, readyMade, recoveryMap, shapeOf, showStill } from './library.js';
 
-const APP_VERSION = '1.18.0'; // Set by tests/stamp.js.
+const APP_VERSION = '1.19.0'; // Set by tests/stamp.js.
 const app = document.getElementById('app');
 const sheet = document.getElementById('sheet');
 const toastBox = document.getElementById('toast');
@@ -140,11 +141,17 @@ function explained(thing, name, lines) {
 const repsText = (n) => t('reps', { n });
 const ruleTips = (rule) => [t('startHeavier', { most: rule.aim + 2 }), t('heavyEffort', { minutes: HEAVY_REST / 60 })];
 
+function maintenanceWords(values = maintenanceNow()) {
+  return { reps: repsText(values.reps), percent: values.percent, spare: repsText(Math.round(repsLeft(values))) };
+}
+const maintenanceInfo = () => [t('infoMaintains', maintenanceWords()), t('infoMaintainsMax', { heavy: nameOf('labels', 'Heavy') })];
+
 // What a label does, with this exercise's own numbers if there is one.
 function labelInfo(label, exercise = null) {
   const name = nameOf('labels', label);
   if (!suggestsFor(exercise || {}, label)) {
-    return [label === 'Maintenance' && t('infoMaintenance'), label === 'Light' && t('infoLight', { heavy: nameOf('labels', 'Heavy') }),
+    if (label === 'Maintenance') return [t('infoMaintenance'), ...maintenanceInfo(), t('infoMaintainsNone', { heavy: nameOf('labels', 'Heavy'), label: name }), t('infoMaintainsChange')];
+    return [label === 'Light' && t('infoLight', { heavy: nameOf('labels', 'Heavy') }),
       t('infoRepeats', { label: name }), t(label === 'Heavy' ? 'infoSwitchedOff' : 'infoSwitch')];
   }
   const rule = ruleOf(exercise);
@@ -155,8 +162,8 @@ function labelInfo(label, exercise = null) {
 
 const changeForExercise = (exercise) => button(t('changeForExercise'), () => { closeSheet(); go(`exercise/${exercise.id}`); }, 'wide');
 const showLabelInfo = (label, exercise) => infoSheet(nameOf('labels', label), labelInfo(label, exercise), suggestsFor(exercise, label) && changeForExercise(exercise));
-const showTargetInfo = (label, exercise, aim) => infoSheet(t('targetsName'), [t('infoTargets', { label: nameOf('labels', label) }),
-  t('infoTargetReps', { early: repsText(ruleOf(exercise).early), aim: repsText(aim) }), t('infoTargetBoxes')], changeForExercise(exercise));
+const showTargetInfo = (label, exercise, aim) => (aim === undefined ? infoSheet(t('targetsName'), [...maintenanceInfo(), t('infoTargetBoxes'), t('infoMaintainsChange')]) : infoSheet(t('targetsName'), [t('infoTargets', { label: nameOf('labels', label) }),
+  t('infoTargetReps', { early: repsText(ruleOf(exercise).early), aim: repsText(aim) }), t('infoTargetBoxes')], changeForExercise(exercise)));
 
 // ---------- Moving between screens ----------
 
@@ -221,11 +228,54 @@ function homeScreen() {
         button(t('resume'), () => go('workout'))),
       !routines.length && h('div', { class: 'empty' }, h('h2', {}, t('firstRoutine')),
         h('p', { class: 'muted' }, t('firstRoutineHelp'))),
+      recoveryCard(),
       routines.map(routineCard),
       button(t('newRoutine'), createRoutine, `wide ${routines.length ? '' : 'main'}`),
       h('p', { class: 'hint' }, t('versionLine', { version: APP_VERSION }))),
     tabs('home'),
   ];
+}
+
+// ---------- Recovery map ----------
+
+const recoveryDays = () => { const saved = savedMeta('recovery'); return isRecovery(saved) ? saved : RECOVERY; };
+const recovering = () => recoveryNow(data.sessions, data.exercises, (e) => readyMade(e.drawing)?.movement.works || roughWorks(e.muscles), recoveryDays());
+const daysText = (n) => t('days', { n });
+const waitingList = (muscles) => h('dl', { class: 'facts waiting' }, muscles.map((m) => h('div', {}, h('dt', {}, nameOf('muscles', m.name)), h('dd', {}, daysText(m.days)))));
+const SHOWN = 4; // Muscles listed beside the map. The rest are a tap away.
+
+function recoveryPicture(levels) {
+  const map = svgBox('figure map', recoveryMap(levels));
+  map.firstChild.setAttribute('aria-label', t('recoveryPicture'));
+  return map;
+}
+
+function recoveryInfo() {
+  const { main, helping, comeback } = recoveryDays();
+  return [t('infoRecoveryGuide'), t('infoRecoveryColour', { full: FULL }), t('infoRecoveryEffort'), t('infoRecoveryFade', { main: daysText(main), helping: daysText(helping) }),
+    comeback > main && t('infoRecoveryBreak', { comeback: daysText(comeback) }), t('infoRecoveryChange')];
+}
+const recoveryHeading = () => h('div', { class: 'explained' }, h('h2', {}, t('recovery')), infoButton(t('recovery'), () => infoSheet(t('recovery'), recoveryInfo())));
+
+function recoveryCard() {
+  const { levels, waiting } = recovering();
+  const more = waiting.length - SHOWN;
+  const spoken = waiting.length ? `${t('stillTired')}: ${listOf(waiting.map((m) => `${nameOf('muscles', m.name)} ${daysText(m.days)}`))}` : t('allFresh');
+  return h('section', { class: 'card recovery' }, recoveryHeading(),
+    h('div', { class: 'opens recovery-now' }, recoveryPicture(levels),
+      h('div', { class: 'grow' }, waiting.length ? [h('p', { class: 'muted' }, t('stillTired')), waitingList(waiting.slice(0, SHOWN)), more > 0 && h('p', { class: 'muted' }, t('moreMuscles', { n: more }))]
+        : h('p', { class: 'muted' }, t('allFresh'))),
+      h('button', { type: 'button', class: 'cover', 'aria-label': t('recoveryMap', { muscles: spoken }), onclick: () => openSheet(t('recovery'),
+        recoveryPicture(levels),
+        h('div', { class: 'scale' }, h('span', {}, t('recoveryScale', { n: 1 })), h('span', { class: 'scale-bar', 'aria-hidden': 'true' }), h('span', {}, t('recoveryScale', { n: FULL }))),
+        waiting.length ? [h('h3', {}, t('stillTired')), waitingList(waiting)] : h('p', { class: 'muted' }, t('allFresh'))) })));
+}
+
+function recoveryEditor() {
+  const steppers = [['main', 'recoveryMain'], ['helping', 'recoveryHelping'], ['comeback', 'recoveryComeback']].map(([key, text]) => stepper(t(text), () => recoveryDays()[key],
+    (by) => moveRecovery(recoveryDays(), key, by), (next) => { saveMeta('recovery', next); steppers.forEach((s) => s.show()); }));
+  steppers.forEach((s) => s.show());
+  return h('div', { class: 'numbers rules' }, steppers.map((s) => s.box));
 }
 
 function routineCard(routine) {
@@ -508,7 +558,7 @@ const suggestionSwitch = (exercise, label, redraw) => {
     switchSuggestions(exercise, label);
     save('exercises', exercise);
     redraw();
-    toast(t(on ? 'nowRepeats' : 'nowSuggests', { label: nameOf('labels', label) }));
+    toast(t(!on ? 'nowSuggests' : label === 'Maintenance' ? 'nowMaintains' : 'nowRepeats', { label: nameOf('labels', label), heavy: nameOf('labels', 'Heavy') }));
   }, 'wide');
 };
 
@@ -598,6 +648,18 @@ function autofillSwitch() {
   infoButton(t('autofill'), () => infoSheet(t('autofill'), [t('autofillHelp', { unit: unitName() }), t('infoAutofillOnce')])));
 }
 
+// A number with a button on each side. `moved` gives what to save after one step, or null where it has to stop.
+function stepper(name, now, moved, change) {
+  const value = h('output', {});
+  const move = (by, label, sign) => h('button', { type: 'button', class: 'button', 'aria-label': t(label, { name }), onclick: () => { const next = moved(by); if (next) change(next); } }, sign);
+  const [less, more] = [move(-1, 'oneLess', '−'), move(1, 'oneMore', '+')];
+  return { box: h('div', { class: 'stepper', role: 'group', 'aria-label': name }, h('span', {}, name), less, value, more), show: () => {
+    value.textContent = now();
+    less.disabled = !moved(-1);
+    more.disabled = !moved(1);
+  } };
+}
+
 // The presets and numbers behind the targets: for everything in Settings, or for one exercise, which follows
 // Settings until it gets its own. Nothing is redrawn but the words and buttons that change.
 function ruleEditor(exercise = null, changed = null) {
@@ -618,17 +680,7 @@ function ruleEditor(exercise = null, changed = null) {
   }));
   const summary = h('p', { class: 'hint' });
   const tips = h('div', { class: 'tips' });
-  const numbers = [['aim', 'ruleAim'], ['early', 'ruleEarly'], ['upFrom', 'ruleUp'], ['downBelow', 'ruleDown']].map(([key, text]) => {
-    const name = t(text);
-    const value = h('output', {});
-    const move = (by, label, sign) => h('button', { type: 'button', class: 'button', 'aria-label': t(label, { name }), onclick: () => { const next = moveRule(rule(), key, by); if (next) change(next); } }, sign);
-    const [less, more] = [move(-1, 'oneLess', '−'), move(1, 'oneMore', '+')];
-    return { box: h('div', { class: 'stepper', role: 'group', 'aria-label': name }, h('span', {}, name), less, value, more), show: () => {
-      value.textContent = rule()[key];
-      less.disabled = !moveRule(rule(), key, -1);
-      more.disabled = !moveRule(rule(), key, 1);
-    } };
-  });
+  const numbers = [['aim', 'ruleAim'], ['early', 'ruleEarly'], ['upFrom', 'ruleUp'], ['downBelow', 'ruleDown']].map(([key, text]) => stepper(t(text), () => rule()[key], (by) => moveRule(rule(), key, by), change));
   const all = h('div', { class: 'numbers', hidden: true }, numbers.map((n) => n.box), h('p', { class: 'hint' }, t('ruleMoves')));
   const open = button('', () => { all.hidden = !all.hidden; show(); }, 'wide');
   function show() {
@@ -648,6 +700,22 @@ function ruleEditor(exercise = null, changed = null) {
   }
   show();
   return h('div', { class: 'rules', role: 'group', 'aria-label': t('rules') }, h('div', { class: exercise ? 'three' : 'pair' }, choices.map((c) => c.box)), summary, tips, open, all);
+}
+
+// The numbers behind Maintenance, also moved during a workout.
+function maintenanceEditor() {
+  const summary = h('p', { class: 'hint' });
+  const change = (next) => {
+    const session = activeSession();
+    changeRules(session, data.sessions, data.exercises, () => useMaintenance(next));
+    saveMeta('maintenance', next);
+    if (session) save('sessions', session);
+    show();
+  };
+  const steppers = [['reps', 'maintainReps'], ['percent', 'maintainPercent']].map(([key, text]) => stepper(t(text), () => maintenanceNow()[key], (by) => moveMaintenance(maintenanceNow(), key, by), change));
+  function show() { summary.textContent = t('maintainSummary', maintenanceWords()); steppers.forEach((s) => s.show()); }
+  show();
+  return h('div', { class: 'numbers rules', role: 'group', 'aria-label': nameOf('labels', 'Maintenance') }, h('h3', {}, nameOf('labels', 'Maintenance')), summary, steppers.map((s) => s.box));
 }
 
 const rulesInfo = () => {
@@ -907,8 +975,8 @@ function sessionCards(session, live) {
   return session.items.map((item) => {
     const exercise = exerciseOf(item);
     const last = live ? lastTime(data.sessions, item.exerciseId, item.label) : null;
-    const advice = live && suggestsFor(exercise, item.label) ? suggest(last, item.sets, stepOf(exercise), ruleOf(exercise)) : null;
-    const goals = advice ? targets(last, item.sets, stepOf(exercise), ruleOf(exercise)) : null;
+    const plan = live ? planFor(data.sessions, exercise, item.label, item.sets) : null;
+    const { advice, goals } = plan || {};
     const normals = item.sets.filter((s) => s.type === 'normal');
     const note = live ? lastNote(data.sessions, item.exerciseId) : null;
     const removeItem = () => {
@@ -929,7 +997,7 @@ function sessionCards(session, live) {
           delete item.filled;
           if (live) {
             const before = lastTime(data.sessions, item.exerciseId, label);
-            fillTargets(fillSets(item.sets, before), before, exercise, label);
+            fillTargets(fillSets(item.sets, before), data.sessions, exercise, label);
           }
           redraw();
         }, exercise), 'wide'),
@@ -938,7 +1006,7 @@ function sessionCards(session, live) {
         button(t('removeExercise'), removeItem, 'danger wide'))),
       permanentNotes(exercise),
       note && h('p', { class: 'last-note' }, h('b', {}, t('noteFrom', { date: showDate(note.date), label: nameOf('labels', note.label) })), note.note),
-      advice && h('p', { class: 'advice' }, suggestionText(advice), ' ', infoButton(t('targetsName'), () => showTargetInfo(item.label, exercise, advice.aim))),
+      plan && h('p', { class: 'advice' }, advice ? suggestionText(advice) : t('maintain', maintenanceWords()), ' ', infoButton(t('targetsName'), () => showTargetInfo(item.label, exercise, advice?.aim))),
       h('div', { class: live ? 'sets' : 'sets plain' }, setHeadings(), item.sets.map((set, index) => setRow({
         item, index, changed, redraw, autofill: live && autofillOn(), tick: live && ((s) => restAfter(session, s)), last, target: goals?.[normals.indexOf(set)],
       }))),
@@ -958,7 +1026,7 @@ function sessionCards(session, live) {
           const previous = item.sets.slice(0, -1).filter((s) => s.type === 'normal').pop();
           const match = matchingSet(last, item.sets, item.sets.length - 1) || previous;
           if (match) { set.weight = match.weight; set.reps = match.reps; }
-          const goal = advice && targets(last, item.sets, stepOf(exercise), ruleOf(exercise))?.at(-1);
+          const goal = planFor(data.sessions, exercise, item.label, item.sets)?.goals.at(-1);
           if (goal) Object.assign(set, goal);
         } else set.done = true;
         redraw();
@@ -1184,7 +1252,8 @@ function backupScreen() {
     topBar(t('tabSettings')),
     h('main', {},
       h('section', { class: 'card' }, h('h2', {}, t('settingsWorkout')), unitChoice(), h('p', { class: 'hint' }, t('weightUnitHelp')), autofillSwitch()),
-      h('section', { class: 'card' }, h('div', { class: 'explained' }, h('h2', {}, t('rules')), infoButton(t('rules'), () => infoSheet(t('rules'), [...rulesInfo(), t('infoRulesExercise')]))), ruleEditor()),
+      h('section', { class: 'card' }, h('div', { class: 'explained' }, h('h2', {}, t('rules')), infoButton(t('rules'), () => infoSheet(t('rules'), [...rulesInfo(), t('infoRulesExercise'), t('infoMaintenance'), ...maintenanceInfo()]))), ruleEditor(), maintenanceEditor()),
+      h('section', { class: 'card' }, recoveryHeading(), recoveryEditor()),
       h('section', { class: 'card' }, h('h2', {}, t('export')),
         h('p', { class: 'muted' }, t('exportHelp')),
         button(t('exportBackup'), exportBackup, 'main'),
@@ -1259,6 +1328,9 @@ function redrawIfIdle() {
   if (!sheet.open && ['', '#home', '#backup'].includes(location.hash)) refresh();
 }
 
+// The colours fade by the hour, so they are redrawn when the app is opened again.
+document.addEventListener('visibilitychange', () => { if (!document.hidden && data && !sheet.open && ['', '#home'].includes(location.hash)) refresh(); });
+
 let updating = false;
 function useUpdate() {
   if (activeSession() || !waitingUpdate) return;
@@ -1287,6 +1359,7 @@ async function setUpOffline() {
 function prepare() {
   useUnit(savedMeta('unit'));
   useRule(savedMeta('rule'));
+  useMaintenance(savedMeta('maintenance'));
   if (data.meta.some((m) => m.key === 'warmupsGiven')) return;
   const record = { key: 'warmupsGiven', value: true };
   data.meta.push(record);

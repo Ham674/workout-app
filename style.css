@@ -245,3 +245,16 @@ main, .sheet { overflow-x: clip; }
 .stepper output { text-align: center; font-size: 24px; font-weight: 750; font-variant-numeric: tabular-nums; }
 .field .explained > span { font-weight: 650; }
 .field .explained h3 { margin: 0; }
+
+/* The recovery map: on the Workout tab beside the muscles that aren't fresh yet, and large in a sheet. */
+.recovery-now { display: flex; gap: 14px; align-items: center; }
+.recovery-now .grow { flex: 1; min-width: 0; display: grid; gap: 6px; }
+.recovery-now .map { flex: none; width: 47%; max-width: 230px; padding: 8px 4px 4px; }
+.recovery .explained { margin: -8px 0 -6px; }
+.recovery .waiting { gap: 4px; }
+.waiting div { flex-wrap: wrap; gap: 0 8px; }
+.waiting dt { color: var(--chalk); }
+.waiting dd { color: var(--dust); font-variant-numeric: tabular-nums; }
+.cover { position: absolute; inset: 0; border-radius: 16px; }
+.scale { display: flex; align-items: center; gap: 12px; color: var(--dust); font-size: 16px; }
+.scale-bar { flex: 1; height: 12px; border-radius: 6px; background: linear-gradient(90deg, #f7c3bd, #f0181f); } /* The same colours as in muscle-map.js */

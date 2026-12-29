@@ -1,4 +1,5 @@
 // Rules about the data itself: no screens and no storage in here.
+import { bestOf, mostReps } from './strength.js';
 import { showDay, showDecimal, nameOf, t } from './language.js';
 
 export const DATA_VERSION = 2;
@@ -212,9 +213,55 @@ export function targets(last, sets, step, rule = appRule) {
   }));
 }
 
-// Where suggestions are on, the unticked normal sets start with their targets.
-export function fillTargets(sets, last, exercise, label) {
-  const found = exercise && suggestsFor(exercise, label) ? targets(last, sets, stepOf(exercise), ruleOf(exercise)) : null;
+// Maintenance: the same reps in every set, at a share of the one-rep max estimated from the last Heavy session. Only
+// Heavy counts, as Maintenance stops short of failure and would bring its own estimate down.
+export const MAINTENANCE = { reps: 10, percent: 70 };
+const IN_HAND = 2; // Reps that must be left at the end of a set.
+const PERCENTS = { least: 40, most: 85, step: 5 };
+export const repsLeft = ({ reps, percent }) => mostReps(100, percent) - reps;
+export const isMaintenance = (value) => Boolean(value) && Number.isInteger(value.reps) && value.reps >= 1 && value.reps <= 30
+  && Number.isInteger(value.percent) && value.percent >= PERCENTS.least && value.percent <= PERCENTS.most && repsLeft(value) >= IN_HAND;
+let maintenance = MAINTENANCE;
+export const maintenanceNow = () => maintenance;
+export function useMaintenance(value) { maintenance = isMaintenance(value) ? value : MAINTENANCE; }
+
+// One number moved, or null where that isn't possible. The other one gives way where a set would come too near failure.
+export function moveMaintenance(value, key, by) {
+  const next = { ...value, [key]: value[key] + by * (key === 'percent' ? PERCENTS.step : 1) };
+  if (key === 'percent') next.reps = Math.min(next.reps, Math.floor(mostReps(100, next.percent) - IN_HAND));
+  else while (repsLeft(next) < IN_HAND && next.percent > PERCENTS.least) next.percent -= PERCENTS.step;
+  return isMaintenance(next) ? next : null;
+}
+
+// Null without a Heavy session with weights. Bodyweight exercises save only the weight added, so a share of it means nothing.
+function maintenanceTarget(sessions, exercise) {
+  const heavy = exercise.equipment === 'Bodyweight' ? null : lastTime(sessions, exercise.id, 'Heavy');
+  const max = heavy && bestOf(heavy.sets.filter((s) => s.type === 'normal'), exercise).loaded;
+  if (!max) return null;
+  const step = stepOf(exercise);
+  const most = inUnit(max).value;
+  const aim = (most * maintenance.percent) / 100;
+  let weight = Math.max(step, Math.round(aim / step) * step);
+  if (weight > aim && weight > step && mostReps(most, weight) <= maintenance.reps + IN_HAND) weight -= step;
+  return { weight: toKg(round(weight, 3)), reps: maintenance.reps };
+}
+
+// What to aim for today, or null where the label repeats last time or there is nothing to go on. `goals` has a target for
+// each normal set. `advice` is what suggest() found, and is null for Maintenance.
+export function planFor(sessions, exercise, label, sets) {
+  if (!exercise) return null;
+  if (suggestsFor(exercise, label)) {
+    const last = lastTime(sessions, exercise.id, label);
+    const advice = suggest(last, sets, stepOf(exercise), ruleOf(exercise));
+    return advice && { advice, goals: targets(last, sets, stepOf(exercise), ruleOf(exercise)) };
+  }
+  const target = label === 'Maintenance' ? maintenanceTarget(sessions, exercise) : null;
+  return target && { advice: null, goals: sets.filter((s) => s.type === 'normal').map(() => ({ ...target })) };
+}
+
+// Where there are targets, the unticked normal sets start with them.
+export function fillTargets(sets, sessions, exercise, label) {
+  const found = planFor(sessions, exercise, label, sets)?.goals;
   if (found) sets.filter((s) => s.type === 'normal').forEach((set, i) => { if (!set.done) Object.assign(set, found[i]); });
   return sets;
 }
@@ -224,14 +271,28 @@ export function fillTargets(sets, last, exercise, label) {
 export function changeRules(session, sessions, exercises, change) {
   const goals = () => (session?.items || []).map((item) => {
     const exercise = exercises.find((e) => e.id === item.exerciseId);
-    return exercise && suggestsFor(exercise, item.label) ? targets(lastTime(sessions, exercise.id, item.label), item.sets, stepOf(exercise), ruleOf(exercise)) : null;
+    return planFor(sessions, exercise, item.label, item.sets)?.goals;
   });
   const before = goals();
   change();
-  goals().forEach((after, n) => after && session.items[n].sets.filter((s) => s.type === 'normal').forEach((set, i) => {
+  goals().forEach((after, n) => after && before[n] && session.items[n].sets.filter((s) => s.type === 'normal').forEach((set, i) => {
     if (!set.done && set.reps === before[n][i].reps) set.reps = after[i].reps;
     if (!set.done && set.weight === before[n][i].weight) set.weight = after[i].weight;
   }));
+}
+
+// ---------- Recovery ----------
+
+// Days until a muscle is fresh: after working as a main muscle, after helping, and as a main muscle in the first session
+// after a few weeks off. recovery.js does the working out.
+export const RECOVERY = { main: 3, helping: 2, comeback: 7 };
+const MOST_DAYS = 14;
+export const isRecovery = (days) => Boolean(days) && Object.keys(RECOVERY).every((key) => Number.isInteger(days[key]) && days[key] >= 1 && days[key] <= MOST_DAYS)
+  && days.helping <= days.main && days.main <= days.comeback;
+// The days with one of them moved, or null where that isn't possible.
+export function moveRecovery(days, key, by) {
+  const next = { ...days, [key]: days[key] + by };
+  return isRecovery(next) ? next : null;
 }
 
 // ---------- Rest timer ----------
@@ -311,7 +372,7 @@ export function newSessionItem(sessions, exerciseId, label, planned = null, exer
   const last = lastTime(sessions, exerciseId, label);
   const shape = planned || defaultShape(last);
   const sets = shape.map((s) => newSet(s.type));
-  return { id: newId(), exerciseId, label, note: '', sets: fillTargets(fillSets(sets, last, planned || []), last, exercise, label) };
+  return { id: newId(), exerciseId, label, note: '', sets: fillTargets(fillSets(sets, last, planned || []), sessions, exercise, label) };
 }
 
 export function startSession(template, sessions, exercises = []) {
@@ -471,5 +532,9 @@ function checkData(data) {
   if (saved && !UNITS.includes(saved.value)) bad('unit');
   const rule = data.meta.find((m) => m.key === 'rule');
   if (rule && !isRule(rule.value)) bad('rule');
+  const steady = data.meta.find((m) => m.key === 'maintenance');
+  if (steady && !isMaintenance(steady.value)) bad('maintenance');
+  const recovery = data.meta.find((m) => m.key === 'recovery');
+  if (recovery && !isRecovery(recovery.value)) bad('recovery');
   if (rest && !(rest.value && Number.isInteger(rest.value.seconds) && rest.value.seconds > 0)) bad('rest timer');
 }

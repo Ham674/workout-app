@@ -65,6 +65,22 @@ export const TEXT = {
   finishFirst: 'Finish the workout in progress first.',
   routineEmpty: 'Add an exercise to this routine first.',
 
+  // The recovery map on the Workout tab
+  recovery: 'Recovery',
+  recoveryMap: 'Recovery map. {muscles}',
+  recoveryPicture: 'Front and back of the body, redder where muscles are more tired',
+  allFresh: 'All fresh. Muscles colour in as you tick sets.',
+  stillTired: 'Fresh in about',
+  days: { one: '{n} day', other: '{n} days' },
+  moreMuscles: '+ {n} more',
+  recoveryScale: { one: '{n} hard set', other: '{n} or more' },
+  infoRecoveryGuide: 'This is a guide, not a measurement. It’s worked out from the sets you tick, so go by how you feel too.',
+  infoRecoveryColour: 'One hard set turns a muscle light pink, and {full} turn it fully red. Helping muscles get half as much or less.',
+  infoRecoveryEffort: 'Each set is compared with your best on that exercise lately, so a light set adds less colour than a hard one. The first time you do an exercise, every set counts as hard. Warm-ups add nothing.',
+  infoRecoveryFade: 'The colour fades over {main}, or {helping} where a muscle only helped.',
+  infoRecoveryBreak: 'The first session after three weeks off fades over {comeback}, and that comes down over your next few sessions.',
+  infoRecoveryChange: 'You can change the days in Settings.',
+
   // A routine
   editRoutine: 'Edit routine',
   routineName: 'Routine name',
@@ -138,6 +154,8 @@ export const TEXT = {
   suggestSame: { one: '{n} rep on your last set last time. Same weights again, and aim for {aim}.', other: '{n} reps on your last set last time. Same weights again, and aim for {aim}.' },
   suggestSameNoWeight: { one: '{n} rep on your last set last time. Same again, and aim for {aim}.', other: '{n} reps on your last set last time. Same again, and aim for {aim}.' },
   suggestBeat: { one: '{n} rep on your last set last time. Same again, and try to beat it.', other: '{n} reps on your last set last time. Same again, and try to beat it.' },
+  maintain: 'About {percent}% of your estimated max. Stop at {reps}, even if you could do more.',
+  nowMaintains: '{label} now keeps to a steady share of your {heavy} max.',
   target: 'Target {set}',
   targetFor: '{name}, target {set}',
 
@@ -158,6 +176,10 @@ export const TEXT = {
   heavyEffort: 'With sets this heavy, stop while you could still do a couple more, and rest about {minutes} minutes between sets.',
   setRest: 'Set the rest timer to {time}',
 
+  maintainReps: 'Each set, reps',
+  maintainPercent: 'Share of your max, %',
+  maintainSummary: 'Aim for {reps} in each set, at about {percent}% of your estimated one-rep max. That should leave about {spare} in the tank.',
+
   // The explanations behind the info buttons. The numbers in them are always the person's own.
   infoAbout: 'Info: {name}',
   infoSuggests: 'In {label}, you always try to beat your last {label} session. First you add reps, then weight.',
@@ -169,6 +191,10 @@ export const TEXT = {
   infoChangeRule: 'You can change these numbers in Settings, or for one exercise when you edit it.',
   changeForExercise: 'Change for this exercise',
   infoMaintenance: 'For keeping what you’ve built, without pushing for more.',
+  infoMaintains: 'It aims for {reps} in each set, at about {percent}% of your estimated one-rep max. That should leave about {spare} in the tank, so stop there.',
+  infoMaintainsMax: 'The max is worked out from your last {heavy} session, so this target only moves when {heavy} does.',
+  infoMaintainsNone: 'If you haven’t done the exercise as {heavy} with a weight, it repeats your last {label} session.',
+  infoMaintainsChange: 'You can change these numbers in Settings, under Targets and weights.',
   infoLight: 'For an easier day, with less weight than {heavy}.',
   infoRepeats: 'Your boxes start with the numbers from your last {label} session, and stay the same until you change them.',
   infoSwitch: 'To get suggestions here too, tap ⋯ on the exercise.',
@@ -294,6 +320,9 @@ export const TEXT = {
   weightUnitHelp: 'Switching only changes how weights are shown. What you logged stays exactly as it was.',
   autofill: 'Autofill sets',
   autofillHelp: 'The first {unit} or reps you type in an exercise is copied to the sets below it. Warm-ups and main sets fill separately.',
+  recoveryMain: 'Main muscles, days',
+  recoveryHelping: 'Helping muscles, days',
+  recoveryComeback: 'First session after three weeks off, days',
   export: 'Export',
   exportHelp: 'Saves everything in one file: exercises, images, routines and history. Choose Save to Files, then iCloud Drive.',
   exportBackup: 'Export backup',
@@ -350,7 +379,7 @@ export const NAMES = {
   presets: { buildMuscle: 'Build muscle', strength: 'Strength' },
   fileParts: {
     exercises: 'exercises', images: 'images', templates: 'templates', sessions: 'sessions', bodyweight: 'bodyweight', meta: 'meta', 'body weight': 'body weight',
-    labels: 'labels', autofill: 'autofill', 'rest timer': 'rest timer', unit: 'unit', rule: 'targets',
+    labels: 'labels', autofill: 'autofill', 'rest timer': 'rest timer', unit: 'unit', rule: 'targets', recovery: 'recovery', maintenance: 'maintenance',
   },
 };
 
