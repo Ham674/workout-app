@@ -526,4 +526,125 @@ export const EXERCISES = {
       'Lower slowly. Go light, as wrists tire quickly, and keep your forearms on your thighs.',
     ],
   },
+  // Legs and glutes with a barbell
+  'barbell-squat': {
+    name: 'Barbell squat', equipment: 'Barbell', muscles: ['Quads', 'Glutes', 'Adductors', 'Lower back', 'Hamstrings'],
+    main: 'quads (front of thighs), glutes', helping: 'adductors, erectors, hamstrings', ends: ['Down', 'Up'],
+    steps: [
+      'Use a rack with its safety pins just below your lowest point, so they catch the bar if you can’t get up. Set the bar at mid-chest height.',
+      'Rest the bar on the muscle across your upper back, never on your neck. Hold it just outside your shoulders, stand up and take two small steps back.',
+      'Stand with your feet shoulder-width apart, toes turned out a little. Breathe in and tighten your stomach.',
+      'Sit down between your hips, knees in line with your toes and heels down, until your thighs are about level with the floor.',
+      'Breathe out and push through your whole foot to stand. The bar goes straight up and down over the middle of your feet.',
+      'Stuck at the bottom? Lower the bar onto the pins and step out from under it.',
+    ],
+  },
+  'barbell-front-squat': {
+    name: 'Barbell front squat', equipment: 'Barbell', muscles: ['Quads', 'Glutes', 'Adductors', 'Lower back', 'Core'],
+    main: 'quads (front of thighs), glutes', helping: 'adductors, erectors, abs, hamstrings', ends: ['Down', 'Up'],
+    steps: [
+      'Use a rack with its safety pins just below your lowest point. Set the bar at mid-chest height.',
+      'Rest the bar on the front of your shoulders, close to your throat but not pressing on it. Hold it just outside your shoulders, elbows forward and up.',
+      'Your shoulders carry the bar, so your fingers only need to hook it. If your wrists hurt, cross your arms and hold it from above.',
+      'Step back, feet shoulder-width apart, toes out a little. Breathe in and sit straight down, chest up, until your thighs are about level with the floor.',
+      'Breathe out and push through your whole foot to stand, elbows leading. If you can’t get up, lower the bar onto the pins.',
+    ],
+  },
+  'barbell-romanian-deadlift': {
+    name: 'Barbell Romanian deadlift', equipment: 'Barbell', muscles: ['Hamstrings', 'Glutes', 'Lower back', 'Adductors', 'Forearms'],
+    main: 'hamstrings (back of thighs), glutes', helping: 'erectors, adductors, forearms', ends: ['Down', 'Up'],
+    steps: [
+      'Take the bar from a rack at mid-thigh height, or lift it like a deadlift. Hands just outside your legs, feet hip-width apart.',
+      'Bend your knees slightly and keep that bend. Breathe in and push your hips straight back, back flat, the bar close to your legs.',
+      'Stop at a strong stretch in the back of your thighs, with the bar between just below your knees and mid-shin. It doesn’t touch the floor.',
+      'Breathe out and drive your hips forward to stand tall. Don’t lean back at the top.',
+      'If your back starts to round, don’t go as low, or use less weight.',
+    ],
+  },
+  'barbell-sumo-deadlift': {
+    name: 'Barbell sumo deadlift', equipment: 'Barbell', muscles: ['Glutes', 'Quads', 'Adductors', 'Hamstrings', 'Lower back', 'Traps', 'Forearms'],
+    main: 'glutes, quads, adductors (inner thighs)', helping: 'erectors, hamstrings, traps, forearms', ends: ['Down', 'Up'],
+    steps: [
+      'Stand with your feet well outside your shoulders, toes turned out, the bar over the middle of your feet. Keep your toes clear of the plates.',
+      'Bend your knees out over your toes and grip the bar between your legs, hands under your shoulders. Chest up, back flat, arms straight.',
+      'Breathe in and tighten your stomach. Push the floor apart with your feet, so the bar goes straight up close to your legs.',
+      'Once the bar passes your knees, drive your hips forward and stand tall without leaning back.',
+      'Lower it the same way: hips back, knees out, back flat. If a rep won’t go up, just put the bar back down.',
+    ],
+  },
+  'barbell-good-morning': {
+    name: 'Barbell good morning', equipment: 'Barbell', muscles: ['Hamstrings', 'Lower back', 'Glutes', 'Adductors'],
+    main: 'hamstrings (back of thighs), erectors', helping: 'glutes, adductors', ends: ['Down', 'Up'],
+    steps: [
+      'Start very light: this is much harder than it looks. Use a rack with its safety pins just below the bar’s lowest point.',
+      'Rest the bar on the muscle across your upper back, never on your neck. Step back, feet hip-width apart, knees slightly bent.',
+      'Breathe in, tighten your stomach and push your hips straight back. Let your chest come forward with your back flat.',
+      'Stop when you feel a strong stretch in the back of your thighs, before your back starts to round.',
+      'Breathe out and drive your hips forward to stand tall. If you get stuck, lower the bar onto the pins.',
+    ],
+  },
+  'barbell-hip-thrust': {
+    name: 'Barbell hip thrust', equipment: 'Barbell', muscles: ['Glutes', 'Hamstrings', 'Quads', 'Adductors'],
+    main: 'glutes', helping: 'hamstrings, quads, adductors, erectors', ends: ['Down', 'Up'],
+    steps: [
+      'Sit against a bench that can’t slide, its edge at the bottom of your shoulder blades. Put a thick pad on the bar and roll it to the crease of your hips.',
+      'Feet flat, about hip-width apart. Hold the bar still with both hands.',
+      'Breathe out and push through your heels to lift your hips.',
+      'Stop when your shoulders, hips and knees are in line and your shins are upright. Squeeze your glutes, chin tucked, without arching your back.',
+      'Breathe in and lower slowly. If you can’t finish a rep, lower your hips to the floor and roll the bar away over your legs.',
+    ],
+  },
+  'barbell-reverse-lunge': {
+    name: 'Barbell reverse lunge', equipment: 'Barbell', muscles: ['Quads', 'Glutes', 'Hamstrings', 'Adductors'],
+    main: 'quads and glutes of the front leg', helping: 'hamstrings, side glutes, adductors', ends: ['Down', 'Up'],
+    steps: [
+      'Learn this with dumbbells first. Work inside a rack, its safety pins just below the bar’s lowest point.',
+      'Rest the bar on the muscle across your upper back, never on your neck. Step back from the hooks and stand tall, feet hip-width apart.',
+      'Breathe in and take a long step back onto the ball of your foot. Lower until both knees are bent to about 90 degrees.',
+      'Stop with your back knee just above the floor, body upright and front heel down.',
+      'Breathe out, push through your front foot and bring your back foot forward again. Swap legs each rep, or finish one side first.',
+    ],
+  },
+  'barbell-bulgarian-split-squat': {
+    name: 'Barbell Bulgarian split squat', equipment: 'Barbell', muscles: ['Quads', 'Glutes', 'Hamstrings', 'Adductors'],
+    main: 'quads and glutes of the front leg', helping: 'hamstrings, side glutes, adductors', ends: ['Down', 'Up'],
+    steps: [
+      'Learn this with dumbbells first: it is hard to balance and to get out of. Use a rack with its safety pins just below the bar’s lowest point.',
+      'Rest the bar on the muscle across your upper back, never on your neck. Stand a long step in front of a bench, the top of your back foot on it.',
+      'Breathe in and bend your front knee to lower straight down, leaning forward only slightly.',
+      'Stop when your front thigh is about level with the floor, front heel down and knee in line with your toes.',
+      'Breathe out and push through your front foot to rise. Finish the set, then swap legs. If you get stuck, lower the bar onto the pins.',
+    ],
+  },
+  'barbell-step-up': {
+    name: 'Barbell step-up', equipment: 'Barbell', muscles: ['Quads', 'Glutes', 'Hamstrings', 'Adductors'],
+    main: 'quads and glutes of the leg on the box', helping: 'hamstrings, side glutes, adductors', ends: ['Down', 'Up'],
+    steps: [
+      'Learn this with dumbbells first. Use a solid box or bench that can’t tip, no higher than your knee.',
+      'Rest the bar on the muscle across your upper back, never on your neck. Put one whole foot on the box.',
+      'Breathe out, lean forward a little and push through the foot on the box to stand up on it. Don’t bounce off your back foot.',
+      'Stand tall with both feet on the box.',
+      'Breathe in and step down slowly with the same back foot, keeping the front foot on the box. Finish one side, then swap.',
+    ],
+  },
+  'barbell-calf-raise': {
+    name: 'Barbell calf raise', equipment: 'Barbell', muscles: ['Calves'],
+    main: 'calves', helping: 'erectors, to keep you upright', ends: ['Down', 'Up'],
+    steps: [
+      'Work in a rack, so the bar can’t fall far if you lose your balance. Rest it on the muscle across your upper back, never on your neck.',
+      'Stand with the balls of your feet on a low, solid step, heels over the edge. If it feels wobbly, use a flat floor.',
+      'Breathe out and rise as high as you can on the balls of your feet, knees straight. Squeeze for a second.',
+      'Breathe in and lower slowly until your heels are just below the step and your calves feel a stretch. Don’t bounce.',
+    ],
+  },
+  'barbell-seated-calf-raise': {
+    name: 'Barbell seated calf raise', equipment: 'Barbell', muscles: ['Calves'],
+    main: 'the deep calf muscle (soleus), which works most with bent knees', helping: 'the outer calves', ends: ['Down', 'Up'],
+    steps: [
+      'Sit on a bench with the balls of your feet on a low step or a plate, knees bent to about 90 degrees.',
+      'Put a thick pad on the bar and rest it on your thighs, just behind your knees. Ask someone to pass it to you if it’s heavy, and hold it still.',
+      'Breathe out and push your heels up as high as you can. Squeeze for a second.',
+      'Breathe in and lower slowly until your calves feel a stretch. Don’t bounce.',
+    ],
+  },
 };

@@ -68,16 +68,27 @@ export const PAD = 45, BACK = 8.6; // Height of a flat bench, and from the middl
 export function pose(skeleton, movement, t, way = heldWay(skeleton, movement)) {
   way = movement.held || way; const { list, index, grip, delts } = skeleton; let strain = 0;
   const rest = (name) => list[index[name]].head, turns = [], places = [];
-  const stand = movement.standing, body = movement.body ? movement.body(t) : {}, angle = body.angle ?? movement.angle ?? 0, round = body.round ?? (stand ? LEAN * clamp((angle - Math.PI / 2) / degrees(60), 0, 1) : 0);
+  const stand = movement.standing, body = movement.body ? movement.body(t) : {}, bending = (a) => body.round ?? (stand ? LEAN * clamp((a - Math.PI / 2) / degrees(60), 0, 1) : 0);
   const pitch = (a) => about([0, 0, 1], -a);
   const set = (name, turn, place) => { const i = index[name], p = list[i].parent; turns[i] = turn; places[i] = place || add(places[p], apply(turns[p], sub(list[i].head, list[p].head))); return places[i]; };
 
   // Where the second half of a limb starts, measured from the joint at its top
   const along = (joint, turn, top, half) => add(joint, apply(turn, sub(rest(half), rest(top))));
 
-  // Trunk. "round" lets the back differ from the hips, spread over the spine; the head looks a little ahead of a leaning body.
-  const hips = angle - round, spine = ['spine05', 'spine04', 'spine03', 'spine02', 'spine01'];
+  const spine = ['spine05', 'spine04', 'spine03', 'spine02', 'spine01'], share = body.share || SHARE;
   const joint = [0, 1, 2].map((k) => (rest('upperleg01.L')[k] + rest('upperleg01.R')[k]) / 2);
+  // A bar carried on the shoulders: "carries" is its place on the resting body (down from the head, and out in front). With "over" he leans just
+  // as far as it takes to keep that bar above one spot on the floor, so it goes straight up and down.
+  const carriedAt = (a) => {
+    const low = a - bending(a); let p = add([body.hips[0], 0, 0], apply(pitch(low), sub(rest('spine05'), joint)));
+    spine.forEach((name, i) => { p = add(p, apply(pitch(low + bending(a) * share[i]), sub(i < 4 ? rest(spine[i + 1]) : [...movement.carries, 0], rest(name)))); });
+    return p[0];
+  };
+  let angle = body.angle ?? movement.angle ?? 0;
+  if (body.over !== undefined) { let low = degrees(70), high = degrees(170); for (let i = 0; i < 40; i++) { angle = (low + high) / 2; if (carriedAt(angle) < body.over) low = angle; else high = angle; } }
+  const round = bending(angle);
+  // Trunk. "round" lets the back differ from the hips, spread over the spine; the head looks a little ahead of a leaning body.
+  const hips = angle - round;
   const reach = (side) => { const s = `.${side}`; return [Math.hypot(...sub(rest('lowerleg01' + s), rest('upperleg01' + s))), Math.hypot(...sub(rest('foot' + s), rest('lowerleg01' + s)))]; };
   const [thigh, shank] = reach('R'), ankleHigh = 7.7;
   const at = body.hips || (stand ? [HIP, ankleHigh + (thigh + shank) * 0.992] : [HIP, PAD + BACK + (movement.lift || 0)]);
@@ -85,7 +96,7 @@ export function pose(skeleton, movement, t, way = heldWay(skeleton, movement)) {
   // "tilt" bends the trunk sideways towards his right and "twist" turns the chest to his left, in degrees. The hips stay still and the spine shares it:
   // the lower back can bend but hardly twist, so most of a twist comes from higher up.
   const local = (share, turnShare) => times(about([1, 0, 0], degrees(body.twist || 0) * turnShare), about([0, 1, 0], degrees(body.tilt || 0) * share)), moved = body.tilt || body.twist;
-  spine.forEach((name, i) => set(name, moved ? times(pitch(hips + round * SHARE[i]), local([0.2, 0.45, 0.65, 0.85, 1][i], [0.06, 0.16, 0.34, 0.66, 1][i])) : pitch(hips + round * (body.share || SHARE)[i])));
+  spine.forEach((name, i) => set(name, moved ? times(pitch(hips + round * SHARE[i]), local([0.2, 0.45, 0.65, 0.85, 1][i], [0.06, 0.16, 0.34, 0.66, 1][i])) : pitch(hips + round * share[i])));
   const look = body.look ?? movement.look ?? (stand ? 0 : angle > 1 ? 0 : degrees(-9)); // Lying down, the head rests on the bench
   ['neck01', 'neck02', 'head'].forEach((name, i) => set(name, moved ? times(pitch(angle + (look * (i + 1)) / 3), local(1 - 0.12 * i, 1 - (body.gaze || 0) * (i + 1) / 3)) : pitch(angle + (look * (i + 1)) / 3)));
   const chest = turns[index.spine01], dumbbells = [], cups = [], tense = [];
@@ -141,6 +152,10 @@ export function pose(skeleton, movement, t, way = heldWay(skeleton, movement)) {
     };
     const [middle, handle] = grip[side], handRest = sub(middle, rest('wrist' + s));
     let upper, fore;
+    // The bar on his shoulders goes along with the chest, and so do the directions of the elbows and hands
+    if (movement.carries) { arm.bar = onChest([...movement.carries, 0]); arm.elbow = alongChest(arm.elbow); if (arm.bent) arm.bent = alongChest(arm.bent); }
+    // A bar on the thighs: how far along from the hip to the knee, and how far above that line
+    if (movement.onThighs) { const [far, above] = movement.onThighs, way = unit([knee[0] - hip[0], knee[1] - hip[1], 0]); arm.bar = [hip[0] + (knee[0] - hip[0]) * far - way[1] * above, hip[1] + (knee[1] - hip[1]) * far + way[0] * above]; }
     if (arm.lean) {
       // A straight-ish arm that holds him up: the wrist stays at one place in the room
       const goal = arm.chest ? onChest(arm.lean) : arm.lean, long = Math.hypot(...wayRest), fores = Math.hypot(...foreRest);

@@ -5,6 +5,8 @@
 //   cup      one upright dumbbell resting on two open hands: how far the handle is past the palms towards the fingers, and the plate above them
 //   barbell  one bar in both hands, with the radius of its plates. arms(t) then gives "bar", its place in the room (forward and up), "wide", how far
 //            each hand is from its middle, and "elbow", the way the elbow points. "stands" are the posts it is taken from, with its place in the hooks
+//   carries  a barbell on the shoulders, by its place on the resting body (down from the head, and in front); body(t) may then give "over", the spot on the
+//            floor above which it stays, instead of "angle". onThighs: a barbell on the thighs, how far from hip to knee and how high above
 //   ahead    the arms go overhead by way of the front, elbows forward: the upper arm turns at the shoulder and has its own overhead shape
 //   alt      what the picture shows at t = 0 and at t = 1. t = 0 is always the end reached by lowering.
 //   view     where it is seen from, and the part of the drawing that is shown
@@ -153,6 +155,15 @@ const PULLING = (t) => {
   const s = degrees(blend(14.5, 1.5, SHINS(t))), h = degrees(blend(71.5, 10, THIGHS(t))), lean = blend(68.5, 0, TRUNK(t));
   return { angle: degrees(90 + lean), hips: [4 + 47.9 * Math.sin(s) - 45.2 * Math.sin(h), 7.7 + 47.9 * Math.cos(s) + 45.2 * Math.cos(h)], look: degrees(-0.3 * lean), legs: { ankle: [4, 7.7, 14] } };
 };
+
+// Barbell on the shoulders ("carries": its place on the resting body). On the back it lies on top of the upper traps, below the neck, the hands just
+// outside the shoulders and the elbows down. In front it lies on the front of the shoulders, close to the throat, with the elbows up and forward.
+const ON_BACK = [-66, -8.1], ON_FRONT = [-64, 12];
+const backHold = () => ({ wide: 36, grip: [0, 0, 1], elbow: [1, -0.35, 1] });
+const frontHold = () => ({ wide: 38, grip: [0, 0, 1], elbow: [0.44, 1, 0.55], bent: [-1, -0.7, 0] });
+const FOOT = 6.5; // How far in front of the ankles the bar stays
+// Hips and knees of the dumbbell squat, with the hips a little further forward, as the bar has to stay over the feet
+const squat = (deep, back, out, wide, look) => (t) => { const a = degrees(deep * (1 - t)), s = Math.sin(Math.min(a, Math.PI / 2)); return { over: FOOT, hips: [5.5 - back * s, 99.8 - (48.8 * (1 - Math.cos(a)))], look: degrees(look) * s, legs: { ankle: [0, 7.7, wide], out } }; };
 
 export const MOVEMENTS = {
   'dumbbell-bench-press': {
@@ -508,5 +519,87 @@ export const MOVEMENTS = {
   'barbell-wrist-curl': {
     ...WRISTS, alt: ['Sitting with the forearms along the thighs, palms up, barbell lowered in front of the knees', 'Hands curled up, forearms still on the thighs'], view: { ...WRISTS.view, turn: -0.95, box: [-60.1, -110.5, 193.5, 181.4] },
     barbell: { plate: 11 }, works: { 'Inner forearm': main() }, arms: wrists(-36, 46, 1),
+  },
+  // Legs and glutes with a barbell. In the squats and the split squat the bar goes exactly straight up and down over the feet.
+  'barbell-squat': {
+    ...STANDING, view: { turn: -0.85, tilt: 0.24, box: [-101, -183.5, 211, 197.7] }, alt: ['Squatting, thighs level with the floor, barbell on the upper back', 'Standing tall, barbell on the upper back'],
+    effort: SQUATTING, barbell: { plate: 16 }, held: -1, carries: ON_BACK,
+    works: { ...QUADS, Glutes: main(), Adductors: help(0.7), ...hamstrings(0.4), 'Lower back': help(0.6) },
+    body: squat(92, 27.5, 24, 18, -22), arms: backHold,
+  },
+  'barbell-front-squat': {
+    ...STANDING, view: { turn: -0.85, tilt: 0.24, box: [-101, -186, 211, 197.7] }, alt: ['Squatting with an upright back, barbell on the front of the shoulders, elbows high', 'Standing tall, barbell on the front of the shoulders, elbows high'],
+    effort: SQUATTING, barbell: { plate: 16 }, carries: ON_FRONT,
+    works: { ...QUADS, Glutes: main(0.85), Adductors: help(0.6), ...hamstrings(0.3), 'Lower back': help(0.5), 'Upper abs': help(0.3) },
+    body: squat(94, 24, 24, 18, -8), arms: frontHold,
+  },
+  'barbell-romanian-deadlift': {
+    ...STANDING, view: { turn: 0.75, tilt: 0.22, box: [-92.2, -186.8, 206.7, 193.7] }, alt: ['Bent forward from the hips with a flat back, barbell close to the shins', 'Standing tall, barbell in front of the thighs'],
+    effort: { peak: 0.2, start: 0.9, end: 0.1 }, floor: [-60, 74], barbell: { plate: 16 },
+    works: { 'Outer hamstrings': main(), 'Inner hamstrings': main(), Glutes: main(0.85), 'Lower back': help(0.8), Adductors: help(0.5), 'Inner forearm': help(0.4), 'Outer forearm': help(0.4) },
+    body: (t) => { const k = 1 - t, s = degrees(blend(1.5, 3, k)), h = degrees(blend(10, 36, k)), lean = 80 * k; return { angle: degrees(90 + lean), round: degrees(28) * Math.sin(k * Math.PI / 2), hips: [4 + 47.9 * Math.sin(s) - 45.2 * Math.sin(h), 7.7 + 47.9 * Math.cos(s) + 45.2 * Math.cos(h)], look: degrees(-0.2 * lean), legs: { ankle: [4, 7.7, 14] } }; },
+    arms: () => ({ hang: [15.2, 25], grip: [0, 0, 1] }),
+  },
+  'barbell-sumo-deadlift': {
+    ...STANDING, view: { turn: -0.85, tilt: 0.25, box: [-97.2, -181.9, 214.9, 201.4] }, alt: ['Feet wide, bar on the floor, hands inside the knees, chest up, arms straight', 'Standing tall with the feet wide, barbell in front of the thighs'],
+    effort: { peak: 0.25, start: 0.85, end: 0.15 }, floor: [-60, 74], barbell: { plate: 22.5 },
+    works: { ...QUADS, Glutes: main(0.9), Adductors: main(0.8), ...hamstrings(0.7), 'Lower back': help(0.8), 'Upper traps': help(0.5), 'Middle traps': help(0.5), 'Inner forearm': help(0.5), 'Outer forearm': help(0.5) },
+    body: (t) => { const k = 1 - THIGHS(t), lean = blend(55, 0, TRUNK(t)); return { angle: degrees(90 + lean), hips: [blend(-5.5, -33, Math.sin(k * Math.PI / 2)), blend(97, 59.5, k)], look: degrees(-0.3 * lean), legs: { ankle: [2, 7.7, 33], out: 36 } }; },
+    arms: () => ({ hang: [15.6, 18], grip: [0, 0, 1] }),
+  },
+  // Bending over, the hips go back and the bar forward, so here it moves in an arc
+  'barbell-good-morning': {
+    ...STANDING, view: { turn: 0.6, tilt: 0.2, box: [-93.3, -188, 208.1, 195.1] }, alt: ['Bent forward from the hips with a flat back, barbell on the upper back', 'Standing tall, barbell on the upper back'],
+    effort: { peak: 0.2, start: 0.9, end: 0.1 }, floor: [-60, 74], barbell: { plate: 16 }, held: -1, carries: ON_BACK,
+    works: { 'Outer hamstrings': main(), 'Inner hamstrings': main(), 'Lower back': main(0.9), Glutes: help(0.8), Adductors: help(0.4) },
+    body: (t) => { const k = 1 - t, b = degrees(blend(-1, 18, k)), leg = 92.75 - 2.5 * SWEEP(Math.min(1, k * 2)); return { angle: degrees(blend(98, 162, k)), hips: [4 - Math.sin(b) * leg, 7.7 + Math.cos(b) * leg], look: degrees(-14 * k), legs: { ankle: [4, 7.7, 14] } }; },
+    arms: backHold,
+  },
+  'barbell-hip-thrust': {
+    ...STANDING, view: { turn: -0.85, tilt: 0.2, box: [-68, -124, 191, 179] }, alt: ['Shoulder blades against a bench, hips lowered, a padded barbell across the hips', 'Hips lifted until shoulders, hips and knees are level, shins upright'],
+    across: [-14, 42], floor: [-56, 116], effort: { peak: 1, start: 0.2, end: 1 }, barbell: { plate: 16, pad: 20 },
+    works: { Glutes: main(), 'Side glutes': help(0.5), ...hamstrings(0.7), 'Outer quads': help(0.5), 'Inner quads': help(0.45), Adductors: help(0.4), 'Lower back': help(0.5) },
+    body: (t) => { const a = degrees(blend(42, 0, SWEEP(t))), c = Math.cos(a), s = Math.sin(a); return { angle: a, hips: [SHOULDER * c + 9 * s, 42 - SHOULDER * s + 9 * c], round: 0, look: degrees(blend(8, 22, t)), legs: { ankle: [87, 7.7, 15], knee: [0.3, 1, 0.12] } }; },
+    arms(t) { const { hips } = this.body(t); return { bar: [hips[0] + 1.5, hips[1] + 17.3 + 4.4 * (1 - smooth(0.15, 0.95)(t))], wide: 34, grip: [0, 0, 1], elbow: [-0.5, 0.2, 1] }; },
+  },
+  'barbell-reverse-lunge': {
+    ...STANDING, view: { turn: -0.7, tilt: 0.24, box: [-112.6, -183.1, 205.4, 192.5] }, alt: ['One foot stepped back, both knees bent to about 90 degrees, barbell on the upper back', 'Standing tall with the feet together, barbell on the upper back'],
+    oneSided: ['Lower back'], floor: [-108, 56], effort: SQUATTING, barbell: { plate: 16 }, held: -1, carries: ON_BACK,
+    works: { ...QUADS, Glutes: main(0.85), ...hamstrings(0.45), 'Side glutes': help(0.5), Adductors: help(0.4), 'Lower back': help(0.4) },
+    body: (t) => { const k = SWEEP(t), step = smooth(0.3, 1)(t), lift = blend(58, 0, step), [x, y] = tip(blend(-72, 15, step), 0, lift);
+      return { angle: degrees(blend(103, 98, k)), hips: [blend(-33, 4, k), blend(56, 100, k)], look: 0, legs: { R: { ankle: [0, 7.7, 11], out: 5 }, L: { ankle: [x, y + 9 * Math.sin(Math.PI * step) ** 2, 11], heel: lift, out: 5 } } }; },
+    arms: backHold,
+  },
+  'barbell-bulgarian-split-squat': {
+    ...STANDING, view: { turn: -0.7, tilt: 0.24, box: [-110.2, -179.2, 203.9, 191.1] }, alt: ['Front thigh level with the floor, back foot on the bench behind, barbell on the upper back', 'Front leg almost straight, back foot still on the bench'],
+    oneSided: ['Lower back'], across: [-66, 42], floor: [-92, 60], effort: SQUATTING, barbell: { plate: 16 }, held: -1, carries: ON_BACK,
+    works: { ...QUADS, Glutes: main(0.95), ...hamstrings(0.7), 'Side glutes': help(0.6), Adductors: help(0.5), 'Lower back': help(0.4) },
+    body: (t) => { const a = degrees(90 * (1 - t)), s = Math.sin(a), roll = degrees(blend(10, 38, t));
+      return { over: 0, hips: [blend(2, -15, s), 95.5 - 42 * (1 - Math.cos(a))], look: degrees(-10), legs: { R: { ankle: [16, 7.7, 11], out: 4 }, L: { ankle: [-73 + 20 * Math.cos(roll), 42.9 + 20 * Math.sin(roll) - 5 * Math.sin(Math.PI / 2 * Math.min(1, t / 0.75)), 11], heel: 180 - blend(10, 38, t), toes: 0, out: 4 } } }; },
+    arms: backHold,
+  },
+  // The foot on the box does the lifting. The other one leaves the floor, comes up behind the box and only then forward over its edge.
+  'barbell-step-up': {
+    ...STANDING, view: { turn: -0.35, tilt: 0.2, box: [-126.7, -219.4, 249.1, 233.4] }, alt: ['One foot on a knee-high box, the other on the floor behind it, barbell on the upper back', 'Standing tall on the box, barbell on the upper back'],
+    oneSided: ['Lower back'], step: [-11, 34, 35], floor: [-80, 60], effort: SQUATTING, barbell: { plate: 16 }, held: -1, carries: ON_BACK,
+    works: { ...QUADS, Glutes: main(), ...hamstrings(0.5), 'Side glutes': help(0.5), Adductors: help(0.4), 'Lower back': help(0.4) },
+    body: (t) => { const k = SWEEP(t), up = smooth(0.05, 0.8)(t), on = smooth(0.35, 1)(t), lift = blend(30, 0, up), [x, y] = tip(-26, 0, lift);
+      return { angle: degrees(blend(112, 98, k)), hips: [blend(-20, 4, k), blend(96, 135, k)], look: degrees(-10 * (1 - k)), legs: { R: { ankle: [0, 42.7, 11], out: 5 }, L: { ankle: [blend(x, 0, on), blend(y, 42.7, up) + 9 * Math.sin(Math.PI * on) ** 2, 11], heel: lift, out: 5 } } }; },
+    arms: backHold,
+  },
+  'barbell-calf-raise': {
+    ...STANDING, view: { turn: 0.75, tilt: 0.2, box: [-106.9, -207.2, 230.1, 215.6] }, alt: ['Standing with the balls of the feet on a step, heels lowered below its edge, barbell on the upper back', 'Up on the balls of the feet, heels as high as they go'],
+    step: [13, 51, 10], floor: [-46, 62], effort: RAISING, barbell: { plate: 16 }, held: -1, carries: ON_BACK,
+    works: { 'Outer calves': main(), 'Inner calves': main(), Soleus: main(0.8), 'Lower back': help(0.3) },
+    body: (t) => { const lift = blend(-12, 36, t), [x, y] = tip(15, 10 + 0.8 * Math.max(0, 1 - 4 * t), lift); return { over: 11, hips: [x + 8, y + 92.4], legs: { ankle: [x, y, 13], heel: lift } }; },
+    arms: backHold,
+  },
+  // Sitting with bent knees takes most of the work off the two-headed calf muscle, so the soleus underneath does it
+  'barbell-seated-calf-raise': {
+    ...STANDING, view: { turn: 0.65, tilt: 0.25, box: [-63, -146, 176, 165] }, alt: ['Sitting, balls of the feet on a step, heels low, a padded barbell on the thighs above the knees', 'Heels as high as they go, the barbell lifted by the knees'],
+    beside: [-28, 12, 0], step: [55, 93, 10], floor: [-46, 100], effort: RAISING, barbell: { plate: 16, pad: 26 }, onThighs: [0.8, 13.4],
+    works: { Soleus: main(), 'Outer calves': help(0.6), 'Inner calves': help(0.6) },
+    body: (t) => { const lift = blend(-12, 30, t), [x, y] = tip(60, 10 + 0.8 * Math.max(0, 1 - 4 * t), lift); return { angle: degrees(96), hips: [1.5, 53.6], look: degrees(4), legs: { ankle: [x, y, 15], heel: lift } }; },
+    arms: () => ({ wide: 32, grip: [0, 0, 1], elbow: [-0.6, -0.6, 0.5] }),
   },
 };
