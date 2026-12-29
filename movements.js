@@ -168,6 +168,10 @@ const FOOT = 6.5; // How far in front of the ankles the bar stays
 // Hips and knees of the dumbbell squat, with the hips a little further forward, as the bar has to stay over the feet
 const squat = (deep, back, out, wide, look) => (t) => { const a = degrees(deep * (1 - t)), s = Math.sin(Math.min(a, Math.PI / 2)); return { over: FOOT, hips: [5.5 - back * s, 99.8 - (48.8 * (1 - Math.cos(a)))], look: degrees(look) * s, legs: { ankle: [0, 7.7, wide], out } }; };
 
+// A smooth path through or near the given places: t = 0 is at the first and t = 1 at the last, and the ones between pull it their way (a Bezier curve)
+const path = (...places) => (t) => { const a = [...places]; for (let n = a.length - 1; n > 0; n--) for (let i = 0; i < n; i++) a[i] += (a[i + 1] - a[i]) * t; return a[0]; };
+// The back foot of the step-up: where its ball is, along and up, once it leaves the floor, and how far its heel is lifted, in degrees
+const STEP_ALONG = path(-26, -26, -40.3, -27.75, -17.3, -3.8, 15), STEP_UP = path(0, 0, 18.25, 22.3, 45.1, 36.9, 35), STEP_HEEL = path(0, 26, 63, 43.4, 10.6, 3.9, 0);
 // A reverse lunge, from the back knee just above the floor to standing. The front knee opens at one easy pace and carries the hips up ("bent" and "lean":
 // how far the knee is bent and the hips lean forward at the top), while the back ankle follows one curve, so that nothing stops suddenly.
 const lunge = (bent, lean) => (t) => {
@@ -606,14 +610,13 @@ export const MOVEMENTS = {
   // The foot on the box does the lifting. The other one rolls: its toes touch down first and the heel follows, then the heel lifts and the toes leave last (Ham).
   'barbell-step-up': {
     ...STANDING, view: { turn: -0.35, tilt: 0.2, box: [-126.7, -219.4, 249.1, 233.4] }, alt: ['One foot on a knee-high box, the other on the floor behind it, barbell on the upper back', 'Standing tall on the box, barbell on the upper back'],
-    oneSided: ['Lower back'], step: [-11, 34, 35], floor: [-80, 60], effort: SQUATTING, barbell: { plate: 16 }, held: -1, carries: ON_BACK,
+    oneSided: ['Lower back'], step: [-7.5, 37.5, 35], floor: [-80, 60], effort: SQUATTING, barbell: { plate: 16 }, held: -1, carries: ON_BACK,
     works: { ...QUADS, Glutes: main(), ...hamstrings(0.5), 'Side glutes': help(0.5), Adductors: help(0.4), 'Lower back': help(0.4) },
-    // The front knee opens at one easy pace and carries the hips up. The ball of the back foot stays put while the heel rolls, up to t = 0.136, and then
-    // follows one curve up and over the edge. Worked out so that hip, knees and foot move evenly and the toes clear the box.
-    body: (t) => { const k = SWEEP(t), bent = degrees(blend(104.5, 11.9, k)), lean = degrees(blend(-20.6, 2.5, k)), leg = Math.sqrt(4318.2 + 4310.8 * Math.cos(bent));
-      const easy = (from, to, much) => blend(smooth(from, to)(t), gentle(from, to)(t), much), w = easy(0.136, 1, 0.264), q = 1 - w, along = (a, b, c, d, e) => a * q ** 4 + 4 * b * q ** 3 * w + 6 * c * q * q * w * w + 4 * d * q * w ** 3 + e * w ** 4;
-      const lift = 39.1 * easy(0, 0.288, 0.148) * (1 - easy(0.15, 1, 1));
-      return { angle: degrees(blend(112, 98, k)), hips: [leg * Math.sin(lean), 42.7 + leg * Math.cos(lean)], look: degrees(-10 * (1 - k)), legs: { R: { ankle: [0, 42.7, 11], out: 5 }, L: { ankle: [...tip(along(-24, -38.63, -18.85, -10.87, 15), along(0, 19.9, 40.41, 38.75, 35), lift), 11], heel: lift, out: 5 } } }; },
+    // The front knee opens at one easy pace and carries the hips up. The ball of the back foot stays put while the heel rolls, up to t = 0.13, and then follows
+    // one path up and over the edge. Chosen so that no joint goes back on itself: the back knee starts a little bent, then only straightens (Ham; checks/real.mjs)
+    body: (t) => { const k = blend(t, SWEEP(t), 0.61), bent = degrees(blend(105.1, 11.9, k)), lean = degrees(blend(-25.1, 2.5, k)), leg = Math.sqrt(4318.2 + 4310.8 * Math.cos(bent));
+      const heel = STEP_HEEL(t), off = Math.max(0, (t - 0.13) / 0.87);
+      return { angle: degrees(blend(112, 98, k)), hips: [leg * Math.sin(lean), 42.7 + leg * Math.cos(lean)], look: degrees(-10 * (1 - k)), legs: { R: { ankle: [0, 42.7, 11], out: 5 }, L: { ankle: [...tip(STEP_ALONG(off), STEP_UP(off), heel), 11], heel, out: 5 } } }; },
     arms: backHold,
   },
   'barbell-calf-raise': {
