@@ -1100,7 +1100,7 @@ export const EXERCISES = {
     ],
   },
   'machine-triceps-extension': {
-    name: 'Triceps extension machine', equipment: 'Machine', muscles: ['Triceps'],
+    name: 'Triceps extension machine', equipment: 'Machine', muscles: ['Triceps', 'Forearms'],
     main: 'triceps', helping: 'forearms', ends: ['Up', 'Down'],
     steps: [
       'Set the seat so your upper arms lie flat on the pad, with your elbows level with the point where the machine’s arm turns.',
@@ -1125,11 +1125,11 @@ export const EXERCISES = {
     name: 'Ab crunch machine', equipment: 'Machine', muscles: ['Core'],
     main: 'abs', helping: 'obliques (sides of the waist)', ends: ['Up', 'Down'],
     steps: [
-      'Set the seat so the padded roller rests against your chest when you sit tall. Put your feet flat and hold the handles lightly.',
-      'Breathe out and curl your upper back forward and down, as if bringing your ribs towards your hips.',
-      'Squeeze your abs for a second at the bottom. Your hips stay still on the seat.',
+      'Set the seat so the machine turns level with the middle of your body. Sit tall with your feet flat.',
+      'Reach up and hold the bars beside your head, with your elbows pointing forward and your back against the pads.',
+      'Breathe out and curl your upper back forward and down, bringing your ribs towards your hips. Squeeze your abs for a second.',
       'Breathe in and come back up slowly until you’re sitting tall. Don’t let the weights touch down between reps.',
-      'Let your abs do the work, not your arms or a swing. If you have to jerk, use less weight.',
+      'Keep your grip loose and your hips still on the seat. Pull with your abs, not your arms. If you have to jerk, use less weight.',
     ],
   },
 };

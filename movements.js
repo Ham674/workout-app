@@ -249,9 +249,13 @@ const TOWERS = { kind: 'sideCables', x: 116, high: 178 }, STAGGERED = (lean) => 
 const OPENING = [1, -1].map((s) => arc([0.94, 0.115 * s, -0.34], [-0.06, 0, 1], -16));
 
 // Arm and trunk machines. The elbows stay level with the pivot of the preacher curl and triceps machines.
-const ELBOWS = [35.2, 78.7], DIP_PATH = swung([12, 69], [15, 42.5], -66, pace(1.1, 0.6)), dips = (t) => { const at = DIP_PATH.at(t); return { bar: at, wide: 35, grip: unit([at[0] - DIP_PATH.pivot[0], at[1] - DIP_PATH.pivot[1], 0]), elbow: [-1, 0.25, 0.08] }; };
-// The spine curls so that the chest goes round this pivot in a circle, within a millimetre. The roller goes along with it
-const WAIST = [-3, 64.5], ON_CHEST = (t) => { const a = degrees(blend(51.8, 19.7, t)); return [WAIST[0] + 38.3 * Math.cos(a), WAIST[1] + 38.3 * Math.sin(a)]; };
+const ELBOWS = [35.2, 78.7], DIP_PATH = swung([-4.5, 62], [-4, 41.5], -48, pace(1.1, 0.6));
+// The handles are set 26 degrees upwards from the levers, in line with his fists, and he pushes straight down below his shoulders
+const dips = (t) => { const at = DIP_PATH.at(t), a = Math.atan2(at[1] - DIP_PATH.pivot[1], at[0] - DIP_PATH.pivot[0]) + degrees(26); return { bar: at, wide: 35, grip: [Math.cos(a), Math.sin(a), 0], elbow: [-1, 0.25, 0.08] }; };
+// The spine curls so that the chest goes round this pivot, 36 degrees as one piece, within 2 millimetres. The machine's frame turns with it, so his arms stay
+// still on it. "CRUNCHED" gives where a spot of that frame has gone, and "leaned" the same for a direction.
+const BAR_WAY = unit([0.55, 0.84, 0]), WAIST = [-0.3, 67.1], CRUNCH = 36, leaned = ([x, y, z = 0], t) => { const a = degrees(CRUNCH * t); return [x * Math.cos(a) + y * Math.sin(a), y * Math.cos(a) - x * Math.sin(a), z]; };
+const CRUNCHED = ([x, y], t) => { const [a, b] = leaned([x - WAIST[0], y - WAIST[1]], t); return [WAIST[0] + a, WAIST[1] + b]; };
 
 export const MOVEMENTS = {
   'dumbbell-bench-press': {
@@ -968,16 +972,17 @@ export const MOVEMENTS = {
   'machine-dip': {
     ...STANDING, view: { turn: -0.2, tilt: 0.16, box: [-101.8, -147.7, 174, 163.1] }, alt: ['Sitting in a dip machine, a handle at each side of the lower chest, elbows bent and pointing back', 'Arms almost straight, the handles pushed down beside the hips'],
     floor: [-112, 78], effort: PRESSING, machine: { kind: 'dipMachine', behind: true, ...DIP_PATH, wide: 35, lean: degrees(80), hips: PRESS_SEAT, cam: 14, column: -60, x: -90 },
-    works: { 'Triceps, outer': main(), 'Triceps, inner': main(), 'Lower chest': help(0.8), 'Upper chest': help(0.4), 'Front shoulders': help(0.6) },
+    works: { 'Triceps, outer': main(), 'Triceps, inner': main(), 'Lower chest': help(0.8), 'Front shoulders': help(0.6) },
     body: () => ({ angle: degrees(80), round: 0, hips: PRESS_SEAT, look: degrees(6), legs: PRESS_LEGS }),
     arms: dips,
   },
   'machine-ab-crunch': {
-    ...STANDING, view: { turn: -0.42, tilt: 0.1, box: [-81.2, -143.1, 162.3, 152.1] }, alt: ['Sitting upright in an ab crunch machine, a padded roller against the chest, hands on its ends', 'Upper back curled forward and down, the roller moved towards the thighs, hips still on the seat'],
-    floor: [-84, 78], effort: { peak: 0.9, start: 0.3, end: 0.95 }, machine: { kind: 'abCrunch', behind: true, pivot: WAIST, hips: [1.5, 53.6], lean: degrees(86), x: -58, roller: 5 },
+    ahead: true,
+    ...STANDING, view: { turn: -0.42, tilt: 0.1, box: [-84.7, -146.2, 165.6, 155.2] }, alt: ['Sitting tall in an ab crunch machine, back against the pads, hands beside the head on two bars that come over the shoulders', 'Upper back curled forward and down, the bars moved along with it, hips still on the seat'],
+    floor: [-84, 78], effort: { peak: 0.9, start: 0.3, end: 0.95 }, machine: { kind: 'abCrunch', behind: true, pivot: WAIST, at: CRUNCHED, turned: degrees(CRUNCH), hand: [1, 129.5], way: BAR_WAY, wide: 19.5, upper: [[-13.4, 85], [-13.8, 103]], hips: [1.5, 53.6], lean: degrees(86), x: -62 },
     works: { 'Upper abs': main(), 'Lower abs': main(0.85), Obliques: help(0.6) },
-    body: (t) => ({ angle: degrees(86 + 36 * t), round: degrees(36 * t), hips: [1.5, 53.6], look: degrees(6), legs: { ankle: [44, 7.7, 17] } }),
-    arms: (t) => ({ bar: ON_CHEST(t), wide: 27, grip: [0, 0, 1], elbow: [-0.35, -1, 0.5] }),
+    body: (t) => ({ angle: degrees(86 + CRUNCH * t), round: degrees(CRUNCH * t), hips: [1.5, 53.6], look: degrees(6), legs: { ankle: [44, 7.7, 17] } }),
+    arms: (t) => ({ bar: CRUNCHED([1, 129.5], t), wide: 19.5, grip: leaned(BAR_WAY, t), elbow: leaned([1, 0.1, 0.12], t) }),
   },
 };
 

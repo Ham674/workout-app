@@ -386,21 +386,27 @@ const MACHINES = {
     base.rod([...end, LEVER - 1.8], [...end, grip], 1.6);
     sideLever({ base, tower }, { pivot, end, turned: Math.abs(way(end) - way(body.barStart)), side, x });
   },
-  // Sitting with a padded roller against the upper chest, on a lever that turns level with the waist
-  abCrunch({ base, tower, rest }, { pivot, hips, lean, x, roller }, body) {
-    const way = (b) => Math.atan2(b[1] - pivot[1], b[0] - pivot[0]), end = body.barAt, back = (u, v) => [hips[0] + u * Math.cos(lean) + v * Math.sin(lean), hips[1] - u * Math.sin(lean) + v * Math.cos(lean)], high = hips[1] - 8.6;
-    rest.face(); rest.pad([-15, high], [22, high]); rest.post(-6, high - 7); rest.foot(-6);
+  // Sitting with the hands beside the head on two bars that come over the shoulders from behind, on a frame that turns level with the waist and carries a pad
+  // for the upper back. "at" says where a spot of the frame has gone; "hand", "way" (the way the bars point) and "upper" (that pad) are for when he sits tall
+  abCrunch({ base, tower, rest }, { pivot, at, turned, hand, way, wide, upper, hips, lean, x }, body) {
+    const t = body.t, back = (u, v) => [hips[0] + u * Math.cos(lean) + v * Math.sin(lean), hips[1] - u * Math.sin(lean) + v * Math.cos(lean)], high = hips[1] - 8.6, spot = (p) => at(p, t), along = (k) => spot([hand[0] + way[0] * k, hand[1] + way[1] * k]);
+    rest.face(lean); rest.pad([-15, high], [22, high]); rest.post(-6, high - 7); rest.foot(-6);
     rest.pad(back(-22, -9), back(-8, -9)); rest.beam(back(-15, -16), [back(-15, -16)[0] - 8, high - 9], 4, 3); rest.beam([back(-15, -16)[0] - 10, high - 9], [0, high - 9], 4, 3);
-    base.rod([...end, LEVER - 1.8], [...end, 33], 1.6); base.roller(end, 17, roller);
-    sideLever({ base, tower }, { pivot, end, turned: Math.abs(way(end) - way(body.barStart)), side: -1, x });
+    const [low, top] = upper, mid = [(low[0] + top[0]) / 2 - 9, (low[1] + top[1]) / 2], neck = [top[0] - 8, top[1] + 4], SIDE = -LEVER;
+    rest.beam(spot(low), spot(top), 7, 13, rest.C.pad, rest.C.padSide); rest.beam(spot([mid[0] - 1, low[1] + 2]), spot(neck), 4, 2.5);
+    rest.beam([...spot(neck), -wide - 1.5], [...spot(neck), wide + 1.5], 4, 2); rest.beam([...spot(mid), -SIDE], [...spot(mid), 2.5], 4, 2);
+    for (const s of [-wide, wide]) {
+      const bend = along(-17); base.rod([...spot(neck), s], [...bend, s], 1.6); base.rod([...along(-17.6), s], [...along(12), s], 1.6);
+    }
+    sideLever({ base, tower }, { pivot, end: spot(mid), turned: turned * t, side: -1, x });
   },
   // Sitting between two levers that he pushes down, with a handle on each pointing forward. Each winds a cable down from two wheels above the weights
   dipMachine({ base, tower, rest }, { at, pivot, wide, lean, hips, cam, column, x }, body) {
     const t = body.t, [hx, hy] = at(t), [px, py] = pivot, turned = (k) => { const p = at(k); return Math.atan2(p[1] - py, p[0] - px); }, lift = (turned(0) - turned(t)) * cam, W = 25, high = 118, TOP = high + 12, front = px + cam;
-    const long = Math.hypot(hx - px, hy - py), way = [(hx - px) / long, (hy - py) / long], spot = (k) => [hx + way[0] * k, hy + way[1] * k];
+    const way = body.hands[0].axis.map((v, i, all) => v * Math.sign(all[0])), spot = (k) => [hx + way[0] * k, hy + way[1] * k];
     seat(rest, { hips, lean, column });
     for (const s of [-1, 1]) {
-      base.beam([...pivot, s * wide], [...spot(-8), s * wide], 5, 1.8); base.rod([...spot(-9), s * wide], [...spot(8), s * wide], 1.6); base.wheel(pivot, 5, s * (wide + 2.4));
+      base.beam([...pivot, s * wide], [...spot(-9), s * wide], 5, 1.8); base.rod([...spot(-9.5), s * wide], [...spot(8), s * wide], 1.6); base.wheel(pivot, 5, s * (wide + 2.4));
       tower.beam([px, 4, s * W], [px, py + 2.5, s * W], 5, 2.5); tower.box([(px + x) / 2, 6.5, s * W], [(px - x) / 2, 2.5, 2.5]);
       base.wheel(pivot, cam, s * 6); tower.cable([front, py, s * 6], [front, TOP - SMALL, s * 6]); tower.wheel([front - SMALL, TOP - SMALL], SMALL, s * 6); tower.cable([front - SMALL, TOP, s * 6], [x + SMALL, TOP, s * 6]);
       for (const k of [-2.6, 2.6]) tower.beam([front - SMALL, high, s * 6 + k], [front - SMALL, TOP - SMALL + 2, s * 6 + k], 3, 0.7);
