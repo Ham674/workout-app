@@ -71,7 +71,7 @@ export const TEXT = {
   allFresh: 'All fresh. Muscles colour in as you tick sets.',
   stillTired: 'Fresh in about',
   days: { one: '{n} day', other: '{n} days' },
-  muscleWhere: '{name}: {where}',
+  muscleWhere: '{name} ({where})',
   recoveryScale: { one: '{n} hard set', other: '{n} or more' },
   infoRecoveryGuide: 'This is a guide, not a measurement. It’s worked out from the sets you tick, so go by how you feel too.',
   infoRecoveryColour: 'One hard set turns a muscle light pink, and {full} turn it fully red. Helping muscles get half as much or less.',
@@ -465,18 +465,27 @@ export const NAMES = {
     'Smith machine': 'Smith machine', Kettlebell: 'Kettlebell', Other: 'Other',
   },
   muscles: {
-    Chest: 'Chest', Shoulders: 'Shoulders', Triceps: 'Triceps', Biceps: 'Biceps', Forearms: 'Forearms', 'Upper back': 'Upper back', Lats: 'Lats', Traps: 'Traps',
-    'Lower back': 'Lower back', Core: 'Core', Glutes: 'Glutes', Quads: 'Quads', Hamstrings: 'Hamstrings', Adductors: 'Adductors', Calves: 'Calves',
+    Chest: 'Pecs', Shoulders: 'Delts', Triceps: 'Triceps', Biceps: 'Biceps', Forearms: 'Forearms', 'Upper back': 'Infraspinatus', Lats: 'Lats', Traps: 'Traps',
+    'Lower back': 'Erectors', Core: 'Abs', Glutes: 'Glutes', Quads: 'Quads', Hamstrings: 'Hamstrings', Adductors: 'Adductors', Calves: 'Calves',
   },
-  // Where each muscle is, in plain words. Short enough for one line on a phone.
+  // Shown when a muscle is tapped: its full name, and the everyday words for it. Together short enough for one line on a phone.
+  muscleFull: {
+    Chest: 'Pectorals', Shoulders: 'Deltoids', Triceps: 'Triceps brachii', Biceps: 'Biceps brachii', Forearms: 'Wrist flexors, extensors',
+    'Upper back': 'Infraspinatus and teres', Lats: 'Latissimus dorsi', Traps: 'Trapezius', 'Lower back': 'Erector spinae', Core: 'Abdominals',
+    Glutes: 'Gluteals', Quads: 'Quadriceps', Hamstrings: 'Hamstrings', Adductors: 'Adductors', Calves: 'Gastrocnemius, soleus',
+  },
   muscleWhere: {
-    Chest: 'the front of your upper body', Shoulders: 'the tops of your arms', Triceps: 'the backs of your upper arms', Biceps: 'the fronts of your upper arms',
-    Forearms: 'between elbow and wrist', 'Upper back': 'around your shoulder blades', Lats: 'the sides of your back', Traps: 'from your neck to mid-back',
-    'Lower back': 'just above your hips', Core: 'your stomach and sides', Glutes: 'your bum', Quads: 'the fronts of your thighs',
-    Hamstrings: 'the backs of your thighs', Adductors: 'your inner thighs', Calves: 'the backs of your lower legs',
+    Chest: 'chest', Shoulders: 'shoulders', Triceps: 'back of upper arm', Biceps: 'front of upper arm', Forearms: 'forearms', 'Upper back': 'shoulder blade',
+    Lats: 'sides of your back', Traps: 'neck to mid-back', 'Lower back': 'lower back', Core: 'stomach and sides', Glutes: 'bum', Quads: 'front of thigh',
+    Hamstrings: 'back of thigh', Adductors: 'inner thigh', Calves: 'calves',
+  },
+  // More words that find a muscle's exercises in the search, besides its names above.
+  muscleSearch: {
+    Chest: 'chest pectorals', Shoulders: 'shoulders', Triceps: 'arms', Biceps: 'arms', Forearms: 'arms wrists grip', 'Upper back': 'upper back teres shoulder blades', Lats: 'sides', Traps: 'trapezius neck',
+    'Lower back': 'lower back spinal', Core: 'core stomach belly obliques abdominals', Glutes: 'bum butt hips', Quads: 'thighs', Hamstrings: 'thighs', Adductors: 'inner thighs', Calves: 'calf',
   },
   sections: {
-    Chest: 'Chest', Back: 'Back', Shoulders: 'Shoulders', Biceps: 'Biceps', Triceps: 'Triceps', Forearms: 'Forearms', Legs: 'Legs', Core: 'Core',
+    Chest: 'Pecs', Back: 'Back', Shoulders: 'Delts', Biceps: 'Biceps', Triceps: 'Triceps', Forearms: 'Forearms', Legs: 'Legs', Core: 'Core',
     'No muscle chosen': 'No muscle chosen',
   },
   fileParts: {

@@ -14,7 +14,7 @@ import { LOCALE } from './text.js';
 import { keepScreenOn, readySound, ringAlarm, stopAlarm } from './device.js';
 import { AT_BOTTOM, LIBRARY, loadFigure, musclePicture, paintFigure, positionAt, readyMade, recoveryMap, shapeOf, showStill } from './library.js';
 
-const APP_VERSION = '1.27.1'; // Set by tests/stamp.js.
+const APP_VERSION = '1.28.0'; // Set by tests/stamp.js.
 const app = document.getElementById('app');
 const sheet = document.getElementById('sheet');
 const toastBox = document.getElementById('toast');
@@ -469,7 +469,7 @@ function recoveryCard() {
   const words = h('p', { class: 'where', role: 'status' });
   const show = (name) => {
     flashMuscle(map, name, () => { words.textContent = ''; scale.classList.remove('away'); });
-    words.textContent = t('muscleWhere', { name: nameOf('muscles', name), where: nameOf('muscleWhere', name) });
+    words.textContent = t('muscleWhere', { name: nameOf('muscleFull', name), where: nameOf('muscleWhere', name) });
     scale.classList.add('away');
   };
   return h('section', { class: 'card recovery' }, recoveryHeading(), map, h('div', { class: 'under-map' }, scale, words),
@@ -1056,7 +1056,7 @@ function searchableList(onPick, onRemove) {
   const list = h('div', { class: 'sections' });
   const fill = (text = '') => {
     const words = text.toLowerCase().split(/\s+/).filter(Boolean);
-    const found = entries.filter((e) => { const all = [e.name, detailsOf(e), nameOf('sections', sectionOf(e.muscles))].join(' ').toLowerCase(); return words.every((w) => all.includes(w)); });
+    const found = entries.filter((e) => { const all = [e.name, detailsOf(e), nameOf('sections', sectionOf(e.muscles)), ...e.muscles.map((m) => nameOf('muscleSearch', m))].join(' ').toLowerCase(); return words.every((w) => all.includes(w)); });
     list.replaceChildren(...[...Object.keys(SECTIONS), NO_SECTION].flatMap((name) => {
       const rows = found.filter((e) => sectionOf(e.muscles) === name).map((e) => e.row());
       return rows.length ? [h('section', { 'aria-label': nameOf('sections', name) }, h('h3', {}, nameOf('sections', name)), h('div', { class: 'list' }, rows))] : [];
