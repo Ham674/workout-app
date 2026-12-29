@@ -168,6 +168,14 @@ const FOOT = 6.5; // How far in front of the ankles the bar stays
 // Hips and knees of the dumbbell squat, with the hips a little further forward, as the bar has to stay over the feet
 const squat = (deep, back, out, wide, look) => (t) => { const a = degrees(deep * (1 - t)), s = Math.sin(Math.min(a, Math.PI / 2)); return { over: FOOT, hips: [5.5 - back * s, 99.8 - (48.8 * (1 - Math.cos(a)))], look: degrees(look) * s, legs: { ankle: [0, 7.7, wide], out } }; };
 
+// A reverse lunge, from the back knee just above the floor to standing. The front knee opens at one easy pace and carries the hips up ("bent" and "lean":
+// how far the knee is bent and the hips lean forward at the top), while the back ankle follows one curve, so that nothing stops suddenly.
+const lunge = (bent, lean) => (t) => {
+  const k = SWEEP(t), knee = degrees(blend(102, bent, k)), way = degrees(blend(-34.3, lean, k)), leg = Math.sqrt(4318.2 + 4310.8 * Math.cos(knee));
+  const w = blend(k, gentle(0, 1)(t), 0.14), q = 1 - w, along = (a, b, c, d, e) => a * q ** 4 + 4 * b * q ** 3 * w + 6 * c * q * q * w * w + 4 * d * q * w ** 3 + e * w ** 4;
+  return { hips: [leg * Math.sin(way), 7.7 + leg * Math.cos(way)], look: 0, legs: { R: { ankle: [0, 7.7, 11], out: 5 }, L: { ankle: [along(-76.5, -64.9, -41.7, -18.2, 0), along(18.5, 24.5, 20.6, 10, 7.7), 11], heel: 58 * (1 - blend(k, gentle(0, 1)(t), 0.3)), out: 5 } } };
+};
+
 // Machines. "machine" names the one that props.js draws, with the places of its parts; "at" is where its moving part is. "behind" is for one whose weights
 // stand behind him. The handle or pad follows the machine's own path, and the weights go straight up and down, or up the rails of a leg press.
 const SLOPE = degrees(45), PRESS_HIPS = [0, 41], RECLINED = degrees(30), PRESS = pace(1.1, 0.55);
@@ -395,9 +403,7 @@ export const MOVEMENTS = {
     ...STANDING, view: { turn: -0.7, tilt: 0.24, box: [-120, -182, 212, 204] }, alt: ['One foot stepped back, both knees bent to about 90 degrees, the back knee just above the floor', 'Standing tall with the feet together, dumbbells at the sides'],
     oneSided: ['Lower back'], floor: [-108, 56], effort: SQUATTING,
     works: { ...QUADS, Glutes: main(0.85), ...hamstrings(0.45), 'Side glutes': help(0.5), Adductors: help(0.4), 'Lower back': help(0.3) },
-    // The back foot pushes off the floor first and then swings forward beside the front one
-    body: (t) => { const k = SWEEP(t), step = smooth(0.3, 1)(t), lift = blend(58, 0, step), [x, y] = tip(blend(-72, 15, step), 0, lift);
-      return { angle: degrees(90 + 10 * Math.sin(Math.PI * Math.min(1, 0.5 + t / 2))), hips: [blend(-33, 1.5, k), blend(56, 100, k)], look: 0, legs: { R: { ankle: [0, 7.7, 11], out: 5 }, L: { ankle: [x, y + 9 * Math.sin(Math.PI * step) ** 2, 11], heel: lift, out: 5 } } }; },
+    body: (t) => ({ ...lunge(12.4, 0.9)(t), angle: degrees(90 + 10 * Math.sin(Math.PI * Math.min(1, 0.5 + t / 2))) }),
     arms: AT_SIDES,
   },
   'dumbbell-hip-thrust': {
@@ -586,8 +592,7 @@ export const MOVEMENTS = {
     ...STANDING, view: { turn: -0.7, tilt: 0.24, box: [-112.6, -183.1, 205.4, 192.5] }, alt: ['One foot stepped back, both knees bent to about 90 degrees, barbell on the upper back', 'Standing tall with the feet together, barbell on the upper back'],
     oneSided: ['Lower back'], floor: [-108, 56], effort: SQUATTING, barbell: { plate: 16 }, held: -1, carries: ON_BACK,
     works: { ...QUADS, Glutes: main(0.85), ...hamstrings(0.45), 'Side glutes': help(0.5), Adductors: help(0.4), 'Lower back': help(0.4) },
-    body: (t) => { const k = SWEEP(t), step = smooth(0.3, 1)(t), lift = blend(58, 0, step), [x, y] = tip(blend(-72, 15, step), 0, lift);
-      return { angle: degrees(blend(103, 98, k)), hips: [blend(-33, 4, k), blend(56, 100, k)], look: 0, legs: { R: { ankle: [0, 7.7, 11], out: 5 }, L: { ankle: [x, y + 9 * Math.sin(Math.PI * step) ** 2, 11], heel: lift, out: 5 } } }; },
+    body: (t) => ({ ...lunge(11.9, 2.5)(t), angle: degrees(blend(103, 98, SWEEP(t))) }),
     arms: backHold,
   },
   'barbell-bulgarian-split-squat': {
