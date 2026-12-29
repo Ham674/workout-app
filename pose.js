@@ -260,7 +260,9 @@ export function pose(skeleton, movement, t, way = heldWay(skeleton, movement)) {
   const barbell = movement.barbell && { ...movement.barbell, hands: dumbbells.map((d) => d.middle), middle: dumbbells[0].middle.map((v, i) => (v + dumbbells[1].middle[i]) / 2), axis: [0, 0, 1] };
   if (barbell) dumbbells.length = 0;
   // On a machine his hands hold handles, or a bar on a cable, that props.js draws
-  const hands = [...dumbbells], [barAt, barStart] = movement.machine ? [t, 0].map((k) => movement.arms(k, 'R').bar) : [];
+  const hands = [...dumbbells];
+  // Where the handle on a cable is, now and with the weights down. The two ends of a rope just follow the hands.
+  const [barAt, barStart] = movement.machine?.rope ? [hands[0].middle, t ? pose(skeleton, movement, 0, way).hands[0].middle : hands[0].middle] : movement.machine ? [t, 0].map((k) => movement.arms(k, 'R').bar) : [];
   if (movement.machine) dumbbells.length = 0;
   if (body.weight) dumbbells.push(body.weight.chest ? { middle: onChest(body.weight.middle), axis: alongChest(body.weight.axis) } : body.weight); // One that lies on him, with his hands resting on it
   bends.fill((bends[0] + bends[1]) / 2); // Both sides share it, or the lower back would split down the middle

@@ -117,6 +117,7 @@ const goblet = (lean) => (t) => {
 const AT_SIDES = (t) => ({ upper: [0.02, -0.97, 0.3], fore: [0.1, -0.985, 0.13], grip: [1, 0, 0] });
 const QUADS = { 'Middle quads': main(), 'Outer quads': main(), 'Inner quads': main() }, SQUATTING = { peak: 0.3, start: 0.85, end: 0 };
 const hamstrings = (much) => ({ 'Outer hamstrings': help(much), 'Inner hamstrings': help(much * 0.85) });
+const LEG_CURL = { 'Outer hamstrings': main(), 'Inner hamstrings': main(), 'Outer calves': help(0.4), 'Inner calves': help(0.4) };
 
 const SEATED = { view: { turn: -0.95, tilt: 0.32, box: [-100, -179, 215, 203] }, angle: degrees(76), pad: [-66, 9], floor: [-62, 78] };
 const STANDING = { view: { turn: -0.95, tilt: 0.24, box: [-103, -187, 212, 201] }, standing: true, angle: degrees(90), legs: { ankle: [4, 7.7, 14] }, floor: [-46, 56] };
@@ -172,6 +173,16 @@ const SLOPE = degrees(45), PRESS_HIPS = [0, 41], RECLINED = degrees(30), PRESS =
 const pressed = (t) => { const far = blend(61.5, 92, PRESS(t)), above = -4; return [PRESS_HIPS[0] + far * Math.cos(SLOPE) - above * Math.sin(SLOPE), PRESS_HIPS[1] + far * Math.sin(SLOPE) + above * Math.cos(SLOPE)]; };
 const EXTEND_HIPS = [0, 64], KNEES = (t) => degrees(blend(-12, 80, t));
 const holding = (at, grip = [1, 0, 0]) => (t, side) => ({ lean: [at[0], at[1], side === 'L' ? -at[2] : at[2]], elbow: [-1, 0, 0.35], grip });
+// A hack squat slides up its rails with the trunk along them; the feet stay on their plate. The hips start level with the knees.
+const HACK = degrees(58), HACK_FEET = [40, 24], SLIDE = pace(1.1, 0.55), hacking = (t) => { const up = 28 * SLIDE(t); return [HACK_FEET[0] - 41 - up * Math.cos(HACK), HACK_FEET[1] + 47.7 + up * Math.sin(HACK)]; };
+// Leg curls. Sitting, the shins start almost straight out and swing down and back; lying, they swing up. Both angles go with the machine's arm.
+const CURL_SEATED = (t) => degrees(blend(76, -14, t)), CURL_LYING = (t) => degrees(blend(6, 108, t));
+// Straight arms that swing a bar on a cable round the shoulders, at "from": forward and up
+const SHOULDERS = [-7.2, 139.8];
+// Overhead extension, leaning forward: the upper arms stay still, in line with the trunk, while the forearms swing from behind the head to almost
+// straight. The elbow bends in one plane that leans inwards, so the hands part as they go and the upper arm never twists. "bend" is in degrees.
+const UPPER_ARM = unit([0.69, 0.72, 0.02]), BACKWARD = unit([-0.72, 0.69, -0.2]);
+const ropeOut = (from, to) => (t) => { const b = degrees(from + (to - from) * t), fore = unit(UPPER_ARM.map((v, i) => v * Math.cos(b) + BACKWARD[i] * Math.sin(b))); return { upper: UPPER_ARM, fore, grip: unit([-fore[1], fore[0], 0]) }; };
 
 export const MOVEMENTS = {
   'dumbbell-bench-press': {
@@ -703,5 +714,48 @@ export const MOVEMENTS = {
     works: { 'Triceps, outer': main(), 'Triceps, inner': main(), 'Outer forearm': help(0.3), 'Inner forearm': help(0.3) },
     body: () => ({ angle: degrees(97), hips: [-3, HIGH], look: degrees(-3), legs: { ankle: [2, 7.7, 14] } }),
     arms: barSwing([0.04, -0.99, 0.14], [7, 119], 21, 112, 14, -1), held: 1,
+  },
+  'machine-hack-squat': {
+    ...STANDING, view: { turn: -0.6, tilt: 0.16, box: [-111.2, -180.6, 208.4, 195.3] }, alt: ['Leaning back on the pad of a hack squat, thighs level with the floor, feet on the sloping plate', 'Legs almost straight, the pad pushed up its rails'],
+    floor: [-104, 86], effort: SQUATTING, machine: { kind: 'hackSquat', behind: true, at: hacking, lean: HACK, ankle: HACK_FEET, slope: degrees(20) },
+    works: { ...QUADS, Glutes: help(0.7), Adductors: help(0.5), ...hamstrings(0.3) },
+    body: (t) => ({ angle: HACK, round: 0, hips: hacking(t), look: degrees(8), legs: { ankle: [...HACK_FEET, 14], heel: -20, toes: 0, out: 10 } }),
+    arms: (t, side) => ({ chest: true, lean: [-52, 16, side === 'L' ? -24 : 24], elbow: [1, 0.5, 0.4], grip: [0, 1, 0] }),
+  },
+  'machine-seated-leg-curl': {
+    ...STANDING, view: { turn: -0.35, tilt: 0.1, box: [-66.6, -153.5, 173.5, 162.6] }, alt: ['Sitting in a leg curl machine, legs almost straight, a padded roller behind the ankles and one over the thighs', 'Knees bent, the roller pulled down and back under the seat'],
+    floor: [-76, 124], effort: { peak: 0.8, start: 0.3, end: 0.9 }, machine: { kind: 'legExtension', curl: true, behind: true, at: CURL_SEATED, hips: EXTEND_HIPS, lean: degrees(78) },
+    works: LEG_CURL,
+    body: (t) => { const a = CURL_SEATED(t); return { angle: degrees(78), hips: EXTEND_HIPS, look: degrees(8), legs: { knee: [0, 1, 0.06], hooked: { thigh: [1, 0.02, 0.05], shin: [Math.sin(a), -Math.cos(a), 0.02], point: -4 } } }; },
+    arms: holding([2, 66, 25]),
+  },
+  'machine-lying-leg-curl': {
+    ...STANDING, view: { turn: 0.5, tilt: 0.3, box: [-101.8, -166.9, 220.2, 206.4] }, alt: ['Lying face down on a leg curl bench, legs almost straight, a padded roller above the heels', 'Knees bent, the roller pulled up towards the bottom'],
+    floor: [-104, 128], effort: { peak: 0.6, start: 0.3, end: 0.8 }, machine: { kind: 'lyingLegCurl', at: CURL_LYING, high: 71, x: 112 },
+    works: LEG_CURL,
+    body: (t) => { const a = CURL_LYING(t); return { angle: degrees(186), round: 0, hips: [1.5, 84], look: degrees(-12), legs: { knee: [0, -1, 0.1], hooked: { thigh: [-1, -0.13, 0.06], shin: [-Math.cos(a), Math.sin(a), 0.02], point: 0 } } }; },
+    arms: (t, side) => ({ lean: [60, 45, side === 'L' ? -21 : 21], elbow: [-0.6, 0, 1], grip: [1, 0, 0] }),
+  },
+  'cable-close-grip-pulldown': {
+    ...STANDING, view: { turn: 0.6, tilt: 0.2, box: [-87.7, -215.6, 239.9, 224.9] }, alt: ['Sitting under a cable, arms straight up, both hands on a close handle, palms facing each other', 'Handle pulled down to the upper chest, elbows down in front of the sides'],
+    floor: [-50, 104], effort: { peak: 0.75, start: 0.1, end: 0.9 }, machine: { kind: 'pulldown', close: true, x: 92, high: 196, over: 16, roller: [31, 69] },
+    works: { Lats: main(), 'Teres major': help(0.8), 'Lower traps': help(0.6), 'Middle traps': help(0.5), 'Rear shoulders': help(0.5), ...biceps(0.6), Brachialis: help(0.7), Infraspinatus: help(0.4), 'Outer forearm': help(0.4) },
+    body: () => ({ angle: degrees(74), hips: [1.5, 53.6], look: degrees(4), legs: { ankle: [46, 7.7, 17] } }),
+    arms: (t) => ({ bar: [blend(8, 11, t) + 34 * t * (1 - t), blend(159, 104, t)], wide: 7, grip: [-1, 0, 0], elbow: turn([0.6, -0.25, 1], [0, -1, 0.45])(t), blade: DRAWN_BACK(t) }),
+  },
+  'cable-straight-arm-pulldown': {
+    ...STANDING, view: { turn: 0.5, tilt: 0.2, box: [-95.5, -221.9, 247, 231.5] }, alt: ['Leaning forward in front of a cable, arms almost straight and reaching up to the bar', 'Arms still almost straight, bar pulled down in an arc to the thighs'],
+    floor: [-66, 110], effort: { peak: 0.45, start: 0.35, end: 0.6 }, machine: { kind: 'pushdown', x: 92, high: 204, over: 60 },
+    works: { Lats: main(), 'Teres major': help(0.8), 'Triceps, inner': help(0.5), 'Rear shoulders': help(0.5), 'Lower traps': help(0.4), 'Upper abs': help(0.3), 'Lower abs': help(0.3) },
+    body: () => ({ angle: degrees(115), hips: [-30, 98], look: degrees(-14), legs: { ankle: [-22, 7.7, 14] } }),
+    arms: (t) => { const a = degrees(blend(126, 0.5, t)); return { bar: [SHOULDERS[0] + 63.5 * Math.sin(a), SHOULDERS[1] - 63.5 * Math.cos(a)], wide: 20, grip: [0, 0, -1], elbow: turn([0, -0.45, 1], [-0.4, 0, 1])(t) }; }, held: 1,
+  },
+  'cable-overhead-triceps-extension': {
+    ahead: true,
+    ...STANDING, view: { turn: -0.5, tilt: 0.16, box: [-133.8, -219.4, 243.9, 228.6] }, alt: ['Facing away from a cable, leaning forward with one foot in front, elbows bent, hands holding a rope behind the head', 'Arms almost straight in line with the body, the rope pulled forward over the head'],
+    floor: [-110, 60], effort: EXTENDING, machine: { kind: 'pushdown', behind: true, rope: true, x: -92, high: 204, low: 150 },
+    works: { 'Triceps, inner': main(), 'Triceps, outer': main(0.9), 'Side shoulders': help(0.4), 'Front shoulders': help(0.4), 'Inner forearm': help(0.3), 'Outer forearm': help(0.3) },
+    body: () => { const [x, y] = tip(-32, 0, 30); return { angle: degrees(125), hips: [-6, 93], look: degrees(-12), legs: { R: { ankle: [20, 7.7, 11], out: 5 }, L: { ankle: [x, y, 11], heel: 30, out: 5 } } }; },
+    arms: ropeOut(114, 9), held: 1,
   },
 };

@@ -405,7 +405,7 @@ const SAFE = ['lateral-raise', 'front-raise', 'rear-delt-raise', 'upright-row', 
 // With a barbell, only the ones where it can simply be lowered back down
 const SAFE_BAR = ['upright-row', 'shrug', 'biceps-curl', 'reverse-curl', 'wrist-curl', 'seated-calf-raise', 'front-raise', 'rear-delt-row', 'chest-supported-barbell-row'];
 // Machines that put the weight on the person when they fail, unless they turn the safety handles
-const TRAPS = ['machine-leg-press'];
+const TRAPS = ['machine-leg-press', 'machine-hack-squat'];
 export const safeToFail = ({ equipment, drawing = '' }) => (SAFE_EQUIPMENT.includes(equipment) && !TRAPS.includes(drawing)) || (equipment === 'Dumbbell' && SAFE.some((end) => drawing.endsWith(end)))
   || (equipment === 'Barbell' && SAFE_BAR.some((end) => drawing.endsWith(end)));
 
@@ -430,6 +430,7 @@ export const WARMUP_WEIGHTS = {
   'overhead-barbell-triceps-extension': 5, 'barbell-reverse-wrist-curl': 5,
   // Weights on a stack, or plates added to a sled that is already heavy. Machines differ a lot, so these are low.
   'machine-leg-press': 10, 'machine-leg-extension': 5, 'cable-lat-pulldown': 10, 'cable-triceps-pushdown': 5,
+  'machine-hack-squat': 5, 'machine-seated-leg-curl': 5, 'machine-lying-leg-curl': 5, 'cable-close-grip-pulldown': 10, 'cable-straight-arm-pulldown': 5, 'cable-overhead-triceps-extension': 5,
 };
 const OWN_WARMUPS = { Dumbbell: 2, Barbell: 10, Kettlebell: 4, Machine: 5, Cable: 5 }; // For exercises people make themselves.
 // Where the light bar above says too much about how strong the exercise is next to the others.

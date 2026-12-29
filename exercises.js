@@ -790,4 +790,71 @@ export const EXERCISES = {
       'If your elbows drift forward or you lean on the bar, use less weight.',
     ],
   },
+  'machine-hack-squat': {
+    name: 'Hack squat', equipment: 'Machine', muscles: ['Quads', 'Glutes'],
+    main: 'quads', helping: 'glutes, adductors, hamstrings', ends: ['Down', 'Up'],
+    steps: [
+      'Try it with no plates first, as the empty machine can already be heavy. Log only the plates you add, both sides together.',
+      'Stand on the plate with your back and hips flat on the pad and your shoulders under the shoulder pads. Set your feet at shoulder width, toes slightly out.',
+      'Push up a little to take the weight, then turn the safety handles to free it.',
+      'Breathe in and lower slowly until your thighs are about level with the floor. Stop sooner if your heels or lower back start to lift.',
+      'Breathe out and push through your whole foot until your legs are almost straight. Don’t snap your knees straight or let them fall inwards.',
+      'After the last rep, turn the safety handles back before you relax or step out.',
+    ],
+  },
+  'machine-seated-leg-curl': {
+    name: 'Seated leg curl', equipment: 'Machine', muscles: ['Hamstrings', 'Calves'],
+    main: 'hamstrings', helping: 'calves', ends: ['Up', 'Down'],
+    steps: [
+      'Set the back pad so your knees are level with the point where the machine’s arm turns, with your back against the pad.',
+      'Set the lower roller just above your heels, and bring the upper one down until it holds your thighs firmly. Hold the handles.',
+      'Breathe out and pull your heels down and back until your knees are bent to about 90 degrees or a little more. Squeeze for a moment.',
+      'Breathe in and let the roller rise slowly until your legs are almost straight.',
+      'Keep your hips and back against the pads. If you have to jerk or your back lifts away, use less weight.',
+    ],
+  },
+  'machine-lying-leg-curl': {
+    name: 'Lying leg curl', equipment: 'Machine', muscles: ['Hamstrings', 'Calves'],
+    main: 'hamstrings', helping: 'calves', ends: ['Down', 'Up'],
+    steps: [
+      'Lie face down with your knees just past the end of the bench, level with the point where the machine’s arm turns.',
+      'Set the roller just above your heels. Hold the handles and press your hips into the bench.',
+      'Breathe out and curl your heels up towards your bottom as far as you can without your hips lifting. Squeeze for a moment.',
+      'Breathe in and lower slowly until your legs are almost straight, without letting the weights drop.',
+      'If your hips lift or you have to swing, use less weight.',
+    ],
+  },
+  'cable-close-grip-pulldown': {
+    name: 'Close-grip lat pulldown', equipment: 'Cable', muscles: ['Lats', 'Upper back', 'Biceps'],
+    main: 'lats', helping: 'teres major, lower and middle traps, rear delts, biceps, brachialis', ends: ['Up', 'Down'],
+    steps: [
+      'Fix the close handle to the cable, the one shaped like a V or triangle. Set the roller so it holds your thighs down.',
+      'Take the handle with your palms facing each other, then sit with your arms straight above you and your feet flat on the floor.',
+      'Lean back slightly with your chest up. Breathe out, draw your shoulders down, and pull your elbows down in front of your sides.',
+      'Stop when the handle reaches your upper chest. Breathe in and let it rise slowly until your arms are straight again.',
+      'Keep your body still. If you have to swing back, use less weight.',
+    ],
+  },
+  'cable-straight-arm-pulldown': {
+    name: 'Straight-arm pulldown', equipment: 'Cable', muscles: ['Lats', 'Upper back', 'Triceps'],
+    main: 'lats', helping: 'teres major, triceps, rear delts, lower traps, abs', ends: ['Up', 'Down'],
+    steps: [
+      'Fix a straight bar to the high pulley. Take it with your palms facing down, hands about shoulder width apart.',
+      'Step back until the cable pulls on your arms. Bend your knees a little and lean forward from your hips with a flat back.',
+      'With your arms almost straight, breathe out and sweep the bar down in an arc to your thighs.',
+      'Breathe in and let the bar rise slowly until your arms are reaching up in front of you and you feel a stretch down your sides.',
+      'Keep the same small bend in your elbows all the way. If they bend more or your body rocks, use less weight.',
+    ],
+  },
+  'cable-overhead-triceps-extension': {
+    name: 'Cable overhead triceps extension', equipment: 'Cable', muscles: ['Triceps', 'Shoulders'],
+    main: 'triceps', helping: 'front and side delts, forearms', ends: ['Back', 'Out'],
+    steps: [
+      'Fix the rope to a pulley set at about head height. Take one end in each hand, palms facing each other, and turn your back to the machine.',
+      'Bring your hands behind your head, step one foot well forward and lean forward. Keep your stomach tight and your back straight.',
+      'Point your elbows forward and up, close to your head. Breathe out and straighten your arms until they are almost straight.',
+      'Breathe in and let your hands go back slowly behind your head until you feel a stretch in the back of your arms.',
+      'Only your forearms move. If your elbows drift or your lower back arches, use less weight.',
+    ],
+  },
 };
