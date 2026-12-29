@@ -210,12 +210,13 @@ const CALF_STEP = [13, 46, 12], CALF_LEAN = degrees(92), calfFoot = (t) => { con
 const calfHips = (t) => { const [x, y] = calfFoot(t), at = 10.5; return [at, y + Math.sqrt(92.4 ** 2 - (at - x) ** 2)]; };
 const CALF_PIVOT = [66, (calfHips(0)[1] + calfHips(1)[1]) / 2 + 66];
 // The seated calf raise: the ankles do the same, the knees go up and down, and a roller on an arm from beyond the feet lies on the thighs.
-// "calfRoller" finds how far that arm has turned: its roller stays "ROLL_GAP" above the line from hip to knee.
-const SIT_HIPS = [1.5, 53.6], SIT_STEP = [55, 90, 12], SIT_PIVOT = [108, 78], ROLL_GAP = 14, ARM_LONG = 73, sitFoot = (t) => { const lift = blend(-25, 30, t); return [...tip(60, SIT_STEP[2] + 1.8 * (1 - t) ** 2, lift), lift]; };
+// "calfRoller" finds how far that arm has turned: its roller stays "rollGap" above the line
+// from hip to knee, less and less, as the thigh is thinner where the roller lies once the knee is up (pads.mjs).
+const SIT_HIPS = [1.5, 53.6], SIT_STEP = [55, 90, 12], SIT_PIVOT = [108, 78], rollGap = (t) => 13.9 - 3.2 * t, ARM_LONG = 73, sitFoot = (t) => { const lift = blend(-25, 30, t); return [...tip(60, SIT_STEP[2] + 1.8 * (1 - t) ** 2, lift), lift]; };
 const calfRoller = (t) => {
   const [ax, ay] = sitFoot(t), dx = ax - SIT_HIPS[0], dy = ay - SIT_HIPS[1], d = Math.hypot(dx, dy), k = (45.2 ** 2 - 47.9 ** 2 + d * d) / (2 * d), h = Math.sqrt(45.2 ** 2 - k * k), way = unit([dx * k / d - dy * h / d, dy * k / d + dx * h / d]);
   let low = -0.6, high = 0.6; const at = (a) => [SIT_PIVOT[0] - ARM_LONG * Math.cos(a), SIT_PIVOT[1] + ARM_LONG * Math.sin(a)], above = ([x, y]) => (y - SIT_HIPS[1]) * way[0] - (x - SIT_HIPS[0]) * way[1];
-  for (let i = 0; i < 40; i++) { const a = (low + high) / 2; if (above(at(a)) < ROLL_GAP) low = a; else high = a; }
+  for (let i = 0; i < 40; i++) { const a = (low + high) / 2; if (above(at(a)) < rollGap(t)) low = a; else high = a; }
   return at(low);
 };
 
@@ -824,11 +825,12 @@ export const MOVEMENTS = {
     arms: ropeCurl(17, 140, 20),
   },
   'cable-seated-row': {
-    ...STANDING, view: { turn: 0.6, tilt: 0.24, box: [-40.8, -158.2, 180.5, 169.1] }, alt: ['Sitting at a low cable, knees slightly bent, feet on the plates, arms straight out to the handle', 'Sitting tall, handle at the stomach, elbows drawn back past the body'],
+    ...STANDING, view: { turn: 0.6, tilt: 0.24, box: [-42.3, -158.2, 180.5, 169.1] }, alt: ['Sitting at a low cable, knees slightly bent, feet on the plates, leaning back slightly, arms straight out to the handle', 'Handle at the stomach, elbows drawn back past the body, back still in the same place'],
     floor: [-50, 152], effort: RAISING, machine: { kind: 'cableRow', x: 134, high: 128, low: ROW_LINE + 5, seat: ROW_SEAT, sole: ROW_SOLE, slope: ROW_TILT },
     works: ROWING,
-    body: (t) => ({ angle: degrees(blend(101, 87, SWEEP(t))), round: 0, hips: [0, ROW_SEAT + 8.6], look: degrees(blend(-6, 2, SWEEP(t))), legs: { ankle: [...ROW_FEET, 15], knee: [0.2, 1, 0.12], heel: -62, toes: 0 } }),
-    arms: (t) => ({ bar: [blend(70.5, 18.5, ROW(t)), ROW_LINE], wide: 6.5, grip: [0, 1, 0], elbow: turn([-0.1, -1, 0.5], [-1, -0.7, 0.3])(t), blade: DRAWN_BACK(t) }),
+    // His back leans a little and stays still: only the arms pull (Ham)
+    body: () => ({ angle: degrees(79), round: 0, hips: [0, ROW_SEAT + 8.6], look: degrees(8), legs: { ankle: [...ROW_FEET, 15], knee: [0.2, 1, 0.12], heel: -62, toes: 0 } }),
+    arms: (t) => ({ bar: [blend(51, 15, ROW(t)), ROW_LINE], wide: 6.5, grip: [0, 1, 0], elbow: turn([-0.1, -1, 0.5], [-1, -0.7, 0.3])(t), blade: DRAWN_BACK(t) }),
   },
   // One leg at a time. The thigh stays against its pad and only the knee bends
   'machine-standing-leg-curl': {
@@ -903,3 +905,5 @@ choice('barbell-preacher-curl', 'ez', { barbell: { ez: EZ.slope, plate: 11 }, al
   arms: barSwing([0.67, -0.74, 0.03], [35.2, 78.7], 21.5, 56, 155, 1, EZ.slope) });
 choice('overhead-barbell-triceps-extension', 'ez', { barbell: { ez: EZ.slope, plate: 11 }, alt: ['Standing, elbows bent and pointing up, EZ bar behind the head', 'Arms straight overhead, EZ bar above the head'],
   arms: barSwing([0.02, 1, 0.02], [4.8, 176.6], 18.4, -62, -168, -1, EZ.slope) });
+choice('cable-biceps-curl', 'ez', { machine: { ...MOVEMENTS['cable-biceps-curl'].machine, ez: EZ.slope }, alt: ['Standing at a low cable, arms almost straight, EZ bar in front of the thighs, palms facing forward', 'Elbows bent, EZ bar in front of the shoulders, elbows still at the sides'],
+  arms: barSwing([0.12, -0.97, 0.14], [7.4, 120.4], 20, 22, 146, 1, EZ.slope) });

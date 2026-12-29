@@ -114,12 +114,14 @@ function barbell(out, held, C) {
 }
 // An EZ bar, 120 cm long. Its zigzag lies flat between the palms: each hand is halfway along a slope whose outer end is nearer to the palm.
 // zigzag() gives its corners: how far from the middle, and how far towards the palms.
+export const ezHeld = ({ middle, axis }, ez) => { const out = Math.sign(middle[2] * axis[2]); return { ez, wide: Math.abs(middle[2]), palm: unit([axis[0] * out, axis[1] * out, 0]) }; };
 export const zigzag = (wide, ez) => { const rise = 7 * Math.tan((ez * Math.PI) / 180); return [[0, rise * 0.4], [4, rise * 0.4], [wide - 7, -rise], [wide + 7, rise], [wide + 13, 0], [44, 0]]; };
 function ezBar(out, { middle, axis, palm, wide, ez, plate }, C) {
-  const shape = zigzag(wide, ez);
+  const shape = zigzag(wide, ez); if (!plate) shape[5] = [wide + 17, 0]; // The short one that hangs on a cable has no plates
   for (const s of [-1, 1]) {
     const spots = shape.map(([z, up]) => add(add(middle, axis, s * z), palm, up));
     for (let i = 1; i < spots.length; i++) { const line = add(spots[i], spots[i - 1], -1), long = Math.hypot(...line); bar(out, spots[i - 1], unit(line), -0.4, long + 0.4, 1.4, C.grip, C.grip); }
+    if (!plate) continue;
     const part = (from, to, r, side, face, dot) => bar(out, middle, axis, Math.min(s * from, s * to), Math.max(s * from, s * to), r, side, face, dot);
     part(42, 44, 3.8, C.steel, C.grip); part(44, 48, plate, C.plateSide, C.plate, C.plateSide); part(48, 51, 4, C.steel, C.steel); part(51, 60, 2.5, C.grip, C.grip);
   }
@@ -218,7 +220,7 @@ const MACHINES = {
   legExtension({ base, tower }, { at, hips, lean, curl }, body) {
     const back = (u, v) => [hips[0] + u * Math.cos(lean) + v * Math.sin(lean), hips[1] - u * Math.sin(lean) + v * Math.cos(lean)], { knee } = body.hold, a = at(body.t), shin = [Math.sin(a), -Math.cos(a)], front = [Math.cos(a), Math.sin(a)];
     // For a leg curl the roller is behind the ankles instead, and a second one over the thighs holds them down
-    const pad = [0, 1].map((k) => knee[k] + shin[k] * 38 + front[k] * (curl ? -9.8 : 9.8)), LEG = curl ? 36 : 21, SIDE = -28, side = curl ? -1 : 1, seat = hips[1] - 8.8;
+    const pad = [0, 1].map((k) => knee[k] + shin[k] * 38 + front[k] * (curl ? -9.8 : 7.9)), LEG = curl ? 36 : 21, SIDE = -28, side = curl ? -1 : 1, seat = hips[1] - 8.8;
     base.pad(back(-62, -9), back(-7, -9)); base.pad([-17, seat], [knee[0] - 13, seat]);
     base.beam([-52, 6], [Math.max(knee[0] - 6, knee[0] + side * CAM - 2), 6], 5, 3); base.post(knee[0] - LEG, seat - 7); base.foot(knee[0] - 10, 30); base.beam(back(-40, -17), [-26, 6], 5, 3); base.beam([-24, seat - 9], [knee[0] - 19, seat - 9], 4, 3);
     base.box([knee[0] - LEG, seat - 9, SIDE / 2], [3, 2, -SIDE / 2]); base.beam([knee[0] - LEG, seat - 9, SIDE], [knee[0], knee[1], SIDE], 5, 2);
@@ -239,7 +241,7 @@ const MACHINES = {
   pushdown({ base, tower }, frame, body) {
     const from = cableFrom(frame), hook = (b) => { const far = frame.rope ? Math.sqrt(27 * 27 - b[2] * b[2]) : 5, line = [from[0] - b[0], from[1] - b[1]], l = Math.hypot(...line); return [b[0] + line[0] / l * far, b[1] + line[1] / l * far]; }, [end, start] = [hook(body.barAt), hook(body.barStart)];
     cableTower(tower, frame, end, start); base.cable(frame.low ? leaving(frame, end) : [frame.over, frame.high - 14], end);
-    if (frame.rope) rope(base, body, end); else pulled(base, body.barAt, 24, 0, end);
+    if (frame.rope) rope(base, body, end); else if (frame.ez) { ezBar(base.out, { ...ezHeld(body.hands[0], frame.ez), middle: [...body.barAt, 0], axis: [0, 0, 1] }, base.C); base.rod([...body.barAt, 0], end, 1); } else pulled(base, body.barAt, 24, 0, end);
   },
   // Leaning back on a pad that slides up and down two rails with his shoulders under it, feet on a fixed sloping plate
   hackSquat({ base, tower }, { at, lean, ankle, slope }, body) {

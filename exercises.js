@@ -904,6 +904,13 @@ export const EXERCISES = {
       'Pause at the top, then breathe in and lower slowly until your arms are almost straight. Don’t let the weights drop onto the pile.',
       'If you have to lean back or your elbows swing forward, use less weight.',
     ],
+    choices: { kind: 'bar', usual: 'straight', ez: { steps: [
+      'Fix the short EZ bar to the lowest pulley. Hold the outer sloping grips with your palms facing up, so your thumbs sit a little higher than your little fingers.',
+      'Stand tall close to the machine, so the cable runs almost straight up to the bar. Keep your elbows by your sides.',
+      'Breathe out and curl the bar up towards your shoulders. Only your forearms move.',
+      'Pause at the top, then breathe in and lower slowly until your arms are almost straight. Don’t let the weights drop onto the pile.',
+      'If you have to lean back or your elbows swing forward, use less weight.',
+    ] } },
   },
   'cable-rope-hammer-curl': {
     name: 'Rope hammer curl', equipment: 'Cable', muscles: ['Biceps', 'Forearms'],
@@ -921,9 +928,9 @@ export const EXERCISES = {
     main: 'lats, middle traps', helping: 'teres major, infraspinatus, rear delts, lower traps, biceps', ends: ['Out', 'In'],
     steps: [
       'Fix the close handle to the pulley. Sit with your feet on the plates and your knees slightly bent, and take the handle with your palms facing each other.',
-      'Start with your arms straight and your back flat, leaning forward only a little so you feel a stretch.',
-      'Breathe out, sit tall, and pull the handle straight to your stomach. Keep your elbows close and squeeze your shoulder blades together.',
-      'Breathe in and let the handle go back slowly until your arms are straight. Don’t let your back round.',
+      'Sit back with your arms straight and your back flat, until you are leaning back only slightly. Stay there for the whole set.',
+      'Breathe out and pull the handle straight to your stomach, moving only your arms. Keep your elbows close and squeeze your shoulder blades together.',
+      'Breathe in and let the handle go back slowly until your arms are straight. Don’t let them pull you forward.',
       'If you have to rock back to move the weight, use less. After the last set, bend your knees and lean in to put the handle back.',
     ],
   },
