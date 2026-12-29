@@ -102,12 +102,26 @@ function stands(out, { at: [x, high], joined }, C) {
 // A full-size barbell, 220 cm long, in centimetres from its middle. "plate" is the radius of the plates: 22.5 for the big ones that lift
 // the bar off the floor to the right height, and smaller ones where they would only hide him.
 export const BAR = { shaft: 1.5, inner: 65.5, end: 110, sleeve: 2.5, thick: 5 };
-function barbell(out, { middle, axis, plate = 16, pad }, C) {
+function barbell(out, held, C) {
+  const { middle, axis, plate = 16, pad } = held;
+  if (held.ez) return ezBar(out, held, C);
   bar(out, middle, axis, -BAR.inner, BAR.inner, BAR.shaft, C.grip, C.grip);
   if (pad) bar(out, middle, axis, -pad, pad, 4, C.pad, C.padSide); // A thick foam pad round the middle, where the bar lies on his hips or thighs
   for (const s of [-1, 1]) {
     const part = (from, to, r, side, face, dot) => bar(out, middle, axis, Math.min(s * from, s * to), Math.max(s * from, s * to), r, side, face, dot), on = BAR.inner + 2;
     part(BAR.inner, on, 3.8, C.steel, C.grip); part(on, on + BAR.thick, plate, C.plateSide, C.plate, C.plateSide); part(on + BAR.thick, on + BAR.thick + 3, 4, C.steel, C.steel); part(on + BAR.thick + 3, BAR.end, BAR.sleeve, C.grip, C.grip);
+  }
+}
+// An EZ bar, 120 cm long. Its zigzag lies flat between the palms: each hand is halfway along a slope whose outer end is nearer to the palm.
+// zigzag() gives its corners: how far from the middle, and how far towards the palms.
+export const zigzag = (wide, ez) => { const rise = 7 * Math.tan((ez * Math.PI) / 180); return [[0, rise * 0.4], [4, rise * 0.4], [wide - 7, -rise], [wide + 7, rise], [wide + 13, 0], [44, 0]]; };
+function ezBar(out, { middle, axis, palm, wide, ez, plate }, C) {
+  const shape = zigzag(wide, ez);
+  for (const s of [-1, 1]) {
+    const spots = shape.map(([z, up]) => add(add(middle, axis, s * z), palm, up));
+    for (let i = 1; i < spots.length; i++) { const line = add(spots[i], spots[i - 1], -1), long = Math.hypot(...line); bar(out, spots[i - 1], unit(line), -0.4, long + 0.4, 1.4, C.grip, C.grip); }
+    const part = (from, to, r, side, face, dot) => bar(out, middle, axis, Math.min(s * from, s * to), Math.max(s * from, s * to), r, side, face, dot);
+    part(42, 44, 3.8, C.steel, C.grip); part(44, 48, plate, C.plateSide, C.plate, C.plateSide); part(48, 51, 4, C.steel, C.steel); part(51, 60, 2.5, C.grip, C.grip);
   }
 }
 

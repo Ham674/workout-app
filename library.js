@@ -9,12 +9,23 @@ import { EXERCISE_TEXT } from './text.js';
 // A new batch only adds to exercises.js (words) and movements.js (how it moves).
 // Fixes there reach everyone who already added the exercise.
 export const LIBRARY = Object.fromEntries(Object.entries(EXERCISES).map(([key, entry]) => {
-  const { alt = MOVEMENTS[key].alt, ...words } = EXERCISE_TEXT[key] || {};
-  return [key, { ...entry, ...words, movement: { ...MOVEMENTS[key], alt } }];
+  const { alt = MOVEMENTS[key].alt, choices: translated, ...words } = EXERCISE_TEXT[key] || {};
+  const whole = { ...entry, ...words, movement: { ...MOVEMENTS[key], alt } };
+  if (entry.choices) {
+    const { kind, usual, ...others } = entry.choices;
+    whole.choices = { kind, names: { '': usual }, entries: {} };
+    for (const [choice, own] of Object.entries(others)) {
+      const { alt: shown = MOVEMENTS[`${key}--${choice}`].alt, ...said } = translated?.[choice] || {};
+      whole.choices.names[choice] = choice;
+      whole.choices.entries[choice] = { ...entry, ...words, ...own, ...said, choices: whole.choices, movement: { ...MOVEMENTS[`${key}--${choice}`], alt: shown } };
+    }
+  }
+  return [key, whole];
 }));
 
 // Undefined if there is no drawing, or if it came from a newer version of the app.
-export const readyMade = (key) => (key && Object.hasOwn(LIBRARY, key) ? LIBRARY[key] : undefined);
+// Some can be done with another bar: "choice" is which one, and '' or nothing the usual one.
+export const readyMade = (key, choice) => { const entry = key && Object.hasOwn(LIBRARY, key) ? LIBRARY[key] : undefined; return (choice && entry?.choices?.entries[choice]) || entry; };
 
 export { recoveryMap, tiredness };
 export const musclePicture = (entry) => muscleMap(entry.movement.works);
@@ -61,7 +72,7 @@ async function still(key) {
     const canvas = document.createElement('canvas');
     canvas.width = STILL;
     canvas.height = STILL;
-    draw(canvas, LIBRARY[key].movement, 1);
+    draw(canvas, readyMade(...key.split('--')).movement, 1);
     stills.set(key, canvas.toDataURL());
   }
   return stills.get(key);
@@ -75,7 +86,8 @@ const watcher = new IntersectionObserver((seen) => {
     still(target.dataset.drawing).then((src) => { target.src = src; }, () => {}); // Without it, the box stays plain.
   }
 }, { rootMargin: '300px' });
-export function showStill(image, key) {
+export function showStill(image, drawing, choice) {
+  const key = readyMade(drawing, choice) === readyMade(drawing) ? drawing : `${drawing}--${choice}`;
   image.dataset.drawing = key;
   if (stills.has(key)) image.src = stills.get(key);
   else watcher.observe(image);

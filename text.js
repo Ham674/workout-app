@@ -169,6 +169,7 @@ export const TEXT = {
   suggestLevel: 'Last time you found your weight. Use {weight} {unit} for every set, and aim for {aim} in the last one.',
   maintain: 'About {percent}% of your estimated max. Stop at {reps}, even if you could do more.',
   nowMaintains: '{label} now keeps to a steady share of your estimated max.',
+  suggestFirstChoice: 'First time with the {name}. Start at {weight} {unit}, worked out from your sets with the {other}.',
   suggestStart: 'First time as {label}. Start at {weight} {unit}, worked out from your {other} sets.',
   target: 'Target {set}',
   targetFor: '{name}, target {set}',
@@ -326,6 +327,12 @@ export const TEXT = {
   labelNowHelp: 'For this workout only. Your routine doesn’t change. Each label keeps its own numbers.',
   labelIsNow: 'Now {label} for this workout.',
   allTicked: 'Every set is ticked, so these stay as {label}.',
+  // Doing an exercise with another bar
+  changeChoiceFrom: 'Change {kind}, {name}',
+  choiceAsk: 'Which {kind}?',
+  choiceHelp: 'Your choice is remembered for next time. Each one keeps its own weights.',
+  choiceTicked: 'Every set is ticked, so these stay as {name}.',
+  choiceNow: 'Now with the {name}.',
   wholeWorkout: 'Whole workout',
   wholeHelp: 'Changes every exercise, for this workout only. Ticked sets stay as they are.',
   mixed: 'Mixed',
@@ -491,6 +498,10 @@ export const TEXT = {
 export const NAMES = {
   units: { kg: 'kg', lb: 'lb' },
   setTypes: { normal: 'Normal', warmup: 'Warm-up', drop: 'Drop set' },
+  // What an exercise can be done with: its name on a button, and inside a sentence.
+  choices: { straight: 'Straight bar', ez: 'EZ bar' },
+  choicesInside: { straight: 'straight bar', ez: 'EZ bar' },
+  choiceKinds: { bar: 'bar' },
   labels: { 'Build muscle': 'Build muscle', Strength: 'Strength', Maintenance: 'Maintenance', Light: 'Light' },
   equipment: {
     Barbell: 'Barbell', Dumbbell: 'Dumbbell', Machine: 'Machine', Cable: 'Cable', Bodyweight: 'Bodyweight',

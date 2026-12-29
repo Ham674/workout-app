@@ -112,12 +112,28 @@ export function newestFirst(sessions) {
   return [...sessions].sort((a, b) => b.date.localeCompare(a.date) || b.startedAt.localeCompare(a.startedAt));
 }
 
+// An exercise can be done with another bar: item.choice says which, and '' or nothing is the usual one, as in everything saved before
+// there was a choice. In a routine, nothing means the one that was last used (exercise.choice).
+export const choiceOf = (item) => item.choice || '';
+export const nextChoice = (item, exercise) => item.choice ?? exercise?.choice ?? '';
+
+// The sessions as they count for this item, since each choice keeps its own numbers. Until a choice has sets of its own, those of the
+// one used last stay in, marked as `other`: they only say how strong the person is.
+export function historyOf(sessions, { exerciseId, choice }) {
+  const own = (i) => choiceOf(i) === (choice || ''), mine = (i) => i.exerciseId === exerciseId;
+  if (!sessions.some((s) => s.items.some((i) => mine(i) && !own(i)))) return sessions;
+  const worked = (i) => mine(i) && i.sets.some((s) => isLogged(s) && s.type === 'normal' && s.weight);
+  const past = newestFirst(sessions).filter((s) => s.finishedAt).flatMap((s) => s.items).filter(worked);
+  const other = past.some(own) || !past.length ? null : choiceOf(past[0]);
+  return sessions.map((s) => ({ ...s, items: s.items.filter((i) => !mine(i) || own(i) || choiceOf(i) === other).map((i) => (mine(i) && !own(i) ? { ...i, other: true } : i)) }));
+}
+
 // The last finished sets for this exercise under this label.
 export function lastTime(sessions, exerciseId, label) {
   for (const session of newestFirst(sessions)) {
     if (!session.finishedAt) continue;
     for (const item of session.items) {
-      if (item.exerciseId !== exerciseId || item.label !== label) continue;
+      if (item.exerciseId !== exerciseId || item.label !== label || item.other) continue;
       const sets = item.sets.filter(isLogged);
       // A session with only warm-ups ticked leaves the one before it as last time.
       if (sets.some((s) => s.type !== 'warmup')) return { date: session.date, sets, ...(item.find && { find: item.find }) };
@@ -295,7 +311,7 @@ export function settled(sessions, exercise) {
   if (!beginner) return false;
   const { upFrom } = ruleOf(exercise, BEGINNER_LABEL);
   const slow = newestFirst(sinceBeginner(sessions)).reverse().flatMap((s) => s.items)
-    .filter((i) => i.exerciseId === exercise.id && i.label === BEGINNER_LABEL && !i.find)
+    .filter((i) => i.exerciseId === exercise.id && i.label === BEGINNER_LABEL && !i.find && !i.other)
     .map((i) => i.sets.filter((s) => isLogged(s) && s.type === 'normal').at(-1)).filter(Boolean).map((s) => s.reps < upFrom + QUICK.two);
   const at = slow.findIndex((_, i) => i >= QUICK.slow - 1 && slow.slice(i - QUICK.slow + 1, i + 1).every(Boolean));
   if (at < 0) return false;
@@ -661,7 +677,8 @@ function startAdvice(sessions, exercise, rule) {
   if (!max) return null;
   const step = stepOf(exercise);
   const weight = Math.max(step, Math.floor((max * shareFor(rule.aim + START_SPARE)) / step + 1e-6) * step);
-  return { change: 'start', aim: rule.aim, weight: toKg(round(weight, 3)) };
+  const other = newestFirst(sessions).flatMap((s) => s.items).find((i) => i.exerciseId === exercise.id && i.other);
+  return { change: 'start', aim: rule.aim, weight: toKg(round(weight, 3)), ...(other && { from: choiceOf(other) }) };
 }
 
 // What to aim for today, or null where the label repeats last time or there is nothing to go on. `goals` has a target for
@@ -727,7 +744,7 @@ export function fillTargets(sets, sessions, exercise, label) {
 export function changeRules(session, sessions, exercises, change) {
   const goals = () => (session?.items || []).map((item) => {
     const exercise = exercises.find((e) => e.id === item.exerciseId);
-    return planFor(sessions, exercise, item.label, item.sets)?.goals;
+    return planFor(historyOf(sessions, item), exercise, item.label, item.sets)?.goals;
   });
   const before = goals();
   change();
@@ -830,11 +847,12 @@ export function filler(item, set, key) {
   };
 }
 
-export function newSessionItem(sessions, exerciseId, label, planned = null, exercise = null) {
-  const last = lastTime(sessions, exerciseId, label);
+export function newSessionItem(sessions, exerciseId, label, planned = null, exercise = null, choice = exercise?.choice) {
+  const history = historyOf(sessions, { exerciseId, choice });
+  const last = lastTime(history, exerciseId, label);
   const shape = planned || defaultShape(last);
   const sets = shape.map((s) => newSet(s.type));
-  return { id: newId(), exerciseId, label, note: '', sets: fillTargets(fillSets(sets, last, planned || []), sessions, exercise, label) };
+  return { id: newId(), exerciseId, label, ...(choice && { choice }), note: '', sets: fillTargets(fillSets(sets, last, planned || []), history, exercise, label) };
 }
 
 export function startSession(template, sessions, exercises = []) {
@@ -846,7 +864,7 @@ export function startSession(template, sessions, exercises = []) {
     templateId: template.id,
     templateName: template.name,
     notes: '',
-    items: template.items.map((item) => newSessionItem(sessions, item.exerciseId, item.label, item.sets, exercises.find((e) => e.id === item.exerciseId))),
+    items: template.items.map((item) => { const exercise = exercises.find((e) => e.id === item.exerciseId); return newSessionItem(sessions, item.exerciseId, item.label, item.sets, exercise, nextChoice(item, exercise)); }),
   };
 }
 
@@ -869,16 +887,25 @@ export function swapExercise(session, itemId, exercise, sessions) {
 // where they are and the rest move to an item of their own, so that each label's history holds only its own sets.
 // Changing back joins the two again. `item.was` is the label it started with and `set.kept` the numbers each label had.
 // Returns false where every set is ticked, so there is nothing left to change.
-export function switchLabel(session, item, label, sessions, exercise) {
-  const from = item.label;
-  if (label === from) return true;
-  const started = item.was ?? from;
+export const switchLabel = (session, item, label, sessions, exercise) => switchTo(session, item, label, choiceOf(item), sessions, exercise);
+// The same for the bar it is done with.
+export const switchChoice = (session, item, choice, sessions, exercise) => switchTo(session, item, item.label, choice, sessions, exercise);
+const keptAs = ({ label, choice }) => (choice ? `${label} ${choice}` : label);
+function switchTo(session, item, label, choice, sessions, exercise) {
+  if (label === item.label && choice === choiceOf(item)) return true;
+  const from = keptAs(item);
+  const started = item.was ?? item.label;
   const main = item.sets.some((s) => s.done && s.type !== 'warmup');
   const moving = main ? item.sets.filter((s) => !s.done) : [...item.sets];
   if (!moving.length) return false;
   const at = session.items.indexOf(item);
-  let target = [session.items[at - 1], session.items[at + 1]].find((i) => i && i.exerciseId === item.exerciseId && i.label === label);
-  for (const set of moving) if (!set.done) set.kept = { ...set.kept, [from]: [set.weight, set.reps] };
+  let target = [session.items[at - 1], session.items[at + 1]].find((i) => i && i.exerciseId === item.exerciseId && i.label === label && choiceOf(i) === choice);
+  for (const set of moving) if (!set.done) {
+    // A typed weight stays under another label, but was meant for this bar: it waits here until that is back.
+    const typed = choice !== choiceOf(item) && set.typed?.weight;
+    set.kept = { ...set.kept, [from]: [set.weight, set.reps, ...(typed ? [true] : [])] };
+    if (typed) set.typed = { ...set.typed, weight: false };
+  }
   if (target) {
     item.sets = item.sets.filter((s) => !moving.includes(s));
     for (const set of moving) if (set.type === 'warmup') addWarmup(target.sets, set); else target.sets.push(set);
@@ -888,11 +915,14 @@ export function switchLabel(session, item, label, sessions, exercise) {
     }
   } else if (main) {
     item.sets = item.sets.filter((s) => !moving.includes(s));
-    target = { id: newId(), exerciseId: item.exerciseId, label, was: started, note: '', sets: moving };
+    target = { id: newId(), exerciseId: item.exerciseId, label, ...(choice && { choice }), was: started, note: '', sets: moving };
     session.items.splice(at + 1, 0, target);
   } else {
     target = item;
     item.label = label;
+    // What was said about the weights there are was about the other bar.
+    if (choice !== choiceOf(item)) { delete item.stay; delete item.chose; }
+    if (choice) item.choice = choice; else delete item.choice;
     item.was = started;
   }
   delete target.filled;
@@ -903,13 +933,14 @@ export function switchLabel(session, item, label, sessions, exercise) {
 // The unticked sets take the numbers of the item's label, apart from any the person typed. With no history or target to
 // go on, they get back what they had under that label before, and a warm-up keeps its numbers, being the same either way.
 function takeNumbers(item, moving, sessions, exercise) {
-  const last = lastTime(sessions, item.exerciseId, item.label);
-  const copies = fillTargets(fillSets(item.sets.map((s) => ({ ...s })), last), sessions, exercise, item.label);
+  const history = historyOf(sessions, item), last = lastTime(history, item.exerciseId, item.label);
+  const copies = fillTargets(fillSets(item.sets.map((s) => ({ ...s })), last), history, exercise, item.label);
   item.sets.forEach((set, i) => {
     if (set.done || !moving.includes(set)) return;
-    const spare = set.kept?.[item.label] || (set.type === 'warmup' ? [set.weight, set.reps] : [null, null]);
+    const spare = set.kept?.[keptAs(item)] || (set.type === 'warmup' ? [set.weight, set.reps] : [null, null]);
     const { weight, reps, usual, first, worked } = copies[i]; // The label's usual reps and first weights give way to numbers the set had before.
     if (worked) set.worked = true; else delete set.worked;
+    if (spare[2]) { [set.weight] = spare; set.typed = { ...set.typed, weight: true }; }
     if (!set.typed?.weight) set.weight = (first ? spare[0] : null) ?? weight ?? spare[0];
     if (set.typed?.reps) return;
     if (!usual || spare[1] === null) { set.reps = reps ?? spare[1]; if (usual) set.usual = true; else delete set.usual; } else {
@@ -1063,6 +1094,7 @@ function checkData(data) {
     if (!Array.isArray(items)) bad(where);
     for (const item of items) {
       if (!item || !isText(item.id) || !isText(item.label) || !known.has(item.exerciseId) || !Array.isArray(item.sets)) bad(where);
+      if (item.choice !== undefined && !isText(item.choice)) bad(where);
       if (logged && !isText(item.note)) bad(where);
       if (item.find !== undefined && !['on', 'part', 'done'].includes(item.find)) bad(where);
       for (const set of item.sets) {
@@ -1073,7 +1105,7 @@ function checkData(data) {
   };
   for (const e of data.exercises) {
     if (!isText(e.name) || !isText(e.equipment) || !isText(e.pinned) || !isText(e.description) || !Array.isArray(e.muscles) || !e.muscles.every(isText)) bad('exercises');
-    if (e.drawing !== undefined && !isText(e.drawing)) bad('exercises');
+    for (const text of [e.drawing, e.choice]) if (text !== undefined && !isText(text)) bad('exercises');
     for (const step of [e.step, e.stepLb]) if (step !== undefined && !(isAmount(step) && step)) bad('exercises');
     if (e.missing !== undefined && !(Array.isArray(e.missing) && e.missing.every((m) => m && isAmount(m.weight) && m.weight && isAmount(m.use) && m.use))) bad('exercises');
     if (e.rule !== undefined && !isRule(e.rule)) bad('exercises'); // Before version 3.

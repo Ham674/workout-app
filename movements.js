@@ -142,7 +142,8 @@ const pace = (start, end) => (t) => t * (start + t * (3 - 2 * start - end + t * 
 const barPress = (low, high, wide, elbowLow, elbowHigh, [start, end]) => { const elbow = turn(elbowLow, elbowHigh), rise = pace(start, end); return (t) => { const h = rise(t); return { bar: [low[0] + (high[0] - low[0]) * h * h, low[1] + (high[1] - low[1]) * h], wide, grip: [0, 0, 1], elbow: elbow(t) }; }; };
 // A bar held in both hands while only the elbows bend: "upper" is the way the still upper arm points, "at" the place of the elbow (forward and up), and the
 // bar swings round it in one arc, at an even pace. The angles are the forearm's, in degrees from hanging straight down: 90 is forward, -90 back (or, lying down, towards the head).
-const barSwing = (upper, at, wide, from, to, thumb) => (t) => { const a = degrees(from + (to - from) * t); return { bar: [at[0] + ARC * Math.sin(a), at[1] - ARC * Math.cos(a)], wide, grip: [0, 0, thumb], elbow: upper }; }, ARC = 38.15;
+// "slope" is how many degrees the bar slopes under each hand: 0 is a straight bar. On an EZ bar the outer end of each grip bends towards the palm.
+const barSwing = (upper, at, wide, from, to, thumb, slope = 0) => (t) => { const a = degrees(from + (to - from) * t), s = Math.sin(degrees(slope)); return { bar: [at[0] + ARC * Math.sin(a), at[1] - ARC * Math.cos(a)], wide, grip: [s * Math.cos(a), s * Math.sin(a), thumb * Math.cos(degrees(slope))], elbow: upper }; }, ARC = 38.15;
 const HIGH = 99.4; // Hip height, standing
 // Overhead, the bar goes a little forward round the chin and then back over the shoulders, in one curve
 const round = (from, [a, b, c]) => (t) => from + t * (a + t * (b + t * c)), gentle = (from, to) => (t) => { const k = Math.max(0, Math.min(1, (t - from) / (to - from))); return k * k * k * (10 + k * (6 * k - 15)); };
@@ -759,3 +760,17 @@ export const MOVEMENTS = {
     arms: ropeOut(114, 9), held: 1,
   },
 };
+
+// The same exercise with something else in the hands, by the exercise's key, two dashes and the choice (see "choices" in exercises.js).
+// It starts as a copy, and only what differs is here. An EZ bar is short, with small plates, and turns each hand a little towards the thumb side.
+const EZ = { slope: 22 }, choice = (key, what, changes) => { MOVEMENTS[`${key}--${what}`] = { ...MOVEMENTS[key], ...changes }; };
+choice('barbell-biceps-curl', 'ez', { barbell: { ez: EZ.slope, plate: 11 }, alt: ['Standing, EZ bar in front of the thighs, palms facing forward', 'Elbows bent, EZ bar in front of the shoulders, palms facing the shoulders'],
+  arms: barSwing([0.12, -0.97, 0.14], [7.8, 120.4], 22.3, 24, 146, 1, EZ.slope) });
+choice('barbell-reverse-curl', 'ez', { barbell: { ez: EZ.slope, plate: 11 }, alt: ['Standing, EZ bar in front of the thighs, palms facing the legs', 'Elbows bent, EZ bar in front of the shoulders, palms facing forward'],
+  arms: barSwing([0.12, -0.97, 0.14], [7.8, 120.4], 21, 20, 138, -1, EZ.slope) });
+choice('lying-barbell-triceps-extension', 'ez', { barbell: { ez: EZ.slope, plate: 11 }, alt: ['Lying on a bench, elbows bent, upper arms pointing straight up, EZ bar just past the top of the head', 'Arms straight, EZ bar above the shoulders'],
+  arms: barSwing([0, 1, 0.02], [-47.6, 85.1], 18.4, -73, -171, -1, EZ.slope) });
+choice('barbell-preacher-curl', 'ez', { barbell: { ez: EZ.slope, plate: 11 }, alt: ['Sitting with both upper arms on a sloping pad, arms almost straight, palms up', 'Elbows bent, EZ bar in front of the shoulders, upper arms still on the pad'],
+  arms: barSwing([0.67, -0.74, 0.03], [35.2, 78.7], 21.5, 56, 155, 1, EZ.slope) });
+choice('overhead-barbell-triceps-extension', 'ez', { barbell: { ez: EZ.slope, plate: 11 }, alt: ['Standing, elbows bent and pointing up, EZ bar behind the head', 'Arms straight overhead, EZ bar above the head'],
+  arms: barSwing([0.02, 1, 0.02], [4.8, 176.6], 18.4, -62, -168, -1, EZ.slope) });

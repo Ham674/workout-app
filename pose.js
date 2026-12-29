@@ -258,6 +258,8 @@ export function pose(skeleton, movement, t, way = heldWay(skeleton, movement)) {
   }
   // One barbell instead: its middle lies between the two hands, and it is always level
   const barbell = movement.barbell && { ...movement.barbell, hands: dumbbells.map((d) => d.middle), middle: dumbbells[0].middle.map((v, i) => (v + dumbbells[1].middle[i]) / 2), axis: [0, 0, 1] };
+  // An EZ bar zigzags towards the palms: the way they face, from the slope of the grip under his right hand
+  if (barbell?.ez) { const { middle, axis } = dumbbells[0], out = Math.sign(middle[2] * axis[2]); barbell.palm = unit([axis[0] * out, axis[1] * out, 0]); barbell.wide = Math.abs(middle[2]); }
   if (barbell) dumbbells.length = 0;
   // On a machine his hands hold handles, or a bar on a cable, that props.js draws
   const hands = [...dumbbells];
