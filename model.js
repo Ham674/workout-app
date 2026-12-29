@@ -491,7 +491,7 @@ export function addHeavier(item, exercise) {
 }
 
 // Warm-ups are worked out from today's main weight, whatever last time's were, unless that is switched off (meta 'warmups').
-// They climb evenly between these shares of it. Sources: the note on 1.28.0 in tests/README.md.
+// They climb evenly between these shares of it. Sources: the note on 1.29.0 in tests/README.md.
 const WARMUP_SHARES = { only: 0.55, first: 0.4, second: 0.6, last: 0.75 };
 const LONG_BAR = { kg: 20, lb: 45 };
 let moves = true;
