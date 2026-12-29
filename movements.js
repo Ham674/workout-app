@@ -7,6 +7,7 @@
 //            each hand is from its middle, and "elbow", the way the elbow points. "stands" are the posts it is taken from, with its place in the hooks
 //   carries  a barbell on the shoulders, by its place on the resting body (down from the head, and in front); body(t) may then give "over", the spot on the
 //            floor above which it stays, instead of "angle". onThighs: a barbell on the thighs, how far from hip to knee and how high above
+//   prone    a high flat bench to lie on face down: where its pad starts and ends, how high it is, and where its front post stands
 //   ahead    the arms go overhead by way of the front, elbows forward: the upper arm turns at the shoulder and has its own overhead shape
 //   alt      what the picture shows at t = 0 and at t = 1. t = 0 is always the end reached by lowering.
 //   view     where it is seen from, and the part of the drawing that is shown
@@ -150,7 +151,7 @@ const PAST = gentle(0.3, 1), CHIN = round(13, [26.4, -53.2, 20.8]), OVER = pace(
 // Each is a piece of one gentle curve: "from" below 0 or "to" above 1 means that it is already, or still, moving at that end.
 const during = (from, to) => { const k = gentle(from, to), a = k(0), b = k(1); return (t) => (k(t) - a) / (b - a); };
 const SHINS = during(-0.35, 0.65), THIGHS = during(-0.35, 1.35), TRUNK = during(-0.1, 1.35);
-const ROW = pace(0.8, 0.8);
+const ROW = pace(0.8, 0.8), ROLL = pace(0.9, 0.6), POINT = 55;
 const PULLING = (t) => {
   const s = degrees(blend(14.5, 1.5, SHINS(t))), h = degrees(blend(71.5, 10, THIGHS(t))), lean = blend(68.5, 0, TRUNK(t));
   return { angle: degrees(90 + lean), hips: [4 + 47.9 * Math.sin(s) - 45.2 * Math.sin(h), 7.7 + 47.9 * Math.cos(s) + 45.2 * Math.cos(h)], look: degrees(-0.3 * lean), legs: { ankle: [4, 7.7, 14] } };
@@ -601,5 +602,71 @@ export const MOVEMENTS = {
     works: { Soleus: main(), 'Outer calves': help(0.6), 'Inner calves': help(0.6) },
     body: (t) => { const lift = blend(-12, 30, t), [x, y] = tip(60, 10 + 0.8 * Math.max(0, 1 - 4 * t), lift); return { angle: degrees(96), hips: [1.5, 53.6], look: degrees(4), legs: { ankle: [x, y, 15], heel: lift } }; },
     arms: () => ({ wide: 32, grip: [0, 0, 1], elbow: [-0.6, -0.6, 0.5] }),
+  },
+  // The last barbell ones: chest, back, shoulders, arms and core
+  // On the floor the elbows touch down first, so the bar stops well above the chest. After that it follows the bench press.
+  'barbell-floor-press': {
+    ...STANDING, view: { ...FROM_FEET, box: [-117, -132.6, 183.1, 171.6] }, alt: ['Lying on the floor with bent knees, backs of the upper arms on the floor, barbell above the lower chest', 'Arms straight, barbell above the shoulders'],
+    effort: PRESSING, floor: [-104, 84], barbell: { plate: 16 }, stands: { at: [-62, 64] },
+    works: { ...CHEST, 'Front shoulders': help(0.7), 'Triceps, outer': main(0.9), 'Triceps, inner': main(0.9) },
+    body: () => ({ angle: 0, round: 0, hips: [1.5, 9.4], look: degrees(-4), legs: { ankle: [46, 7.7, 15], knee: [0.3, 1, 0.12] } }),
+    arms: barPress([-28, 43], [-45, 74.2], 38, [0.6, -1, 0.3], [0.26, 0.21, 0.95], [0.86, 0.44]),
+  },
+  'barbell-pullover': {
+    ahead: true,
+    alt: ['Lying on a bench, barbell lowered behind the head, elbows slightly bent', 'Arms almost straight, barbell above the chest'],
+    view: { ...FROM_HEAD, tilt: 0.85, box: [-163.8, -139.8, 241.4, 226.2] }, effort: SWEEPING, pad: [-88, 8], barbell: { plate: 16 },
+    works: { ...CHEST, Lats: help(0.9), 'Triceps, inner': help(0.9), 'Teres major': help(0.6), 'Rear shoulders': help(0.5), Serratus: help(0.6) },
+    arms: (t) => { const a = degrees(-84 + 87 * t), s = Math.sin(a), c = Math.cos(a); return { bar: [-47.8 + 61 * s, 57.5 + 61 * c], wide: 22, grip: [0, 0, 1], elbow: [0.8 * c, -0.8 * s, 0.7] }; },
+  },
+  // Almost straight arms swing the bar round the shoulders, so it moves in an arc
+  'barbell-front-raise': {
+    ...STANDING, view: { turn: -1.05, tilt: 0.3, box: [-91.6, -190.9, 228.2, 213.8] }, alt: ['Standing, barbell in front of the thighs, palms facing the legs', 'Arms straight out in front, barbell at shoulder height'],
+    effort: RAISING, barbell: { plate: 11 },
+    works: { 'Front shoulders': main(), 'Side shoulders': help(0.5), 'Upper chest': help(0.7), 'Upper traps': help(0.4), Serratus: help(0.5) },
+    arms: (t) => { const a = degrees(14 + 77 * t); return { bar: [4.6 + 1.1 * t + 64.4 * Math.sin(a), 147.2 + 1.5 * t - 64.4 * Math.cos(a)], wide: 22, grip: [0, 0, 1], elbow: turn([-0.3, 0, 1], [0, -0.45, 1])(t) }; },
+  },
+  // Elbows out to the sides and the bar to the upper half of the chest, exactly straight up and down
+  'barbell-rear-delt-row': {
+    ...STANDING, alt: ['Leaning far forward with a flat back, barbell hanging on straight arms, hands wide', 'Elbows out to the sides, barbell close to the chest'],
+    view: { turn: 1.1, tilt: 0.6, box: [-98.5, -169.5, 218.7, 205.1] }, barbell: { plate: 16 }, floor: [-60, 84],
+    body: () => ({ angle: degrees(160), hips: [-14, 92.6], look: degrees(-16), legs: { ankle: [4, 7.7, 14] } }),
+    effort: RAISING, works: { 'Rear shoulders': main(), 'Middle traps': main(0.8), Infraspinatus: help(0.8), 'Teres major': help(0.5), 'Lower traps': help(0.6), 'Side shoulders': help(0.5), Lats: help(0.3), ...biceps(0.4), Brachialis: help(0.5), 'Lower back': help(0.5) },
+    arms: (t) => ({ bar: [24, 49.5 + 41 * ROW(t)], wide: 37, grip: [0, 0, 1], elbow: turn([-0.6, 0, 1], [-0.6, 0.5, 1])(t), blade: DRAWN_BACK(t) }),
+  },
+  // Lying face down on a high flat bench (a seal row), so the bar hangs free and goes exactly straight up towards the pad
+  'chest-supported-barbell-row': {
+    ...STANDING, alt: ['Lying face down on a high bench, barbell hanging below it on straight arms', 'Elbows drawn up past the body, barbell just below the bench'],
+    view: { turn: 0.7, tilt: 0.3, box: [-103.1, -151.0, 218.0, 204.3] }, prone: [-62, 54, 80, 22], floor: [-100, 84], barbell: { plate: 16 },
+    body: () => ({ angle: degrees(180), round: 0, hips: [1.5, 90], look: degrees(-12), legs: { knee: [0, -1, 0.1], hooked: { thigh: [-1, 0, 0.06], shin: [-1, 0, 0.02], point: 30 } } }),
+    effort: RAISING, works: ROWING,
+    arms: (t) => ({ bar: [43, 24 + 41 * ROW(t)], wide: 30, grip: [0, 0, 1], elbow: turn([-0.3, 0, 1], [-1, 0.5, 0.6])(t), blade: DRAWN_BACK(t) }),
+  },
+  'barbell-preacher-curl': {
+    ...STANDING, view: { turn: -0.75, tilt: 0.3, box: [-44.3, -139.3, 179.4, 168.1] }, alt: ['Sitting with both upper arms on a sloping pad, arms almost straight, palms up', 'Elbows bent, barbell in front of the shoulders, upper arms still on the pad'],
+    rest: { at: [31, 77], half: 14, slope: degrees(48), wide: 30 }, floor: [-50, 84], effort: { peak: 0.4, start: 0.35, end: 0.7 }, held: 1, barbell: { plate: 16 },
+    body: () => ({ angle: degrees(106), hips: [1.5, 53.6], look: degrees(10), legs: { ankle: [44, 7.7, 26], out: 18 } }),
+    works: { 'Biceps, outer': main(), 'Biceps, inner': main(), Brachialis: help(0.8), 'Outer forearm': help(0.6), 'Inner forearm': help(0.4) },
+    arms: barSwing([0.67, -0.74, 0.03], [35.2, 78.7], 21.5, 56, 155, 1),
+  },
+  'overhead-barbell-triceps-extension': {
+    ahead: true,
+    ...STANDING, view: { turn: -0.6, tilt: 0.2, box: [-149.6, -242.6, 269, 252.1] }, alt: ['Standing, elbows bent and pointing up, barbell behind the head', 'Arms straight overhead, barbell above the head'],
+    effort: EXTENDING, held: 1, barbell: { plate: 16 },
+    works: { 'Triceps, inner': main(), 'Triceps, outer': main(0.9), 'Side shoulders': help(0.4), 'Front shoulders': help(0.4), 'Inner forearm': help(0.3), 'Outer forearm': help(0.3) },
+    arms: barSwing([0.02, 1, 0.02], [4.8, 176.6], 18.4, -62, -168, -1),
+  },
+  'barbell-reverse-wrist-curl': {
+    ...WRISTS, alt: ['Sitting with the forearms along the thighs, palms down, barbell lowered in front of the knees', 'Backs of the hands lifted, forearms still on the thighs'], view: { ...WRISTS.view, turn: -0.95, box: [-59.8, -110.3, 193.3, 181.1] },
+    barbell: { plate: 11 }, works: { 'Outer forearm': main() }, arms: wrists(-34, 42, -1),
+  },
+  // Kneeling. The knees stay where they are, the hips go forward with the shoulders, and the bar rolls along the floor on its plates.
+  'barbell-ab-rollout': {
+    ahead: true,
+    ...STANDING, view: { turn: -0.4, tilt: 0.1, box: [-72.3, -166.2, 260.9, 244.5] }, alt: ['Kneeling and stretched out low above the floor, arms straight, barbell rolled far forward', 'Kneeling with the shoulders above the barbell, arms straight'],
+    floor: [-66, 170], effort: { peak: 0.1, start: 0.95, end: 0.3 }, barbell: { plate: 16 },
+    works: { 'Upper abs': main(), 'Lower abs': main(0.9), Obliques: help(0.8), Lats: help(0.6), 'Triceps, inner': help(0.4), Serratus: help(0.4) },
+    body: (t) => { const k = 1 - ROLL(t), a = degrees(blend(2, 55, k)); return { angle: degrees(blend(146, 184, k)), round: degrees(blend(26, 12, k)), hips: [45.2 * Math.sin(a), 5.4 + 45.2 * Math.cos(a)], look: degrees(-6), legs: { knee: [1, -1, 0.1], hooked: { thigh: [-Math.sin(a), -Math.cos(a), 0.05], shin: [-1, 0.02, 0], point: POINT } } }; },
+    arms: () => ({ roll: [16, 22], grip: [0, 0, 1], elbow: [0, -0.3, 1] }),
   },
 };

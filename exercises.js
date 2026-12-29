@@ -647,4 +647,102 @@ export const EXERCISES = {
       'Breathe in and lower slowly until your calves feel a stretch. Don’t bounce.',
     ],
   },
+  // The last barbell ones
+  'barbell-floor-press': {
+    name: 'Barbell floor press', equipment: 'Barbell', muscles: ['Chest', 'Triceps', 'Shoulders'],
+    main: 'pecs, triceps', helping: 'front delts', ends: ['Down', 'Up'],
+    steps: [
+      'Set the bar low in a rack, just within reach from the floor, with safety pins just below where it stops at the bottom. Or ask someone to spot you.',
+      'Lie on the floor with your eyes under the bar, knees bent and feet flat. Grip it a little wider than your shoulders and hold it above them.',
+      'Breathe in and lower the bar slowly, elbows about halfway between your sides and straight out, until your upper arms touch the floor gently.',
+      'Pause for a second without relaxing. The bar stays well above your chest.',
+      'Breathe out and press up and slightly back, until the bar is over your shoulders again.',
+    ],
+  },
+  'barbell-pullover': {
+    name: 'Barbell pullover', equipment: 'Barbell', muscles: ['Chest', 'Lats', 'Triceps'],
+    main: 'pecs', helping: 'lats, triceps, rear delts', ends: ['Behind', 'Above'],
+    steps: [
+      'Start light, as the bar passes over your face. Lie along a bench with your head near the end and your feet flat.',
+      'Ask someone to hand you the bar. Grip it at about shoulder width, thumbs wrapped round, and hold it above your chest with your elbows slightly bent.',
+      'Breathe in and lower it slowly in a curve over and behind your head. Stop when you feel a comfortable stretch, with your lower back still down.',
+      'Breathe out and pull it back along the same curve until it is above your chest. Keep the same bend in your elbows.',
+      'Stop the set while you could still do 2 or 3 more reps. Go less far if your shoulders hurt.',
+    ],
+  },
+  'barbell-front-raise': {
+    name: 'Barbell front raise', equipment: 'Barbell', muscles: ['Shoulders'],
+    main: 'front delts', helping: 'upper pecs, side delts, traps', ends: ['Down', 'Up'],
+    steps: [
+      'Stand tall with a light bar in front of your thighs, palms facing your legs, hands at shoulder width and elbows slightly bent.',
+      'Breathe out and raise the bar in front of you in a smooth curve, keeping the same slight bend in your elbows.',
+      'Stop at shoulder height. If you have to lean back or swing, use less weight.',
+      'Breathe in and lower slowly to your thighs.',
+    ],
+  },
+  'barbell-rear-delt-row': {
+    name: 'Barbell rear delt row', equipment: 'Barbell', muscles: ['Shoulders', 'Traps', 'Upper back'],
+    main: 'rear delts, middle traps', helping: 'infraspinatus, teres major, biceps, erectors', ends: ['Down', 'Up'],
+    steps: [
+      'Use much less weight than for a normal row. Hold the bar with your palms facing you and your hands well outside your shoulders.',
+      'Bend your knees slightly and push your hips back until your back is flat and nearly level with the floor. Let the bar hang.',
+      'Breathe out and pull the bar straight up towards the middle of your chest, with your elbows pointing out to the sides.',
+      'Squeeze the backs of your shoulders for a moment. Breathe in and lower slowly. Keep your back still.',
+    ],
+  },
+  'chest-supported-barbell-row': {
+    name: 'Chest-supported barbell row', equipment: 'Barbell', muscles: ['Lats', 'Traps', 'Upper back', 'Biceps'],
+    main: 'lats, middle traps', helping: 'teres major, infraspinatus, rear delts, biceps', ends: ['Down', 'Up'],
+    steps: [
+      'Also called a seal row. You need a flat bench high enough for the bar to hang under it without touching the floor. Some gyms have one made for this.',
+      'Lie face down with your chin past the end. Take the bar with your palms facing your feet and your hands wider than the bench.',
+      'Breathe out and pull the bar straight up towards the bench, elbows up past your back. Squeeze your shoulder blades together.',
+      'Keep your chest on the bench. If you have to lift it to finish a rep, use less weight.',
+      'Breathe in and lower slowly until your arms are straight.',
+    ],
+  },
+  'barbell-preacher-curl': {
+    name: 'Barbell preacher curl', equipment: 'Barbell', muscles: ['Biceps', 'Forearms'],
+    main: 'biceps', helping: 'brachialis (under the biceps), forearms', ends: ['Down', 'Up'],
+    steps: [
+      'Sit at a preacher bench with the top of the pad close to your armpits. Use less weight than for a standing curl.',
+      'Take the bar from the rack with your palms up and hands at shoulder width. Rest the backs of your upper arms on the pad.',
+      'Breathe out and curl the bar up to shoulder height. Keep your upper arms on the pad and your wrists straight.',
+      'Breathe in and lower slowly until your arms are almost straight. Never let the bar drop, as this is where your biceps are under most strain.',
+      'Put the bar back while you could still do 1 or 2 more reps. An EZ bar (the zigzag one) is kinder to your wrists.',
+    ],
+  },
+  'overhead-barbell-triceps-extension': {
+    name: 'Overhead barbell triceps extension', equipment: 'Barbell', muscles: ['Triceps', 'Shoulders'],
+    main: 'triceps, with a long stretch', helping: 'front and side delts, to hold your arms up, and forearms', ends: ['Down', 'Up'],
+    steps: [
+      'Start very light, as the bar goes behind your head. An EZ bar (the zigzag one) is kinder to your wrists and elbows, if there is one.',
+      'Stand tall with your stomach tight. Hold the bar overhead with straight arms, palms facing forward and hands about shoulder width apart.',
+      'Breathe in and bend only your elbows to lower the bar slowly behind your head. Keep your elbows pointing up, not out to the sides.',
+      'Breathe out and straighten your arms along the same curve. Don’t arch your back.',
+      'Stop the set while you could still do 2 or 3 more reps. Stop if your elbows or shoulders hurt.',
+    ],
+  },
+  'barbell-reverse-wrist-curl': {
+    name: 'Barbell reverse wrist curl', equipment: 'Barbell', muscles: ['Forearms'],
+    main: 'outer forearms, which lift the backs of your hands', helping: 'none', ends: ['Down', 'Up'],
+    steps: [
+      'Sit on a bench with your feet flat. Rest your forearms on your thighs, palms down, wrists just past your knees. Use a very light bar.',
+      'Breathe in and let your hands lower slowly towards the floor.',
+      'Breathe out and lift the backs of your hands as high as you can, moving only your wrists. Pause for a second.',
+      'Lower slowly. Use less weight than for the palms-up curl. If your wrists hurt, try an EZ bar (the zigzag one).',
+    ],
+  },
+  // Counted as bodyweight, because a heavier bar hardly makes it harder: your own weight does the work
+  'barbell-ab-rollout': {
+    name: 'Barbell ab rollout', equipment: 'Bodyweight', muscles: ['Core', 'Lats'],
+    main: 'abs', helping: 'obliques, lats, triceps', ends: ['Out', 'Back'],
+    steps: [
+      'Put a small round plate on each end of a bar, held on with collars. Kneel on a mat with the bar on the floor under your shoulders, hands at shoulder width.',
+      'Tighten your stomach and tuck your hips under, so your lower back is slightly rounded. Keep your arms straight.',
+      'Breathe in and roll the bar slowly forward, moving your hips along with it. Stop before your lower back starts to sag.',
+      'Breathe out and pull the bar back with your stomach until your shoulders are over it again.',
+      'This is hard. Start with short rolls, and go further as you get stronger instead of adding weight. Stop if your lower back hurts.',
+    ],
+  },
 };

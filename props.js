@@ -29,9 +29,9 @@ function bar(out, middle, axis, from, to, r, side, face, dot) {
 
 // Benches. Boards are placed along the back: "u" runs from the hips towards the feet and "v" up out of the bench.
 const HALF = 14, SEAT = 45, STEEL = 3;
-function bench(out, { angle = 0, pad = [-97, 8], standing, beside, under: lying, rest, across, step }, { hips, hold }, C) {
+function bench(out, { angle = 0, pad = [-97, 8], standing, beside, under: lying, rest, across, prone, step }, { hips, hold }, C) {
   if (step) block(out, [(step[0] + step[1]) / 2, step[2] / 2, 0], [[1, 0, 0], [0, 1, 0], [0, 0, 1]], [(step[1] - step[0]) / 2, step[2] / 2, 36], C.pad, C.padSide);
-  if (standing && !beside && !lying && !rest && !across) return;
+  if (standing && !beside && !lying && !rest && !across && !prone) return;
   const c = Math.cos(angle), s = Math.sin(angle), spot = (u, v) => [hips[0] + u * c + v * s, hips[1] - u * s + v * c];
   // A board between two points of its top edge, seen from the side
   const board = (a, b, thick, half, top, side) => {
@@ -50,6 +50,11 @@ function bench(out, { angle = 0, pad = [-97, 8], standing, beside, under: lying,
     const [x, high] = across, ways = [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
     for (const z of [-26, 26]) { block(out, [x, 2, z], ways, [18, 2, 3], C.steel, C.padSide); block(out, [x, (high - 3) / 2, z], ways, [STEEL, (high - 11) / 2, STEEL], C.steel, C.padSide); }
     block(out, [x, high - 3.5, 0], ways, [HALF, 3.5, 44], C.pad, C.padSide);
+  } else if (prone) {
+    // A high flat bench to lie on face down: "prone" is where the pad starts and ends, how high it is, and where the front post stands, clear of the bar
+    const [from, to, high, front] = prone, rear = from + 16;
+    for (const x of [rear, front]) { foot(x); post(x, high - 7); }
+    board([rear, 7], [front, 7], 5, 3, C.steel, C.padSide); board([from, high], [to, high], 7, HALF, C.pad, C.padSide);
   } else if (beside) {
     // A flat bench along his left side, for one knee and one hand: "beside" is where it starts and ends
     const [from, to, z] = beside, start = out.length;

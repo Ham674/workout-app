@@ -170,6 +170,15 @@ export function pose(skeleton, movement, t, way = heldWay(skeleton, movement)) {
         const { socket } = girdle(upper), hand = times(frame(along, arm.bent ? mirror(arm.bent) : fore), hold), goal = sub([arm.bar[0], arm.bar[1], arm.wide * z], apply(hand, handRest));
         const elbow = bend(socket, goal, long, fores, mirror(arm.elbow)); upper = unit(sub(elbow, socket)); fore = unit(sub(goal, elbow));
       }
+    } else if (arm.roll) {
+      // Straight arms on a bar that rolls along the floor: "roll" is how high its middle is and how far sideways each hand. How far forward follows from the shoulders.
+      const long = Math.hypot(...wayRest), rest2 = Math.hypot(...foreRest) + Math.hypot(...handRest), whole = (long + rest2) * 0.997;
+      upper = [1, 0, 0];
+      for (let i = 0; i < 8; i++) {
+        const { socket } = girdle(upper), y = arm.roll[0] - socket[1], w = arm.roll[1] * z - socket[2], goal = [socket[0] + Math.sqrt(whole * whole - y * y - w * w), arm.roll[0], arm.roll[1] * z];
+        const elbow = bend(socket, goal, long, rest2, mirror(arm.elbow));
+        upper = unit(sub(elbow, socket)); fore = unit(sub(goal, elbow));
+      }
     } else if (arm.hang) {
       // An almost straight arm that hangs down to a dumbbell held at one distance from the legs: "hang" is how far forward and sideways it is
       const long = Math.hypot(...wayRest), rest2 = Math.hypot(...foreRest) + Math.hypot(...handRest), whole = (long + rest2) * 0.997;
