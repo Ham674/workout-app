@@ -298,6 +298,8 @@ export function moveRecovery(days, key, by) {
 // ---------- Rest timer ----------
 
 export const REST = { seconds: 60, auto: true, sound: true };
+export const REST_CHOICES = { quick: 60, strong: HEAVY_REST }; // Any other length can be typed.
+export const ALARM_SECONDS = 30; // The alarm at the end gives up after this long.
 export const showClock = (seconds) => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
 
 // "90", "1:30" and "1.30" all work. Returns seconds, or null.
@@ -401,6 +403,55 @@ export function swapExercise(session, itemId, exercise, sessions) {
   return fresh;
 }
 
+// ---------- Changing the label during a workout ----------
+
+// Gives one exercise in a workout another label, for this workout only. Once a main set is ticked, the ticked sets stay
+// where they are and the rest move to an item of their own, so that each label's history holds only its own sets.
+// Changing back joins the two again. `item.was` is the label it started with and `set.kept` the numbers each label had.
+// Returns false where every set is ticked, so there is nothing left to change.
+export function switchLabel(session, item, label, sessions, exercise) {
+  const from = item.label;
+  if (label === from) return true;
+  const started = item.was ?? from;
+  const main = item.sets.some((s) => s.done && s.type !== 'warmup');
+  const moving = main ? item.sets.filter((s) => !s.done) : [...item.sets];
+  if (!moving.length) return false;
+  const at = session.items.indexOf(item);
+  let target = [session.items[at - 1], session.items[at + 1]].find((i) => i && i.exerciseId === item.exerciseId && i.label === label);
+  for (const set of moving) if (!set.done) set.kept = { ...set.kept, [from]: [set.weight, set.reps] };
+  if (target) {
+    item.sets = item.sets.filter((s) => !moving.includes(s));
+    for (const set of moving) if (set.type === 'warmup') addWarmup(target.sets, set); else target.sets.push(set);
+    if (!item.sets.length) {
+      target.note = [target.note, item.note].filter((n) => n.trim()).join('\n');
+      session.items.splice(session.items.indexOf(item), 1);
+    }
+  } else if (main) {
+    item.sets = item.sets.filter((s) => !moving.includes(s));
+    target = { id: newId(), exerciseId: item.exerciseId, label, was: started, note: '', sets: moving };
+    session.items.splice(at + 1, 0, target);
+  } else {
+    target = item;
+    item.label = label;
+    item.was = started;
+  }
+  delete target.filled;
+  takeNumbers(target, moving, sessions, exercise);
+  return true;
+}
+
+// The unticked sets take the numbers of the item's label, apart from any the person typed. With no history or target to
+// go on, they get back what they had under that label before, and a warm-up keeps its numbers, being the same either way.
+function takeNumbers(item, moving, sessions, exercise) {
+  const last = lastTime(sessions, item.exerciseId, item.label);
+  const copies = fillTargets(fillSets(item.sets.map((s) => ({ ...s })), last), sessions, exercise, item.label);
+  item.sets.forEach((set, i) => {
+    if (set.done || !moving.includes(set)) return;
+    const spare = set.kept?.[item.label] || (set.type === 'warmup' ? [set.weight, set.reps] : [null, null]);
+    ['weight', 'reps'].forEach((key, n) => { if (!set.typed?.[key]) set[key] = copies[i][key] ?? spare[n]; });
+  });
+}
+
 export function countSets(session) {
   const all = session.items.flatMap((i) => i.sets);
   return {
@@ -415,6 +466,8 @@ export function finishSession(session, countEverything) {
   for (const item of session.items) {
     if (countEverything) item.sets.forEach((s) => { if (s.reps !== null) s.done = true; });
     item.sets = item.sets.filter(isLogged);
+    delete item.was;
+    for (const set of item.sets) { delete set.typed; delete set.kept; }
   }
   session.items = session.items.filter((i) => i.sets.length || i.note.trim());
   delete session.rest;

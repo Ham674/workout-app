@@ -115,7 +115,7 @@ nav.tabs button[aria-current] { color: var(--ink); background: var(--chalk); }
 .previous:has(.target) { grid-column: 1 / -1; }
 .advice { font-size: 17px; font-weight: 600; }
 
-.rest-setting { display: flex; align-items: center; justify-content: space-between; font-variant-numeric: tabular-nums; }
+.rest-setting, .whole { display: flex; align-items: center; justify-content: space-between; font-variant-numeric: tabular-nums; }
 .actions:has(.rest) { flex-wrap: wrap; }
 .rest { position: relative; flex: 1 0 100%; max-width: 630px; display: flex; gap: 8px; align-items: center; padding-top: 6px; }
 .rest-bar { position: absolute; inset: -4px 0 auto; height: 5px; border-radius: 3px; background: var(--green); transform-origin: left; }
@@ -194,6 +194,18 @@ h3 { margin: 8px 0 0; font-size: 19px; line-height: 1.2; }
 .sections { display: grid; gap: 18px; }
 .sections section { display: grid; gap: 8px; }
 
+/* The end of a rest: the whole screen flashes, and taps go straight through it. */
+.alarm { position: fixed; inset: 0; z-index: 50; pointer-events: none; display: grid; place-items: center; border: 10px solid var(--yellow); animation: alarm .6s steps(1) infinite; }
+.alarm div { display: grid; justify-items: center; gap: 4px; margin: 20px; padding: 18px 28px; border-radius: 16px; background: var(--yellow); color: var(--ink); text-align: center; }
+.alarm strong { font-size: 40px; line-height: 1.1; }
+.alarm span { font-weight: 700; }
+@keyframes alarm { 50% { background: rgb(245 197 24 / .45); border-color: var(--red); } }
+@media (prefers-reduced-motion: reduce) { .alarm { animation: none; } }
+.whole .value { display: inline-flex; align-items: center; gap: 6px; }
+.whole svg { width: 18px; height: 18px; color: var(--dust); }
+.rests .button { display: grid; justify-items: center; align-content: center; }
+.rests b { font-size: 24px; }
+.rests small { font-size: 14px; font-weight: 600; }
 #toast {
   position: fixed; z-index: 20; left: 16px; right: 16px; bottom: calc(var(--bottom) + 92px); margin: auto; max-width: 420px; width: fit-content;
   background: var(--chalk); color: var(--ink); font-weight: 600; padding: 12px 18px; border-radius: 12px; opacity: 0; visibility: hidden; transition: opacity .15s;

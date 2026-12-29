@@ -13,20 +13,40 @@ export function readySound() {
   } catch { /* No sound here. The timer still shows. */ }
 }
 
-export function beep() {
-  if (audio?.state !== 'running') return;
-  for (const [after, pitch] of [[0, 880], [0.22, 880], [0.44, 1175]]) {
-    const at = audio.currentTime + after;
+let ringing = null;
+
+// A shrill four-pip call, high and square-edged so that it cuts through music, repeated until stopAlarm() or for
+// `seconds`. It plays over the music, which carries on. It is all booked at once, so a busy phone can't make it stutter.
+export function ringAlarm(seconds) {
+  stopAlarm();
+  if (!audio) return;
+  const start = () => {
+    if (audio.state !== 'running' || ringing) return;
     const tone = audio.createOscillator();
     const volume = audio.createGain();
-    tone.frequency.value = pitch;
-    volume.gain.setValueAtTime(0.0001, at);
-    volume.gain.exponentialRampToValueAtTime(0.5, at + 0.02);
-    volume.gain.exponentialRampToValueAtTime(0.0001, at + 0.18);
+    const from = audio.currentTime;
+    tone.type = 'square';
+    volume.gain.setValueAtTime(0, from);
+    for (let round = 0; round < seconds; round += 1) {
+      [2100, 2800, 2100, 2800].forEach((pitch, pip) => {
+        const at = from + round + pip * 0.13;
+        tone.frequency.setValueAtTime(pitch, at);
+        volume.gain.setValueAtTime(0.9, at);
+        volume.gain.setValueAtTime(0, at + 0.1);
+      });
+    }
     tone.connect(volume).connect(audio.destination);
-    tone.start(at);
-    tone.stop(at + 0.2);
-  }
+    tone.start(from);
+    tone.stop(from + seconds);
+    ringing = volume;
+  };
+  if (audio.state === 'running') start();
+  else audio.resume().then(start).catch(() => {});
+}
+
+export function stopAlarm() {
+  ringing?.disconnect();
+  ringing = null;
 }
 
 // The phone drops this by itself whenever the app is hidden, so ask again on return.
