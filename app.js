@@ -15,7 +15,7 @@ import { bodyView } from './body-view.js';
 import { keepScreenOn, readySound, ringAlarm, stopAlarm } from './device.js';
 import { AT_BOTTOM, LIBRARY, loadFigure, musclePicture, paintFigure, spinToSee, positionAt, readyMade, recoveryMap, tiredness, shapeOf, showStill } from './library.js';
 
-const APP_VERSION = '1.37.0'; // Set by tests/stamp.js.
+const APP_VERSION = '1.38.0'; // Set by tests/stamp.js.
 const app = document.getElementById('app');
 const sheet = document.getElementById('sheet');
 const toastBox = document.getElementById('toast');
@@ -66,6 +66,30 @@ function muscleGroups({ drawing, muscles }) {
   const works = readyMade(drawing)?.movement.works;
   const isMain = (name, i) => (works ? Boolean(PARTS[name]?.some((part) => works[part]?.[0] === 'main')) : i === 0);
   return [['mainMuscles', muscles.filter(isMain)], ['helpingMuscles', muscles.filter((name, i) => !isMain(name, i))]].filter(([, names]) => names.length);
+}
+// On an exercise's screen a muscle is named by the part its moving picture works: front delts, upper pecs and so on.
+// A part much less worked than another of the same muscle isn't named. Heads such as those of the triceps never are.
+const NAMED_APART = {
+  Chest: [['Upper chest'], ['Lower chest']], Shoulders: [['Front shoulders'], ['Side shoulders'], ['Rear shoulders']],
+  Traps: [['Upper traps'], ['Middle traps'], ['Lower traps']], 'Upper back': [['Infraspinatus'], ['Teres major']],
+  Core: [['Upper abs', 'Lower abs'], ['Obliques']], Forearms: [['Outer forearm'], ['Inner forearm']], Glutes: [['Glutes'], ['Side glutes']],
+  Biceps: [['Biceps, outer', 'Biceps, inner'], ['Brachialis']], Calves: [['Outer calves', 'Inner calves'], ['Soleus']],
+};
+function namedParts(name, works, role) {
+  const worked = (PARTS[name] || []).filter((part) => works[part]?.[0] === role);
+  if (!worked.length) return [];
+  const most = Math.max(...worked.map((part) => works[part][1]));
+  const clear = worked.filter((part) => works[part][1] >= most * 0.8);
+  const apart = (NAMED_APART[name] || []).filter((some) => some.some((part) => clear.includes(part)));
+  const whole = { label: nameOf('muscles', name), where: whereText(name), parts: PARTS[name] };
+  // All of them, or for the biceps and calves the big muscle itself, go by the muscle's usual name.
+  const usual = !apart.length || apart.length === NAMED_APART[name].length || (['Biceps', 'Calves'].includes(name) && apart[0] === NAMED_APART[name][0]);
+  if (usual) return [whole];
+  return apart.map((some) => {
+    if (some.length > 1) return { ...whole, parts: some };
+    const { name: label, full, where } = BODY_PARTS[some[0]];
+    return { label, where: t('muscleWhere', { name: full, where }), parts: some };
+  });
 }
 const byId = (kind, id) => data[kind].find((r) => r.id === id);
 const exerciseOf = (item) => byId('exercises', item.exerciseId);
@@ -480,9 +504,9 @@ const waitingList = (muscles, onPick) => h('dl', { class: 'waiting' }, [...new S
 // lit (style.css). "view" is what gets scrolled into sight.
 let stopFlash = () => {};
 let justStopped = false;
-function flashMuscle(root, name, onStop, view = root) {
+function flashMuscle(root, muscleParts, onStop, view = root) {
   stopFlash();
-  const parts = [...root.querySelectorAll('[data-muscle]')].filter((path) => PARTS[name].includes(path.dataset.muscle));
+  const parts = [...root.querySelectorAll('[data-muscle]')].filter((path) => muscleParts.includes(path.dataset.muscle));
   parts.forEach((path) => path.classList.add('flash'));
   view.scrollIntoView({ block: 'nearest' });
   // Taps are read from the finger itself, as an iPhone may send no click for empty space. A finger that scrolls is no tap.
@@ -562,7 +586,7 @@ function recoveryCard() {
   // The words take the scale's place while the muscle flashes, so that nothing moves.
   const words = h('p', { class: 'where', role: 'status' });
   const show = (name) => {
-    flashMuscle(map, name, () => { words.textContent = ''; scale.classList.remove('away'); });
+    flashMuscle(map, PARTS[name], () => { words.textContent = ''; scale.classList.remove('away'); });
     words.textContent = whereText(name);
     scale.classList.add('away');
   };
@@ -866,7 +890,7 @@ function howTo(entry) {
     h('h3', {}, t('muscles')),
     map,
     h('p', { class: 'key main' }, h('b', {}, t('mainMuscles')), entry.main),
-    h('p', { class: 'key helping' }, h('b', {}, t('helpingMuscles')), entry.helping),
+    entry.helping && h('p', { class: 'key helping' }, h('b', {}, t('helpingMuscles')), entry.helping),
   ];
 }
 
@@ -876,15 +900,18 @@ function showExercise(exercise) {
   const figure = moving && movingFigure(moving);
   // Each muscle's name flashes it on the figure and the map, with its full name underneath.
   const where = h('p', { class: 'where', role: 'status' });
-  const show = (name) => {
+  const show = (muscle) => {
     let fade = () => {};
-    flashMuscle(sheet, name, () => { fade(); where.textContent = ''; }, figure.stage);
-    fade = figure.glow(PARTS[name]);
-    where.textContent = whereText(name);
+    flashMuscle(sheet, muscle.parts, () => { fade(); where.textContent = ''; }, figure.stage);
+    fade = figure.glow(muscle.parts);
+    where.textContent = muscle.where;
   };
-  // Main muscles and helping ones on a line each. Only those the moving picture can show are links.
-  const groups = muscleGroups(exercise).map(([label, muscles]) => h('p', {}, h('b', {}, t(label)),
-    muscles.map((name, i) => [i > 0 && t('comma'), moving && PARTS[name] ? muscleLink(name, show) : nameOf('muscles', name)])));
+  // Main muscles and helping ones on a line each. With a moving picture, each name is a link that shows where it is.
+  const lines = moving
+    ? [['mainMuscles', 'main'], ['helpingMuscles', 'help']].map(([label, role]) => [label, exercise.muscles.flatMap((name) => namedParts(name, moving.movement.works, role))
+      .map((muscle) => h('button', { type: 'button', class: 'link muscle', onclick: () => show(muscle) }, muscle.label))]).filter(([, links]) => links.length)
+    : muscleGroups(exercise).map(([label, muscles]) => [label, muscles.map((name) => nameOf('muscles', name))]);
+  const groups = lines.map(([label, muscles]) => h('p', {}, h('b', {}, t(label)), muscles.map((muscle, i) => [i > 0 && t('comma'), muscle])));
   const names = [h('p', { class: 'muted' }, nameOf('equipment', exercise.equipment)), h('div', { class: 'muted names' }, groups), where];
   openSheet(exercise.name,
     names,
