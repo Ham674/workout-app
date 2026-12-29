@@ -488,7 +488,7 @@ export const EXERCISES = {
     steps: [
       'Start very light, as the bar passes close to your head. An EZ bar (the zigzag one) is kinder to your wrists and elbows, if there is one.',
       'Lie on a bench and ask someone to hand you the bar. Grip it at shoulder width, palms facing your feet when your arms are straight.',
-      'Hold the bar above your eyes, so your arms lean slightly back.',
+      'Hold the bar above your shoulders, arms pointing straight up.',
       'Breathe in and bend only your elbows to lower the bar slowly, until it is just past the top of your head.',
       'Breathe out and straighten your arms along the same curve. Keep your upper arms still and your elbows from drifting out.',
       'Stop the set while you could still do 2 or 3 more reps. Stop if your elbows hurt.',
