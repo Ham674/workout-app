@@ -316,7 +316,10 @@ export function nextTry(sets, step) {
 // Exercises that are safe to fail on alone. Any other with a weight could trap or drop it, also ones people make themselves.
 const SAFE_EQUIPMENT = ['Machine', 'Cable', 'Bodyweight'];
 const SAFE = ['lateral-raise', 'front-raise', 'rear-delt-raise', 'upright-row', '-row', 'shrug', 'curl', 'kickback', 'calf-raise', 'side-bend', 'russian-twist'];
-export const safeToFail = ({ equipment, drawing = '' }) => SAFE_EQUIPMENT.includes(equipment) || (equipment === 'Dumbbell' && SAFE.some((end) => drawing.endsWith(end)));
+// With a barbell, only the ones where it can simply be lowered back down
+const SAFE_BAR = ['upright-row'];
+export const safeToFail = ({ equipment, drawing = '' }) => SAFE_EQUIPMENT.includes(equipment) || (equipment === 'Dumbbell' && SAFE.some((end) => drawing.endsWith(end)))
+  || (equipment === 'Barbell' && SAFE_BAR.some((end) => drawing.endsWith(end)));
 
 // Maintenance and Light: the same reps in every set, at a share of the estimated one-rep max. `spare` is how many reps must
 // be left at the end of a set. Light keeps more, as the estimate is rough for many reps and the set has to stay easy.

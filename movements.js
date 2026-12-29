@@ -3,6 +3,8 @@
 //   beside, under  a bench for a knee and a hand (or to sit on), or one to lie on face down
 //   rest     a preacher bench: the sloping pad his upper arm lies on, by its middle, half its length, its slope and half its width
 //   cup      one upright dumbbell resting on two open hands: how far the handle is past the palms towards the fingers, and the plate above them
+//   barbell  one bar in both hands, with the radius of its plates. arms(t) then gives "bar", its place in the room (forward and up), "wide", how far
+//            each hand is from its middle, and "elbow", the way the elbow points. "stands" are the posts it is taken from, with its place in the hooks
 //   ahead    the arms go overhead by way of the front, elbows forward: the upper arm turns at the shoulder and has its own overhead shape
 //   alt      what the picture shows at t = 0 and at t = 1. t = 0 is always the end reached by lowering.
 //   view     where it is seen from, and the part of the drawing that is shown
@@ -23,6 +25,8 @@ const turn = (from, to) => { const a = unit(from), b = unit(to), angle = Math.ac
 const degrees = (d) => d * Math.PI / 180;
 
 const FROM_HEAD = { turn: 0.62, tilt: 0.6, box: [-98, -131, 184, 172] };
+// Past the stands of a bench press: from behind his head, so that the near post covers neither the chest nor the arms
+const FROM_STANDS = { turn: 1, tilt: 0.72, box: [-129, -119.5, 216, 202.4] };
 const FROM_FEET = { turn: -0.8, tilt: 0.42, box: [-98, -167, 212, 198] };
 // Seen more from the front, where a wide arc is easiest to follow
 const FROM_FRONT = { turn: -1.02, tilt: 0.34, box: [-113, -171, 230, 214.9] };
@@ -125,6 +129,11 @@ const wrists = (from, to, thumb) => (t, side) => {
 // Core. One dumbbell across the chest, a palm flat against each end. "x" and "y" are its place on the resting body: down from the head, and out in front.
 const onChest = (x, y) => ({ chest: true, middle: [x, y, 0], axis: [0, 0, 1] });
 const hug = (x, y, elbow) => (t, side) => ({ chest: true, lean: [x + 2, y - 8, side === 'L' ? -17 : 17], elbow, palm: [-0.2, 1, 0], grip: [-1, -0.2, 0] });
+
+// A barbell bench press, from the chest to straight arms. "wide" is how far each hand is from the middle of the bar.
+const barPress = (low, high, wide, elbowLow, elbowHigh) => { const elbow = turn(elbowLow, elbowHigh); return (t) => ({ bar: [low[0] + (high[0] - low[0]) * (1 - (1 - t) ** 2), low[1] + (high[1] - low[1]) * t], wide, grip: [0, 0, 1], elbow: elbow(t) }); };
+const HIGH = 99.4; // Hip height, standing
+const PAST = smooth(0.42, 0.9); // Pressing overhead, the bar is past the forehead and the head comes back under it
 
 export const MOVEMENTS = {
   'dumbbell-bench-press': {
@@ -394,4 +403,38 @@ export const MOVEMENTS = {
     body: (t) => ({ angle: degrees(90), tilt: blend(-27, 7, SWEEP(t)), hips: [1.5, 99.8], legs: { ankle: [0, 7.7, 15] } }), held: 1,
     arms: (t, side) => (side === 'L' ? { upper: [0.02, -0.97, 0.3], fore: [0.1, -0.985, 0.13], grip: [1, 0, 0] } : { chest: true, lean: [-84, -10, 14], elbow: [-0.3, 0.3, 1], palm: [-0.2, 0, -1], grip: [1, 0, -0.2] }),
   },
+  // Barbell. The bar touches the chest at the bottom and ends over the shoulders, so on a bench it also travels a little towards the head: most of
+  // that on the first half of the way up, then nearly straight up. Overhead, the head and chest move back until the bar is past the forehead.
+  'barbell-bench-press': {
+    alt: ['Barbell touching the lower chest, elbows bent', 'Arms straight, barbell above the shoulders'],
+    view: FROM_STANDS, effort: PRESSING, barbell: { plate: 16 }, stands: { at: [-62, 108], joined: true },
+    works: { ...CHEST, 'Front shoulders': help(0.85), ...triceps(0.8) },
+    arms: barPress([-31, 72.3], [-46, 118.4], 38, [0.1, -1, 0.35], [0.35, -1, 0.7]),
+  },
+  'incline-barbell-bench-press': {
+    alt: ['Leaning back on a raised bench, barbell touching the upper chest', 'Arms straight, barbell above the shoulders'],
+    view: { ...FROM_FEET, box: [-136, -182.5, 226.6, 212.4] }, effort: PRESSING, barbell: { plate: 16 }, stands: { at: [-58, 131], joined: true },
+    works: { ...UPPER_CHEST, 'Front shoulders': help(1), ...triceps(0.5) }, angle: degrees(30),
+    arms: barPress([-29, 92.4], [-39, 142.6], 38, [0.1, -1, 0.35], [0.35, -1, 0.7]),
+  },
+  'decline-barbell-bench-press': {
+    alt: ['Head end of the bench down, barbell touching the lower chest', 'Arms straight, barbell above the shoulders'],
+    view: FROM_STANDS, effort: PRESSING, barbell: { plate: 16 }, stands: { at: [-62, 107], joined: true },
+    works: { 'Lower chest': main(), 'Upper chest': main(0.7), 'Front shoulders': help(0.45), ...triceps(0.9) }, angle: degrees(-20), lift: 16, pad: [-97, 36], legs: { hooked: { thigh: [0.92, 0.39, 0.1], shin: [0.5, -0.86, 0.04] } },
+    arms: barPress([-28, 77], [-44, 117.4], 38, [0.1, -1, 0.35], [0.35, -1, 0.7]),
+  },
+  'barbell-overhead-press': {
+    ...STANDING, alt: ['Standing, barbell at the top of the chest, elbows just in front of it', 'Arms straight overhead, barbell above the shoulders'],
+    view: { ...STANDING.view, box: [-124.8, -236.5, 264, 247.4] }, effort: PRESSING, barbell: { plate: 16 },
+    works: { ...OVERHEAD, ...triceps(0.9) },
+    body: (t) => { const k = PAST(t); return { angle: degrees(82 + 10 * k), hips: [5 - 4 * k, HIGH], look: degrees(-10 * (1 - k)) }; },
+    arms: (t) => ({ bar: [12.5 + 3.9 * smooth(0, 0.16)(t) - 8.7 * PAST(t), 155 + 57.3 * t], wide: 28, grip: [0, 0, 1], bent: [-0.1, 1, 0], elbow: turn([1, -0.75, 0.85], [0.6, -0.5, 1])(t) }),
+  },
+  'barbell-upright-row': {
+    ...STANDING, alt: ['Standing, barbell in front of the thighs', 'Elbows out at shoulder height, barbell in front of the lower chest'],
+    view: { ...STANDING.view, box: [-92.1, -183.8, 207.8, 194.7] }, effort: RAISING, barbell: { plate: 16 },
+    works: { 'Side shoulders': main(), 'Upper traps': help(0.9), 'Middle traps': help(0.6), 'Front shoulders': help(0.7), ...biceps(0.5), Brachialis: help(0.5), 'Outer forearm': help(0.35), Serratus: help(0.4) },
+    arms: (t) => ({ bar: [20.2, 86.5 + 31.5 * t], wide: 31, grip: [0, 0, 1], elbow: turn([-0.2, 0, 1], [0.25, -0.35, 1])(t) }),
+  },
 };
+

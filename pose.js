@@ -146,6 +146,15 @@ export function pose(skeleton, movement, t, way = heldWay(skeleton, movement)) {
       const goal = arm.chest ? onChest(arm.lean) : arm.lean, long = Math.hypot(...wayRest), fores = Math.hypot(...foreRest);
       upper = unit(sub(goal, places[index.spine01]));
       for (let i = 0; i < 5; i++) { const { socket } = girdle(upper), elbow = bend(socket, goal, long, fores, arm.chest ? alongChest(mirror(arm.elbow)) : mirror(arm.elbow)); upper = unit(sub(elbow, socket)); fore = unit(sub(goal, elbow)); }
+    } else if (arm.bar) {
+      // Both hands on one straight bar: "bar" is where it is in the room (forward and up), and "wide" how far each hand is from its middle.
+      // The hand sits on the bar exactly, so the wrist is worked out from the bar and the way the closed hand points.
+      const long = Math.hypot(...wayRest), fores = Math.hypot(...foreRest), hold = back(frame(handle, handRest)), along = unit(mirror(arm.grip)).map((v) => v * way);
+      upper = [0, -1, 0]; fore = [0, 1, 0];
+      for (let i = 0; i < 12; i++) {
+        const { socket } = girdle(upper), hand = times(frame(along, arm.bent ? mirror(arm.bent) : fore), hold), goal = sub([arm.bar[0], arm.bar[1], arm.wide * z], apply(hand, handRest));
+        const elbow = bend(socket, goal, long, fores, mirror(arm.elbow)); upper = unit(sub(elbow, socket)); fore = unit(sub(goal, elbow));
+      }
     } else if (arm.hang) {
       // An almost straight arm that hangs down to a dumbbell held at one distance from the legs: "hang" is how far forward and sideways it is
       const long = Math.hypot(...wayRest), rest2 = Math.hypot(...foreRest) + Math.hypot(...handRest), whole = (long + rest2) * 0.997;
@@ -223,6 +232,9 @@ export function pose(skeleton, movement, t, way = heldWay(skeleton, movement)) {
     const [a, b] = cups, [along, above] = movement.cup, up = a.axis, fingers = [-up[1], up[0], 0];
     dumbbells.push({ middle: add(add(a.middle.map((v, i) => (v + b.middle[i]) / 2), fingers, along), up, above - 7), axis: up });
   }
+  // One barbell instead: its middle lies between the two hands, and it is always level
+  const barbell = movement.barbell && { ...movement.barbell, hands: dumbbells.map((d) => d.middle), middle: dumbbells[0].middle.map((v, i) => (v + dumbbells[1].middle[i]) / 2), axis: [0, 0, 1] };
+  if (barbell) dumbbells.length = 0;
   if (body.weight) dumbbells.push(body.weight.chest ? { middle: onChest(body.weight.middle), axis: alongChest(body.weight.axis) } : body.weight); // One that lies on him, with his hands resting on it
   bends.fill((bends[0] + bends[1]) / 2); // Both sides share it, or the lower back would split down the middle
   const matrices = new Float32Array(list.length * 12);
@@ -235,7 +247,7 @@ export function pose(skeleton, movement, t, way = heldWay(skeleton, movement)) {
     const [x, y, z, w] = q, [a, b, c] = [3, 7, 11].map((k) => matrices[i * 12 + k] / 2);
     spins.set([...q, a * w + b * z - c * y, b * w + c * x - a * z, c * w + a * y - b * x, -a * x - b * y - c * z], i * 8);
   });
-  return { matrices, blades, bends, spins, dumbbells, places, strain, tense, flex, lengths, up, hold, hips: at };
+  return { matrices, blades, bends, spins, dumbbells, barbell, places, strain, tense, flex, lengths, up, hold, hips: at };
 }
 // Which way the front of the leg faces: the way the knee bends, or straight ahead when the leg is straight
 function forwardOf(knee, hip, ankle, forward) {

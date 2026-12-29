@@ -385,4 +385,58 @@ export const EXERCISES = {
       'Breathe out and pull yourself back up with that stretched side. Finish the set, then swap hands.',
     ],
   },
+  'barbell-bench-press': {
+    name: 'Barbell bench press', equipment: 'Barbell', muscles: ['Chest', 'Shoulders', 'Triceps'],
+    main: 'chest', helping: 'front of shoulders, triceps', ends: ['Down', 'Up'],
+    steps: [
+      'Set safety pins just below chest height, or ask someone to spot you. Failing a rep without either can trap you under the bar.',
+      'Lie with your eyes under the bar, feet flat and shoulder blades pulled back and down. Grip wider than your shoulders, thumbs wrapped round the bar.',
+      'Lift the bar out of the hooks and hold it over your shoulders with straight arms.',
+      'Breathe in and lower it slowly to your lower chest, elbows partway out. Touch lightly, without bouncing.',
+      'Breathe out and press up and slightly back, until the bar is over your shoulders again.',
+    ],
+  },
+  'incline-barbell-bench-press': {
+    name: 'Incline barbell bench press', equipment: 'Barbell', muscles: ['Chest', 'Shoulders', 'Triceps'],
+    main: 'chest, mostly the upper part', helping: 'front of shoulders, triceps', ends: ['Down', 'Up'],
+    steps: [
+      'Set the bench to about 30 degrees. Set safety pins just below chest height, or ask someone to spot you.',
+      'Sit back with your feet flat and shoulder blades pulled back. Grip wider than your shoulders, thumbs wrapped round the bar.',
+      'Lift the bar out of the hooks and hold it over your shoulders with straight arms.',
+      'Breathe in and lower it slowly to your upper chest, elbows partway out. Touch lightly, without bouncing.',
+      'Breathe out and press up until your arms are straight and the bar is over your shoulders.',
+    ],
+  },
+  'decline-barbell-bench-press': {
+    name: 'Decline barbell bench press', equipment: 'Barbell', muscles: ['Chest', 'Triceps', 'Shoulders'],
+    main: 'chest, mostly the lower part', helping: 'triceps, front of shoulders', ends: ['Down', 'Up'],
+    steps: [
+      'Set the bench to a slight decline, about 15 to 30 degrees. Ask someone to spot you, or set safety pins just below chest height.',
+      'Hook your legs under the pad before you lie back. Grip wider than your shoulders, thumbs wrapped round the bar.',
+      'Lift the bar out of the hooks and hold it over your shoulders with straight arms.',
+      'Breathe in and lower it slowly to the bottom of your chest, elbows partway out. Touch lightly, without bouncing.',
+      'Breathe out and press up and slightly back, until the bar is over your shoulders again.',
+    ],
+  },
+  'barbell-overhead-press': {
+    name: 'Barbell overhead press', equipment: 'Barbell', muscles: ['Shoulders', 'Triceps'],
+    main: 'front and side of shoulders', helping: 'triceps, upper traps, upper chest', ends: ['Down', 'Up'],
+    steps: [
+      'Set the bar in a rack at upper chest height, with safety pins a little lower. Grip just outside your shoulders, thumbs wrapped round.',
+      'Step back with the bar at the top of your chest and your elbows under it. Squeeze your glutes and tighten your stomach.',
+      'Move your head back a little, breathe out and press straight up, close to your face.',
+      'Once the bar passes your forehead, bring your head forward under it. Finish with straight arms, the bar over your shoulders.',
+      'Breathe in and lower it the same way. If you can’t finish a rep, bring the bar back to your chest and rack it.',
+    ],
+  },
+  'barbell-upright-row': {
+    name: 'Barbell upright row', equipment: 'Barbell', muscles: ['Shoulders', 'Traps', 'Biceps'],
+    main: 'side of shoulders', helping: 'traps, front of shoulders, biceps', ends: ['Down', 'Up'],
+    steps: [
+      'Stand tall with the bar in front of your thighs, palms facing your legs and hands wider than your shoulders.',
+      'Breathe out and lift your elbows up and out to the sides, keeping the bar close to your body.',
+      'Stop when the bar reaches your lower chest and your elbows are at shoulder height. Go lower if your shoulders feel pinched.',
+      'Breathe in and lower slowly to your thighs.',
+    ],
+  },
 };

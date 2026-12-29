@@ -1,4 +1,4 @@
-// The floor, benches and dumbbells, as triangles: [point, outward direction for the outline, colour].
+// The floor, benches, stands, barbells and dumbbells, as triangles: [point, outward direction for the outline, colour].
 const add = (a, b, k = 1) => a.map((v, i) => v + b[i] * k);
 const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 const unit = (a) => { const l = Math.hypot(...a) || 1; return a.map((v) => v / l); };
@@ -81,11 +81,35 @@ function bench(out, { angle = 0, pad = [-97, 8], standing, beside, under: lying,
   }
 }
 
+// The stands that hold a barbell: a post on each side with a hook in front. "at" is where the bar lies in the hooks (forward and up), and
+// "joined" ties the posts together near the floor, for a bench press. Without it they are two loose squat stands.
+const STAND = 50;
+function stands(out, { at: [x, high], joined }, C) {
+  const ways = [[1, 0, 0], [0, 1, 0], [0, 0, 1]], box = (middle, half, top = C.steel, side = C.padSide) => block(out, middle, ways, half, top, side), back = x - BAR.shaft - STEEL - 0.4;
+  for (const z of [-STAND, STAND]) {
+    box([back, (high + 12) / 2, z], [STEEL, (high + 4) / 2, STEEL]); box([back, 2, z], [24, 2, STEEL]);
+    box([x + 0.6, high - BAR.shaft - 1.5, z], [4.6, 1.5, 2.2]); box([x + 3.8, high + 0.6, z], [1.4, 3.4, 2.2]);
+  }
+  if (joined) box([back, 6.5, 0], [2.5, 2.5, STAND - STEEL]);
+}
+// A full-size barbell, 220 cm long, in centimetres from its middle. "plate" is the radius of the plates: 22.5 for the big ones that lift
+// the bar off the floor to the right height, and smaller ones where they would only hide him.
+export const BAR = { shaft: 1.5, inner: 65.5, end: 110, sleeve: 2.5, thick: 5 };
+function barbell(out, { middle, axis, plate = 16 }, C) {
+  bar(out, middle, axis, -BAR.inner, BAR.inner, BAR.shaft, C.grip, C.grip);
+  for (const s of [-1, 1]) {
+    const part = (from, to, r, side, face, dot) => bar(out, middle, axis, Math.min(s * from, s * to), Math.max(s * from, s * to), r, side, face, dot), on = BAR.inner + 2;
+    part(BAR.inner, on, 3.8, C.steel, C.grip); part(on, on + BAR.thick, plate, C.plateSide, C.plate, C.plateSide); part(on + BAR.thick, on + BAR.thick + 3, 4, C.steel, C.steel); part(on + BAR.thick + 3, BAR.end, BAR.sleeve, C.grip, C.grip);
+  }
+}
+
 export function props(movement, body, C) {
   const out = [], [back, front] = movement.floor || [-108, 84], floor = rgb(C.floor);
   for (const [x, z] of [[back, -50], [back, 50], [front, 50], [back, -50], [front, 50], [front, -50]]) out.push(x, -0.3, z, 0, 1, 0, ...floor);
   const flat = 6;
   bench(out, movement, body, C);
+  if (movement.stands) stands(out, movement.stands, C);
+  if (body.barbell) barbell(out, body.barbell, C);
   for (const { middle, axis } of body.dumbbells) {
     bar(out, middle, axis, -7, 7, 1.6, C.grip, C.grip);
     bar(out, middle, axis, -14, -7, 7.8, C.plateSide, C.plate, C.plateSide);
