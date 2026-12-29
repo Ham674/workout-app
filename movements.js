@@ -197,6 +197,28 @@ const SHOULDERS = [-7.2, 139.8];
 const UPPER_ARM = unit([0.69, 0.72, 0.02]), BACKWARD = unit([-0.72, 0.69, -0.2]);
 const ropeOut = (from, to) => (t) => { const b = degrees(from + (to - from) * t), fore = unit(UPPER_ARM.map((v, i) => v * Math.cos(b) + BACKWARD[i] * Math.sin(b))); return { upper: UPPER_ARM, fore, grip: unit([-fore[1], fore[0], 0]) }; };
 
+// A curl with a rope on a low cable. The elbow bends in one plane that leans inwards, so the upper arm never twists. "bend" is in degrees. At the start the
+// wrists tip up a little, so that the rope hangs from the little finger's side and the knobs stay above the thumbs.
+const CURL_UPPER = unit([0.1, -0.98, 0.1]), CURL_WAY = (() => { const w = [0.95, 0.1, -0.28], d = w.reduce((s, v, i) => s + v * CURL_UPPER[i], 0); return unit(w.map((v, i) => v - d * CURL_UPPER[i])); })();
+const ropeCurl = (from, to, tipped) => (t) => { const b = degrees(from + (to - from) * t), h = b + degrees(tipped * (1 - SWEEP(t))), at = (c, s) => CURL_UPPER.map((v, i) => v * c + CURL_WAY[i] * s); return { upper: CURL_UPPER, fore: at(Math.cos(b), Math.sin(b)), bent: at(Math.cos(h), Math.sin(h)), grip: at(-Math.sin(h), Math.cos(h)) }; };
+// The seated row: feet on sloping plates, and the handle on one level line
+const ROW_SEAT = 36, ROW_LINE = 67, ROW_FEET = [85, 31], ROW_TILT = degrees(62), ROW_SOLE = [ROW_FEET[0] + 7.7 * Math.sin(ROW_TILT) + 4 * Math.cos(ROW_TILT), ROW_FEET[1] - 7.7 * Math.cos(ROW_TILT) + 4 * Math.sin(ROW_TILT)];
+// The standing leg curl: how far the shin has swung back from hanging down
+const CURL_STANDING = (t) => degrees(blend(4, 116, t)), CURL_HIPS = [-3, 107], CURL_THIGH = degrees(7);
+// The standing calf raise: the ankles go up round the balls of the feet, the knees stay straight and the shoulders follow the arc of the machine's arms
+const CALF_STEP = [13, 46, 12], CALF_LEAN = degrees(92), calfFoot = (t) => { const lift = blend(-24, 36, t); return [...tip(15, CALF_STEP[2] + 1.1 * (1 - t) ** 2, lift), lift]; };
+const calfHips = (t) => { const [x, y] = calfFoot(t), at = 10.5; return [at, y + Math.sqrt(92.4 ** 2 - (at - x) ** 2)]; };
+const CALF_PIVOT = [66, (calfHips(0)[1] + calfHips(1)[1]) / 2 + 66];
+// The seated calf raise: the ankles do the same, the knees go up and down, and a roller on an arm from beyond the feet lies on the thighs.
+// "calfRoller" finds how far that arm has turned: its roller stays "ROLL_GAP" above the line from hip to knee.
+const SIT_HIPS = [1.5, 53.6], SIT_STEP = [55, 90, 12], SIT_PIVOT = [108, 78], ROLL_GAP = 14, ARM_LONG = 73, sitFoot = (t) => { const lift = blend(-25, 30, t); return [...tip(60, SIT_STEP[2] + 1.8 * (1 - t) ** 2, lift), lift]; };
+const calfRoller = (t) => {
+  const [ax, ay] = sitFoot(t), dx = ax - SIT_HIPS[0], dy = ay - SIT_HIPS[1], d = Math.hypot(dx, dy), k = (45.2 ** 2 - 47.9 ** 2 + d * d) / (2 * d), h = Math.sqrt(45.2 ** 2 - k * k), way = unit([dx * k / d - dy * h / d, dy * k / d + dx * h / d]);
+  let low = -0.6, high = 0.6; const at = (a) => [SIT_PIVOT[0] - ARM_LONG * Math.cos(a), SIT_PIVOT[1] + ARM_LONG * Math.sin(a)], above = ([x, y]) => (y - SIT_HIPS[1]) * way[0] - (x - SIT_HIPS[0]) * way[1];
+  for (let i = 0; i < 40; i++) { const a = (low + high) / 2; if (above(at(a)) < ROLL_GAP) low = a; else high = a; }
+  return at(low);
+};
+
 export const MOVEMENTS = {
   'dumbbell-bench-press': {
     alt: ['Dumbbells beside the chest, elbows bent', 'Arms straight, dumbbells above the shoulders'],
@@ -770,6 +792,50 @@ export const MOVEMENTS = {
     works: { 'Triceps, inner': main(), 'Triceps, outer': main(0.9), 'Side shoulders': help(0.4), 'Front shoulders': help(0.4), 'Inner forearm': help(0.3), 'Outer forearm': help(0.3) },
     body: () => { const [x, y] = tip(-32, 0, 30); return { angle: degrees(125), hips: [-6, 93], look: degrees(-12), legs: { R: { ankle: [20, 7.7, 11], out: 5 }, L: { ankle: [x, y, 11], heel: 30, out: 5 } } }; },
     arms: ropeOut(114, 9), held: 1,
+  },
+  // On a low cable. The wheel is just in front of his feet, so the cable starts close to upright and clears his legs
+  'cable-biceps-curl': {
+    ...STANDING, view: { turn: -0.33, tilt: 0.16, box: [-76.8, -187.3, 213, 199.7] }, alt: ['Standing at a low cable, arms almost straight, bar in front of the thighs, palms facing forward', 'Elbows bent, bar in front of the shoulders, elbows still at the sides'],
+    floor: [-46, 84], effort: { peak: 0.6, start: 0.25, end: 0.8 }, held: 1, machine: { kind: 'pushdown', x: 63, high: 176, low: 18 },
+    works: { 'Biceps, outer': main(), 'Biceps, inner': main(), Brachialis: help(0.9), 'Outer forearm': help(0.6), 'Inner forearm': help(0.4), 'Front shoulders': help(0.35) },
+    body: () => ({ angle: degrees(89), hips: [1.5, HIGH], legs: { ankle: [2, 7.7, 14] } }),
+    arms: barSwing([0.12, -0.97, 0.14], [7.4, 120.4], 20, 20, 146, 1),
+  },
+  'cable-rope-hammer-curl': {
+    ...STANDING, view: { turn: -0.33, tilt: 0.16, box: [-76.8, -187.3, 213, 199.7] }, alt: ['Standing at a low cable, arms almost straight, one end of a rope in each hand, palms facing each other', 'Elbows bent, hands in front of the shoulders, palms still facing each other'],
+    floor: [-46, 84], effort: { peak: 0.6, start: 0.25, end: 0.8 }, held: 1, machine: { kind: 'pushdown', rope: true, x: 63, high: 176, low: 18 },
+    works: { Brachialis: main(), 'Biceps, outer': main(0.85), 'Biceps, inner': main(0.85), 'Outer forearm': help(1), 'Front shoulders': help(0.4) },
+    body: () => ({ angle: degrees(89), hips: [1.5, HIGH], legs: { ankle: [2, 7.7, 14] } }),
+    arms: ropeCurl(17, 140, 20),
+  },
+  'cable-seated-row': {
+    ...STANDING, view: { turn: 0.6, tilt: 0.24, box: [-40.8, -158.2, 180.5, 169.1] }, alt: ['Sitting at a low cable, knees slightly bent, feet on the plates, arms straight out to the handle', 'Sitting tall, handle at the stomach, elbows drawn back past the body'],
+    floor: [-50, 152], effort: RAISING, machine: { kind: 'cableRow', x: 134, high: 128, low: ROW_LINE + 5, seat: ROW_SEAT, sole: ROW_SOLE, slope: ROW_TILT },
+    works: ROWING,
+    body: (t) => ({ angle: degrees(blend(101, 87, SWEEP(t))), round: 0, hips: [0, ROW_SEAT + 8.6], look: degrees(blend(-6, 2, SWEEP(t))), legs: { ankle: [...ROW_FEET, 15], knee: [0.2, 1, 0.12], heel: -62, toes: 0 } }),
+    arms: (t) => ({ bar: [blend(70.5, 18.5, ROW(t)), ROW_LINE], wide: 6.5, grip: [0, 1, 0], elbow: turn([-0.1, -1, 0.5], [-1, -0.7, 0.3])(t), blade: DRAWN_BACK(t) }),
+  },
+  // One leg at a time. The thigh stays against its pad and only the knee bends
+  'machine-standing-leg-curl': {
+    ...STANDING, view: { turn: 0.55, tilt: 0.16, box: [-88.7, -193.7, 212.4, 199] }, alt: ['Standing on one leg in a leg curl machine, the other leg almost straight with a padded roller behind the ankle', 'That knee bent, the roller lifted towards the bottom, the thigh still against its pad'],
+    oneSided: [], floor: [-64, 88], effort: { peak: 0.6, start: 0.3, end: 0.8 }, machine: { kind: 'standingLegCurl', at: CURL_STANDING, platform: [-20, 19, 8], thighs: [[13.6, 71], [10.6, 92]], x: 70, high: 150, low: 55 },
+    works: LEG_CURL,
+    body: (t) => { const a = CURL_STANDING(t); return { angle: degrees(103), hips: CURL_HIPS, look: degrees(-6), legs: { R: { knee: [1, 0, 0.1], hooked: { thigh: [Math.sin(CURL_THIGH), -Math.cos(CURL_THIGH), 0.06], shin: [-Math.sin(a), -Math.cos(a), 0.02], point: 0 } }, L: { ankle: [-7, 15.7, 15] } } }; },
+    arms: (t, side) => ({ lean: [36, 122, side === 'L' ? -20 : 20], elbow: [-0.4, -1, 0.4], grip: [1, 0, 0] }),
+  },
+  'machine-standing-calf-raise': {
+    ...STANDING, view: { turn: 0.7, tilt: 0.16, box: [-75.5, -209.5, 230.7, 216.3] }, alt: ['Standing in a calf raise machine, pads on the shoulders, balls of the feet on a step, heels low', 'Up on the balls of the feet, heels as high as they go, knees straight'],
+    floor: [-46, 116], effort: RAISING, machine: { kind: 'standingCalf', pivot: CALF_PIVOT, lean: CALF_LEAN, step: CALF_STEP, x: 98 },
+    works: { 'Outer calves': main(), 'Inner calves': main(), Soleus: main(0.8) },
+    body: (t) => { const [x, y, lift] = calfFoot(t); return { angle: CALF_LEAN, hips: calfHips(t), legs: { ankle: [x, y, 13], heel: lift } }; },
+    arms: (t, side) => ({ chest: true, lean: [-50, 24, side === 'L' ? -24 : 24], elbow: [1, 0.3, 0.5], grip: [0, 1, 0] }),
+  },
+  'machine-seated-calf-raise': {
+    ...STANDING, view: { turn: 0.5, tilt: 0.2, box: [-37.1, -141.5, 161.5, 151.3] }, alt: ['Sitting in a calf raise machine, a padded roller on the thighs, balls of the feet on a step, heels low', 'Heels as high as they go, the roller lifted by the knees'],
+    floor: [-46, 128], effort: RAISING, machine: { kind: 'seatedCalf', at: calfRoller, pivot: SIT_PIVOT, step: SIT_STEP, seat: 45 },
+    works: { Soleus: main(), 'Outer calves': help(0.6), 'Inner calves': help(0.6) },
+    body: (t) => { const [x, y, lift] = sitFoot(t); return { angle: degrees(96), round: 0, hips: SIT_HIPS, look: degrees(4), legs: { ankle: [x, y, 15], heel: lift } }; },
+    arms: (t) => { const [x, y] = calfRoller(t); return { bar: [x + 11, y + 15], wide: 24, grip: [0, 0, 1], elbow: [-0.6, -0.8, 0.7] }; },
   },
 };
 

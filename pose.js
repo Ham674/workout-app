@@ -278,7 +278,7 @@ export function pose(skeleton, movement, t, way = heldWay(skeleton, movement)) {
     const [x, y, z, w] = q, [a, b, c] = [3, 7, 11].map((k) => matrices[i * 12 + k] / 2);
     spins.set([...q, a * w + b * z - c * y, b * w + c * x - a * z, c * w + a * y - b * x, -a * x - b * y - c * z], i * 8);
   });
-  return { matrices, blades, bends, spins, dumbbells, barbell, places, strain, tense, flex, lengths, up, hold, hips: at, t, hands, barAt, barStart };
+  return { matrices, blades, bends, spins, dumbbells, barbell, places, strain, tense, flex, lengths, up, hold, hips: at, hipsStart: movement.body && t ? movement.body(0).hips : at, t, hands, barAt, barStart };
 }
 // Which way the front of the leg faces: the way the knee bends, or straight ahead when the leg is straight
 function forwardOf(knee, hip, ankle, forward) {

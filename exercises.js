@@ -894,4 +894,70 @@ export const EXERCISES = {
       'Only your forearms move. If your elbows drift or your lower back arches, use less weight.',
     ],
   },
+  'cable-biceps-curl': {
+    name: 'Cable curl', equipment: 'Cable', muscles: ['Biceps', 'Forearms'],
+    main: 'biceps', helping: 'brachialis (under the biceps), forearms, front delts', ends: ['Down', 'Up'],
+    steps: [
+      'Fix a straight bar to the lowest pulley. Take it with your palms facing up, hands about shoulder width apart.',
+      'Stand tall close to the machine, so the cable runs almost straight up to the bar. Keep your elbows by your sides.',
+      'Breathe out and curl the bar up towards your shoulders. Only your forearms move.',
+      'Pause at the top, then breathe in and lower slowly until your arms are almost straight. Don’t let the weights drop onto the pile.',
+      'If you have to lean back or your elbows swing forward, use less weight.',
+    ],
+  },
+  'cable-rope-hammer-curl': {
+    name: 'Rope hammer curl', equipment: 'Cable', muscles: ['Biceps', 'Forearms'],
+    main: 'biceps, and the brachialis underneath them', helping: 'outer forearms, front delts', ends: ['Down', 'Up'],
+    steps: [
+      'Fix the rope to the lowest pulley. Take one end in each hand, palms facing each other, with your thumbs up against the knobs.',
+      'Stand tall close to the machine with your elbows by your sides and your arms almost straight.',
+      'Breathe out and curl your hands up towards your shoulders. Keep your palms facing each other the whole way.',
+      'Pause at the top, then breathe in and lower slowly until your arms are almost straight again.',
+      'If you have to lean back or your elbows swing, use less weight.',
+    ],
+  },
+  'cable-seated-row': {
+    name: 'Seated cable row', equipment: 'Cable', muscles: ['Lats', 'Traps', 'Upper back', 'Biceps'],
+    main: 'lats, middle traps', helping: 'teres major, infraspinatus, rear delts, lower traps, biceps', ends: ['Out', 'In'],
+    steps: [
+      'Fix the close handle to the pulley. Sit with your feet on the plates and your knees slightly bent, and take the handle with your palms facing each other.',
+      'Start with your arms straight and your back flat, leaning forward only a little so you feel a stretch.',
+      'Breathe out, sit tall, and pull the handle straight to your stomach. Keep your elbows close and squeeze your shoulder blades together.',
+      'Breathe in and let the handle go back slowly until your arms are straight. Don’t let your back round.',
+      'If you have to rock back to move the weight, use less. After the last set, bend your knees and lean in to put the handle back.',
+    ],
+  },
+  'machine-standing-leg-curl': {
+    name: 'Standing leg curl', equipment: 'Machine', muscles: ['Hamstrings', 'Calves'],
+    main: 'hamstrings', helping: 'calves', ends: ['Down', 'Up'],
+    steps: [
+      'Set the machine so your knee is level with the point where its arm turns. Put the roller behind your leg, just above the heel.',
+      'Stand on the other leg with your thighs against the pad. Lean forward a little and hold the handles.',
+      'Breathe out and curl your heel up towards your bottom as far as you can. Keep your thigh against the pad. Squeeze for a moment.',
+      'Breathe in and lower slowly until your leg is almost straight.',
+      'Do all your reps on one leg, then the other. If your back arches or your hips move, use less weight.',
+    ],
+  },
+  'machine-standing-calf-raise': {
+    name: 'Standing calf raise machine', equipment: 'Machine', muscles: ['Calves'],
+    main: 'calves', helping: '', ends: ['Down', 'Up'],
+    steps: [
+      'Set the shoulder pads a little below shoulder height. Step under them with your knees bent and the balls of your feet on the step, heels over the edge.',
+      'Hold the handles and straighten your legs to lift the weight. Keep your back straight.',
+      'Breathe out and rise as high as you can on the balls of your feet, knees straight but not forced back. Squeeze for a second.',
+      'Breathe in and lower slowly until your heels are below the step and your calves feel a stretch. Don’t bounce.',
+      'After the last rep, bend your knees to put the weight down before you step out.',
+    ],
+  },
+  'machine-seated-calf-raise': {
+    name: 'Seated calf raise machine', equipment: 'Machine', muscles: ['Calves'],
+    main: 'the deep calf muscle (soleus), which works most with bent knees', helping: 'the outer calves', ends: ['Down', 'Up'],
+    steps: [
+      'Sit with the balls of your feet on the step. Set the pad so it rests firmly on your thighs, just behind your knees. Log only the plates you add.',
+      'Push your heels up a little to take the weight, then move the safety lever out of the way.',
+      'Breathe in and lower your heels slowly until your calves feel a stretch.',
+      'Breathe out and push your heels up as high as you can. Squeeze for a second. Don’t bounce or pull with your arms.',
+      'After the last rep, put the safety lever back while your heels are up.',
+    ],
+  },
 };
