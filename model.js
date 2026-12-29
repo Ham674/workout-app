@@ -72,7 +72,8 @@ export function lastTime(sessions, exerciseId, label) {
     for (const item of session.items) {
       if (item.exerciseId !== exerciseId || item.label !== label) continue;
       const sets = item.sets.filter(isLogged);
-      if (sets.length) return { date: session.date, sets };
+      // A session with only warm-ups ticked leaves the one before it as last time.
+      if (sets.some((s) => s.type !== 'warmup')) return { date: session.date, sets };
     }
   }
   return null;
@@ -99,7 +100,7 @@ export function matchingSet(last, sets, index) {
 // ---------- Suggestions ----------
 
 // The rule Ham chose. The last normal set goes to failure and decides what happens next time.
-export const RULE = { upFrom: 12, downBelow: 8, aim: 12 };
+export const RULE = { upFrom: 12, downBelow: 8, aim: 12, early: 10 };
 const STEPS = { Barbell: 2.5, 'Smith machine': 2.5, Dumbbell: 2, Kettlebell: 4, Machine: 5, Cable: 5 };
 export const usualStep = (equipment) => (Object.hasOwn(STEPS, equipment) ? STEPS[equipment] : 2.5);
 export const stepOf = (exercise) => exercise.step || usualStep(exercise.equipment);
@@ -117,7 +118,8 @@ export function suggest(last, sets, step, rule = RULE) {
   const before = last ? last.sets.filter((s) => s.type === 'normal') : [];
   if (!before.length) return null;
   const { reps } = before[before.length - 1];
-  const weights = before.slice(0, sets.filter((s) => s.type === 'normal').length).map((s) => s.weight);
+  // More sets today than last time: the extra ones start at the last weight, as fillSets does.
+  const weights = Array.from({ length: sets.filter((s) => s.type === 'normal').length }, (_, i) => before[Math.min(i, before.length - 1)].weight);
   const same = { change: 'same', reps };
   if (!weights.length || weights.some((w) => !w)) return same;
   const end = weights.length - 1;
@@ -127,6 +129,25 @@ export function suggest(last, sets, step, rule = RULE) {
   const top = Math.max(...weights);
   const below = weights.findLastIndex((w) => w < top);
   return to('up', below < 0 ? end : below, step);
+}
+
+// Today's target for each normal set, in order, or null with nothing to go on. The weights are last time's with
+// the suggested step, and the reps to aim for are 10, then 12 on the last set, which goes to failure.
+export function targets(last, sets, step, rule = RULE) {
+  const advice = suggest(last, sets, step, rule);
+  if (!advice) return null;
+  const before = last.sets.filter((s) => s.type === 'normal');
+  return sets.filter((s) => s.type === 'normal').map((_, i, all) => ({
+    weight: advice.position === i ? advice.weight : before[Math.min(i, before.length - 1)].weight,
+    reps: i === all.length - 1 ? rule.aim : rule.early,
+  }));
+}
+
+// Where suggestions are on, the unticked normal sets start with their targets.
+export function fillTargets(sets, last, exercise, label) {
+  const found = exercise && suggestsFor(exercise, label) ? targets(last, sets, stepOf(exercise)) : null;
+  if (found) sets.filter((s) => s.type === 'normal').forEach((set, i) => { if (!set.done) Object.assign(set, found[i]); });
+  return sets;
 }
 
 // ---------- Rest timer ----------
@@ -162,14 +183,46 @@ export function fillSets(sets, last, firstTime = []) {
   return sets;
 }
 
-export function newSessionItem(sessions, exerciseId, label, planned = null) {
-  const last = lastTime(sessions, exerciseId, label);
-  const shape = planned || (last ? last.sets : [{ type: 'normal' }, { type: 'normal' }, { type: 'normal' }]);
-  const sets = shape.map((s) => newSet(s.type));
-  return { id: newId(), exerciseId, label, note: '', sets: fillSets(sets, last, planned || []) };
+// An exercise starts with these, or with as many as were done last time if that was more.
+export const DEFAULT_SETS = { warmup: 2, normal: 4 };
+export function defaultShape(last = null) {
+  const done = (type) => (last ? last.sets.filter((s) => s.type === type).length : 0);
+  return ['warmup', 'normal', 'drop'].flatMap((type) => Array.from({ length: Math.max(DEFAULT_SETS[type] || 0, done(type)) }, () => ({ type })));
 }
 
-export function startSession(template, sessions) {
+// Warm-ups go after the warm-ups already there, ahead of the main sets.
+export function addWarmup(sets, set) {
+  const at = sets.findLastIndex((s) => s.type === 'warmup') + 1;
+  sets.splice(at, 0, set);
+  return at;
+}
+
+// The first number typed into an exercise is copied to the sets of the same type below it that aren't ticked.
+// It happens once for each type and box, noted in item.filled. Returns a function to call on every keystroke
+// in that one box, giving the sets it changed. A cleared box puts their own numbers back.
+export function filler(item, set, key) {
+  let below = null;
+  return () => {
+    if (!below) {
+      const mark = `${set.type}.${key}`;
+      if (set[key] === null || item.filled?.includes(mark)) return [];
+      const found = item.sets.slice(item.sets.indexOf(set) + 1).filter((s) => s.type === set.type && !s.done);
+      if (!found.length) return [];
+      below = found.map((s) => [s, s[key]]);
+      item.filled = [...(item.filled || []), mark];
+    }
+    return below.map(([s, own]) => { s[key] = set[key] ?? own; return s; });
+  };
+}
+
+export function newSessionItem(sessions, exerciseId, label, planned = null, exercise = null) {
+  const last = lastTime(sessions, exerciseId, label);
+  const shape = planned || defaultShape(last);
+  const sets = shape.map((s) => newSet(s.type));
+  return { id: newId(), exerciseId, label, note: '', sets: fillTargets(fillSets(sets, last, planned || []), last, exercise, label) };
+}
+
+export function startSession(template, sessions, exercises = []) {
   return {
     id: newId(),
     date: localDate(),
@@ -178,17 +231,17 @@ export function startSession(template, sessions) {
     templateId: template.id,
     templateName: template.name,
     notes: '',
-    items: template.items.map((item) => newSessionItem(sessions, item.exerciseId, item.label, item.sets)),
+    items: template.items.map((item) => newSessionItem(sessions, item.exerciseId, item.label, item.sets, exercises.find((e) => e.id === item.exerciseId))),
   };
 }
 
 // Swapping keeps anything already logged or noted under the old exercise.
-export function swapExercise(session, itemId, exerciseId, sessions) {
+export function swapExercise(session, itemId, exercise, sessions) {
   const index = session.items.findIndex((i) => i.id === itemId);
   const old = session.items[index];
   const waiting = old.sets.filter((s) => !s.done);
   const shape = (waiting.length ? waiting : [{ type: 'normal' }]).map(({ type }) => ({ type }));
-  const fresh = newSessionItem(sessions, exerciseId, old.label, shape);
+  const fresh = newSessionItem(sessions, exercise.id, old.label, shape, exercise);
   old.sets = old.sets.filter((s) => s.done);
   if (old.sets.length || old.note.trim()) session.items.splice(index + 1, 0, fresh);
   else session.items.splice(index, 1, fresh);
@@ -319,5 +372,7 @@ function checkData(data) {
   const labels = data.meta.find((m) => m.key === 'labels');
   if (labels && !(Array.isArray(labels.value) && labels.value.every(isText))) bad('labels');
   const rest = data.meta.find((m) => m.key === 'rest');
+  const autofill = data.meta.find((m) => m.key === 'autofill');
+  if (autofill && typeof autofill.value !== 'boolean') bad('autofill');
   if (rest && !(rest.value && Number.isInteger(rest.value.seconds) && rest.value.seconds > 0)) bad('rest timer');
 }

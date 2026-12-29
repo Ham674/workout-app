@@ -89,7 +89,15 @@ nav.tabs button[aria-current] { color: var(--ink); background: var(--chalk); }
 .sets.plain .set { grid-template-columns: 52px minmax(0, 1fr) minmax(0, 1fr); }
 .kind { height: 60px; border-radius: 12px; background: var(--field); font-size: 21px; font-weight: 750; line-height: 1; }
 .kind small { display: block; font-size: 12px; font-weight: 600; margin-top: 3px; }
-.kind.warmup { color: var(--yellow); }
+/* Warm-up sets: a shorter row in a dashed yellow frame. The negative margin keeps the columns in line. */
+.set.warmup { margin: 0 -6px; padding: 5px; border: 1px dashed var(--yellow); border-radius: 14px; background: rgba(245, 197, 24, 0.09); }
+.set.warmup .kind { height: 48px; background: var(--yellow); color: var(--ink); }
+.set.warmup input, .set.warmup .tick { height: 48px; }
+.set.warmup + .set:not(.warmup) { margin-top: 10px; }
+.button.switch { display: flex; justify-content: space-between; padding-inline: 16px; }
+.button.switch[aria-checked=true] span:last-child { color: var(--green); font-weight: 750; }
+.add-sets { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.add-sets .warm { color: var(--yellow); }
 .kind.drop { color: var(--blue); }
 .amount input {
   width: 100%; height: 60px; border: 2px solid transparent; border-radius: 12px; background: var(--field); text-align: center;
@@ -104,11 +112,8 @@ nav.tabs button[aria-current] { color: var(--ink); background: var(--chalk); }
 .tick[aria-pressed=true] { background: var(--green); border-color: var(--green); color: var(--ink); }
 .tick[aria-pressed=true] svg { opacity: 1; }
 .previous { grid-column: 2 / -1; margin-top: -4px; color: var(--dust); font-size: 16px; font-variant-numeric: tabular-nums; display: flex; justify-content: space-between; align-items: center; gap: 10px; }
-.previous:has(.suggestion) { grid-column: 1 / -1; }
+.previous:has(.target) { grid-column: 1 / -1; }
 .advice { font-size: 17px; font-weight: 600; }
-.suggestion { flex: none; min-height: 48px; padding: 0 16px; border-radius: 12px; border: 2px solid var(--green); color: var(--green); font-size: 18px; font-weight: 700; white-space: nowrap; }
-.suggestion[aria-pressed=true] { background: var(--green); color: var(--ink); }
-.suggestion:disabled { opacity: .5; }
 
 .rest-setting { display: flex; align-items: center; justify-content: space-between; font-variant-numeric: tabular-nums; }
 .actions:has(.rest) { flex-wrap: wrap; }
@@ -118,9 +123,11 @@ nav.tabs button[aria-current] { color: var(--ink); background: var(--chalk); }
 .rest-name { display: block; color: var(--dust); font-size: 15px; font-weight: 600; }
 .rest-time { font-size: 30px; font-weight: 800; font-variant-numeric: tabular-nums; }
 .rest.over .rest-time, .rest.over .rest-name { color: var(--green); }
-.rest .button { flex: none; padding: 10px 14px; }
-.rest.over .rest-less { display: none; }
-.rest .rest-end { min-width: 72px; }
+.rest .button { flex: none; padding: 10px; }
+.rest.over .rest-less, .rest.idle .button:not(.rest-again) { display: none; }
+.rest .rest-end { min-width: 62px; }
+.rest.idle .rest-time { color: var(--dust); }
+@media (max-width: 350px) { .rest { gap: 5px; } .rest .button { padding: 10px 7px; font-size: 15px; } .rest .rest-end { min-width: 0; } .rest-time { font-size: 24px; } }
 .resting main { padding-bottom: calc(var(--bottom) + 184px); }
 .resting #toast { bottom: calc(var(--bottom) + 164px); }
 
@@ -196,3 +203,8 @@ h3 { margin: 8px 0 0; font-size: 19px; line-height: 1.2; }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 #problem .button { margin-top: 10px; background: var(--ink); color: var(--chalk); }
 html:has(dialog[open]) { overflow: hidden; }
+
+/* Under each set: today's target, which can be tapped, and what was done last time. */
+.previous span { white-space: nowrap; }
+.target { min-height: 36px; padding: 6px 12px; border-radius: 18px; border: 1px solid var(--green); color: var(--green); font-size: 16px; font-weight: 700; white-space: nowrap; }
+.previous { flex-wrap: wrap; row-gap: 4px; }
