@@ -427,6 +427,9 @@ export const TEXT = {
   useTime: 'Use minutes and seconds, such as 1:15.',
   startsOnTick: 'Start when a set is ticked: {state}',
   soundAtEnd: 'Sound at the end: {state}',
+  soundOnSilent: 'Ring even on silent: {state}',
+  tryAlarm: 'Try the alarm',
+  silentHelp: 'If your iPhone is on silent, you only hear the alarm with “Ring even on silent” on. It may pause your music.',
   startRest: 'Start a rest now',
   restHelp: 'The screen stays on while you rest. If you lock the phone there is no sound, but the time is right when you come back.',
 

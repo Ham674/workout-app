@@ -754,7 +754,7 @@ export function moveRecovery(days, key, by) {
 
 // ---------- Rest timer ----------
 
-export const REST = { seconds: 60, auto: true, sound: true };
+export const REST = { seconds: 60, auto: true, sound: true, onSilent: false };
 export const REST_CHOICES = { quick: 60, strong: HEAVY_REST }; // Any other length can be typed.
 export const ALARM_SECONDS = 30; // The alarm at the end gives up after this long.
 export const showClock = (seconds) => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;

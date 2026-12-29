@@ -15,7 +15,7 @@ import { bodyView } from './body-view.js';
 import { keepScreenOn, readySound, ringAlarm, stopAlarm } from './device.js';
 import { AT_BOTTOM, LIBRARY, loadFigure, musclePicture, paintFigure, spinToSee, positionAt, readyMade, recoveryMap, tiredness, shapeOf, showStill } from './library.js';
 
-const APP_VERSION = '1.40.2'; // Set by tests/stamp.js.
+const APP_VERSION = '1.41.0'; // Set by tests/stamp.js.
 const app = document.getElementById('app');
 const sheet = document.getElementById('sheet');
 const toastBox = document.getElementById('toast');
@@ -1647,7 +1647,7 @@ let ringsAt = null; // The end being waited for, so each rest sounds once.
 let alarm = null;
 function startAlarm(endsAt, sound) {
   endAlarm();
-  if (sound) ringAlarm(ALARM_SECONDS);
+  if (sound) ringAlarm(ALARM_SECONDS, restSettings().onSilent);
   const flash = h('div', { class: 'alarm', role: 'alert' }, h('div', {}, h('strong', {}, t('restOver')), h('span', {}, t('tapToStop'))));
   (sheet.open ? sheet : document.body).append(flash);
   alarm = { endsAt, flash };
@@ -1659,6 +1659,11 @@ function endAlarm() {
   alarm = null;
 }
 for (const touch of ['pointerdown', 'keydown']) document.addEventListener(touch, endAlarm, true);
+// After the app was closed or hidden during a rest, the first tap anywhere makes the sound ready again.
+document.addEventListener('click', () => {
+  const rest = data && activeSession()?.rest;
+  if (rest && !rest.stopped && rest.endsAt > Date.now()) readySound();
+}, true);
 
 function setRest(session, rest) {
   if (rest) session.rest = rest; else delete session.rest;
@@ -1754,6 +1759,9 @@ function restSheet(session) {
     }, 'wide'),
     setting('auto', 'startsOnTick'),
     setting('sound', 'soundAtEnd'),
+    setting('onSilent', 'soundOnSilent'),
+    button(t('tryAlarm'), () => { readySound(); ringAlarm(3, restSettings().onSilent); }, 'wide'),
+    h('p', { class: 'hint' }, t('silentHelp')),
     button(t('startRest'), () => { readySound(); closeSheet(); startRest(session); }, 'main wide'),
     h('p', { class: 'hint' }, t('restHelp')));
 }

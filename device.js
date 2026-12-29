@@ -4,24 +4,40 @@ let audio = null;
 let lock = null;
 let wanted = false;
 
+// 'transient' plays over music, but an iPhone on silent mutes it. 'playback' is heard on silent too, but may pause music.
+const soundType = (type) => { if (navigator.audioSession) navigator.audioSession.type = type; };
+
+// After the app was hidden, an iPhone can say the sound runs while nothing comes out. Off and on again wakes it.
+let stale = false;
+document.addEventListener('visibilitychange', () => { if (document.hidden) stale = true; });
+function wakeSound() {
+  if (stale) audio.suspend().catch(() => {});
+  stale = false;
+  return audio.resume();
+}
+
 // Phones only allow sound that a tap has opened the way for, so call this from a tap.
 export function readySound() {
   try {
-    if (navigator.audioSession) navigator.audioSession.type = 'transient'; // Plays over music instead of stopping it.
+    if (ringing) return;
+    soundType('transient');
     audio ||= new (window.AudioContext || window.webkitAudioContext)();
-    if (audio.state !== 'running') audio.resume().catch(() => {});
+    wakeSound().catch(() => {});
   } catch { /* No sound here. The timer still shows. */ }
 }
 
 let ringing = null;
+let calls = 0; // Counts starts and stops, so an alarm stopped while the sound was waking up stays quiet.
 
 // A shrill four-pip call, high and square-edged so that it cuts through music, repeated until stopAlarm() or for
-// `seconds`. It plays over the music, which carries on. It is all booked at once, so a busy phone can't make it stutter.
-export function ringAlarm(seconds) {
+// `seconds`. It plays over the music, which carries on, unless it must also be heard `onSilent`.
+// It is all booked at once, so a busy phone can't make it stutter.
+export function ringAlarm(seconds, onSilent = false) {
   stopAlarm();
   if (!audio) return;
+  const call = calls;
   const start = () => {
-    if (audio.state !== 'running' || ringing) return;
+    if (audio.state !== 'running' || call !== calls) return;
     const tone = audio.createOscillator();
     const volume = audio.createGain();
     const from = audio.currentTime;
@@ -38,14 +54,20 @@ export function ringAlarm(seconds) {
     tone.connect(volume).connect(audio.destination);
     tone.start(from);
     tone.stop(from + seconds);
-    ringing = volume;
+    tone.onended = () => { if (ringing?.volume === volume) stopAlarm(); };
+    ringing = { volume, onSilent };
   };
-  if (audio.state === 'running') start();
-  else audio.resume().then(start).catch(() => {});
+  if (onSilent) soundType('playback');
+  if (audio.state === 'running' && !stale) start();
+  else wakeSound().then(start).catch(() => {});
 }
 
 export function stopAlarm() {
-  ringing?.disconnect();
+  calls += 1;
+  if (!ringing) return;
+  ringing.volume.disconnect();
+  // Letting go of the sound tells the phone that paused music can carry on. The next tap or alarm wakes it again.
+  if (ringing.onSilent) { audio.suspend().catch(() => {}); soundType('transient'); }
   ringing = null;
 }
 
