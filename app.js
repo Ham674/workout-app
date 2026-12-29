@@ -15,7 +15,7 @@ import { bodyView } from './body-view.js';
 import { keepScreenOn, readySound, ringAlarm, stopAlarm } from './device.js';
 import { AT_BOTTOM, LIBRARY, loadFigure, musclePicture, paintFigure, spinToSee, positionAt, readyMade, recoveryMap, tiredness, shapeOf, showStill } from './library.js';
 
-const APP_VERSION = '1.42.3'; // Set by tests/stamp.js.
+const APP_VERSION = '1.43.0'; // Set by tests/stamp.js.
 const app = document.getElementById('app');
 const sheet = document.getElementById('sheet');
 const toastBox = document.getElementById('toast');
@@ -343,14 +343,24 @@ const FEELS = { easy: 'feelEasy', right: 'feelRight', hard: 'feelHard' };
 const feelBox = (question, onFeel) => coachBox(t(question), Object.entries(FEELS).map(([feel, text]) => button(t(text), () => onFeel(feel))));
 const FULL_BAR = 20; // kg
 const TIP_SESSIONS = 3; // Tips that aren't put away stop after this many workouts.
+function putAway(tip) {
+  const help = beginnerNow();
+  const value = { ...help, done: [...help.done, tip] };
+  useBeginner(value);
+  saveMeta('beginner', value);
+}
 const TIP_WORDS = { words: 'tipWords', breathing: 'tipBreathing', gains: 'tipGains', settled: 'tipSettled' };
 
 // Scrolls down just enough where the line after a set is hidden behind the buttons at the bottom.
 let spoken = null; // The exercise last ticked or answered.
 function showCoach() {
-  const box = [...app.querySelectorAll('.card')].find((card) => card.dataset.item === spoken)?.querySelector('.set .coach');
+  const card = [...app.querySelectorAll('.card')].find((one) => one.dataset.item === spoken);
+  const now = card?.querySelector('.set.now'), box = now || card?.querySelector('.set .coach');
   const bar = app.querySelector('.actions');
-  if (box && bar) window.scrollBy(0, Math.max(0, box.getBoundingClientRect().bottom + 12 - bar.getBoundingClientRect().top));
+  if (!box || !bar) return;
+  // In a guided exercise the set to do comes into view as well, as long as the message above it stays there too.
+  const most = now ? card.querySelector('.coach').getBoundingClientRect().top - app.querySelector('header').getBoundingClientRect().bottom - 8 : Infinity;
+  window.scrollBy(0, Math.max(0, Math.min(most, box.getBoundingClientRect().bottom + 12 - bar.getBoundingClientRect().top)));
 }
 
 // Puts what follows from the last set in the boxes that are still to do.
@@ -383,8 +393,43 @@ function judgeSet(item, set, afterWarm) {
   followSet(item, exercise);
 }
 
-// The one thing to say on this exercise now: { box, at }, where `at` is the set it belongs under, or null for the top of the card.
-function coach(session, item, exercise, plan, asks) {
+// A new lifter's very first exercise is a guided one: only the next thing to do can be pressed, until its last set is ticked.
+// Returns that exercise, or null. It is worked out from what is saved, so it carries on after the app was closed.
+const GUIDE = 'guide'; // Among the tips that are done, once it's over.
+const untouched = (items) => !items.some((i) => i.sets.some((s) => s.done));
+function guidedItem(session) {
+  const help = beginnerNow();
+  // Swapping it part way leaves the ticked sets behind in an item of their own, before the one to go on with.
+  const at = session.items.findIndex((i) => i.sets.some((s) => s.type === 'normal' && !s.done)), item = session.items[at];
+  if (!help || help.done.includes(GUIDE) || beginnerSessions(data.sessions) || session.startedAt < help.since) return null;
+  if (!item || item.label !== 'Build muscle' || !untouched(session.items.slice(at + 1))) return null;
+  const { advice } = planFor(historyOf(data.sessions, item), exerciseOf(item), item.label, item.sets) || {};
+  return advice?.change === 'find' && !advice.again ? item : null;
+}
+let guidedNow = null; // The exercise that just ended it.
+const justGuided = (session, item) => guidedNow === item.id && untouched(session.items.slice(session.items.indexOf(item) + 1));
+// What each set allows meanwhile: 'open' is the one to do now, and the ones after it are 'locked'. Sets that are done can
+// still be corrected, but only the latest can be unticked ('last'), so that the steps stay in order.
+function guidedSteps({ sets }, press) {
+  const latest = sets.findLastIndex((s) => s.done);
+  const next = sets.find((s) => !s.done && s.type === 'warmup' && !sets.some((n) => n.type === 'normal' && n.done)) || sets.find((s) => !s.done && s.type === 'normal');
+  return sets.map((s, i) => (s.done ? (i === latest ? 'last' : 'done') : i < latest || (s === next && !press) ? 'open' : 'locked'));
+}
+// Points back at the message when something locked is tapped. A locked part takes no taps itself, so this goes by its place.
+function pointAtGuide(event) {
+  const { clientX: x, clientY: y } = event;
+  const locked = [...app.querySelectorAll('main [inert]')].some((part) => { const b = part.getBoundingClientRect(); return x >= b.left && x <= b.right && y >= b.top && y <= b.bottom; });
+  const box = locked && !event.target.closest('button, input, textarea') && app.querySelector('.coach');
+  if (!box) return;
+  box.scrollIntoView({ block: 'center' });
+  box.classList.remove('nudge');
+  void box.offsetWidth; // Starts the movement again.
+  box.classList.add('nudge');
+}
+
+// The one thing to say on this exercise now: { box, at, press }, where `at` is the set it belongs under, or null for the top of
+// the card, and `press` means that one of its buttons comes before anything else.
+function coach(session, item, exercise, plan, asks, guided) {
   const advice = plan?.advice;
   const help = beginnerNow();
   if (!help) return null;
@@ -393,12 +438,13 @@ function coach(session, item, exercise, plan, asks) {
   const redraw = () => { spoken = item.id; save('sessions', session); refresh(); showCoach(); };
   const current = session.items.find((i) => i.sets.some((s) => s.type === 'normal' && !s.done)) === item || (done.length > 0 && left.length > 0);
   const fresh = (tip) => current && !help.done.includes(tip) && beginnerSessions(data.sessions) < TIP_SESSIONS;
-  const tip = (name, words = TIP_WORDS[name]) => coachBox(t(words), button(t('gotIt'), () => {
-    const value = { ...help, done: [...help.done, name] };
-    useBeginner(value);
-    saveMeta('beginner', value);
+  // Where another message waits behind the tip, its button is a step forward and stands out, or people wouldn't press it.
+  const tip = (name, words = TIP_WORDS[name], onward = null) => coachBox(t(words), button(t(onward || 'gotIt'), () => {
+    putAway(name);
+    spoken = item.id;
     refresh();
-  }));
+    showCoach();
+  }, onward ? 'main' : ''));
   const careful = !safeToFail(exercise);
   // With a main weight to go by, the warm-ups come first, before anything else is said.
   const main = item.label === 'Build muscle' && exercise.equipment !== 'Bodyweight' && !done.length && left.length > 0 && mainWeight(plan);
@@ -425,10 +471,10 @@ function coach(session, item, exercise, plan, asks) {
     const shown = readyMade(exercise.drawing) || exercise.description || imagesOf(exercise.id).length;
     const warmups = item.sets.filter((s) => s.type === 'warmup');
     const warm = warmups.filter((s) => s.done).length;
-    if (!warm && fresh('words')) return { box: tip('words'), at: null };
+    if (!warm && fresh('words')) return { box: tip('words', 'tipWords', 'tipStart'), at: null, press: true };
     if (shown && !item.looked && !advice.again && !warm) {
       const looked = () => { item.looked = true; redraw(); };
-      return { box: coachBox(t('findLook'), button(t('notNow'), looked), button(t('findShow'), () => { looked(); showExercise(exercise, choiceOf(item)); }, 'main')), at: null };
+      return { box: coachBox(t('findLook'), !guided && button(t('notNow'), looked), button(t('findShow'), () => { looked(); showExercise(exercise, choiceOf(item)); }, 'main')), at: null, press: true };
     }
     if (advice.weight) {
       const before = lastTime(historyOf(data.sessions, item), exercise.id, item.label).sets.filter((s) => s.type === 'normal');
@@ -449,15 +495,15 @@ function coach(session, item, exercise, plan, asks) {
     }
     const last = warmups.filter((s) => s.done).at(-1);
     if (last && !last.feel) {
-      return { box: feelBox('findWarmupFeel', (value) => { last.feel = value; followWarmup(item, exercise); redraw(); }), at: last };
+      return { box: feelBox('findWarmupFeel', (value) => { last.feel = value; followWarmup(item, exercise); redraw(); }), at: last, press: true };
     }
     const more = moreWarmup(item, exercise);
     if (more) {
       return { box: coachBox(t('findHeavier', { weight: showWeight(more.weight), unit: unitName() }), button(t('notNow'), () => { item.warmEnough = true; redraw(); }),
-        button(t('findHeavierYes'), () => { addHeavier(item, exercise); redraw(); }, 'main')), at: last };
+        button(t('findHeavierYes'), () => { addHeavier(item, exercise); redraw(); }, 'main')), at: last, press: true };
     }
     const next = warmups.find((s) => !s.done);
-    if (next && fresh('breathing')) return { box: tip('breathing'), at: next };
+    if (next && fresh('breathing')) return { box: tip('breathing', 'tipBreathing', 'tipNext'), at: guided ? last : next, press: true };
     const { weight } = next || left[0];
     const words = next ? t(weight ? 'findWarmupNext' : 'findWarmupMore', { ...step, weight: showWeight(weight) })
       : t(weight ? 'findFirst' : exercise.equipment === 'Bodyweight' ? 'findStartBare' : 'findStart', { ...step, weight: showWeight(weight) });
@@ -472,9 +518,9 @@ function coach(session, item, exercise, plan, asks) {
   const { downBelow, early } = ruleOf(exercise, item.label);
   // The next session starts a step lighter after this (see suggest), unless there is nothing lighter.
   const tired = done.length > 1 && last.weight && last.reps < downBelow && planFor([{ ...session, finishedAt: session.startedAt, items: [{ ...item, find: 'done' }] }], exercise, item.label, item.sets)?.goals[0].weight < last.weight;
-  if (!left.length) return { box: coachBox(t(tired ? 'findDoneTired' : 'findDone')), at: last };
+  if (!left.length) return { box: coachBox([t(tired ? 'findDoneTired' : 'findDone'), justGuided(session, item) && [h('br'), h('br'), t('guideDone')]]), at: last };
   const answer = (value) => { Object.assign(last, value); followSet(item, exercise); redraw(); };
-  if (!last.feel) return { box: feelBox(done.length > 1 ? 'findFeel' : 'findFeelFirst', (feel) => answer({ feel })), at: last };
+  if (!last.feel) return { box: feelBox(done.length > 1 ? 'findFeel' : 'findFeelFirst', (feel) => answer({ feel })), at: last, press: true };
   const { change, weight, reps, over, none } = nextStep(done, exercise, early);
   const before = done.at(-2);
   const down = done.length > 2 ? 'findDownTired' : !last.judged ? 'findDown' : before?.feel === 'easy' && before.weight < last.weight ? 'judgedJump' : 'judgedHeavy';
@@ -1028,7 +1074,7 @@ function feltLabel(set, name, answered) {
 
 // One set. During a workout `tick` is called when a set is ticked or unticked, `last` shows last session's
 // numbers and `target` is what to aim for today.
-function setRow({ item, index, changed, redraw, tick, last, target, autofill, guide, corrected, answered }) {
+function setRow({ item, index, changed, redraw, tick, last, target, autofill, guide, corrected, answered, step }) {
   const { sets } = item;
   const set = sets[index];
   const number = sets.slice(0, index + 1).filter((s) => s.type === set.type).length;
@@ -1046,7 +1092,7 @@ function setRow({ item, index, changed, redraw, tick, last, target, autofill, gu
   let asked = false;
   let repsBefore = set.reps;
   const weightBox = amountBox(set, 'weight', name, changed, fill('weight'));
-  const row = h('div', { class: `set ${set.type}`, role: 'group', 'aria-label': name },
+  const row = h('div', { class: `set ${set.type}${step === 'open' ? ' now' : ''}`, role: 'group', inert: step === 'locked', 'aria-label': name },
     h('button', { type: 'button', class: `kind ${set.type}`, 'aria-label': t('changeSet', { name }), onclick: () => openSheet(name,
       SET_TYPES.map((type) => explained(button(marked(nameOf('setTypes', type), type === set.type), () => { set.type = type; redraw(); }, 'wide'),
         nameOf('setTypes', type), [t({ normal: 'infoNormal', warmup: 'infoWarmup', drop: 'infoDrop' }[type])])),
@@ -1075,7 +1121,10 @@ function setRow({ item, index, changed, redraw, tick, last, target, autofill, gu
     box.value = key === 'weight' ? showWeight(set[key]) : showNumber(set[key]);
     box.removeAttribute('aria-invalid');
   };
-  return swipeAway(row, name, removeSet);
+  if (!step) return swipeAway(row, name, removeSet);
+  row.querySelector('.kind').inert = true;
+  if (step === 'done') row.querySelector('.tick').inert = true;
+  return row;
 }
 
 const autofillOn = () => savedMeta('autofill') !== false;
@@ -1517,6 +1566,7 @@ function sessionCards(session, live) {
     if (!set.done) for (const key of ['feel', ...FOLLOWS]) delete set[key];
     if (finding && set.type === 'normal') item.find = 'on';
     if (set.done && set.weight && noteThere(exerciseOf(item), set.weight)) save('exercises', exerciseOf(item));
+    if (guided === item && item.sets.every((s) => s.done || s.type !== 'normal')) { guidedNow = item.id; putAway(GUIDE); }
     const known = mainWeight(plan);
     // What follows goes by the weight that was really used.
     if (finding && !known && set.type === 'warmup' && set.done && set.typed?.weight && !item.sets.some((s) => s.type === 'normal' && (s.done || s.typed?.weight))) followWarmup(item, exerciseOf(item));
@@ -1528,6 +1578,7 @@ function sessionCards(session, live) {
     redraw();
     showCoach();
   };
+  const guided = live ? guidedItem(session) : null;
   return session.items.map((item) => {
     const exercise = exerciseOf(item);
     const history = live ? historyOf(data.sessions, item) : null;
@@ -1536,7 +1587,9 @@ function sessionCards(session, live) {
     const { advice, goals } = plan || {};
     const finding = advice?.change === 'find';
     const asks = Boolean(live && beginnerNow() && item.label === 'Build muscle' && asksWarmup(plan, last, session.date));
-    const guide = live ? coach(session, item, exercise, plan, asks) : null;
+    const guide = live && (!guided || guided === item) ? coach(session, item, exercise, plan, asks, guided === item) : null;
+    const steps = guided === item ? guidedSteps(item, guide?.press) : null;
+    if (steps && !guide?.press) guide?.box.firstChild.after(h('p', { class: 'then' }, t('guideTick')));
     const normals = item.sets.filter((s) => s.type === 'normal');
     // Then what was worked out for today no longer holds.
     const eased = asks && item.sets.some((s) => s.type === 'warmup' && s.done && s.feel === 'hard');
@@ -1570,16 +1623,16 @@ function sessionCards(session, live) {
       return true;
     };
     const look = () => showExercise(exercise, choiceOf(item), choose);
-    const card = swipeAway(h('section', { class: 'card', 'aria-label': exercise.name, 'data-item': item.id },
+    const row = h('section', { class: 'card', 'aria-label': exercise.name, 'data-item': item.id, inert: Boolean(guided && guided !== item) },
       exerciseHead(exercise, item, () => openSheet(exercise.name,
         button(t('swapExercise'), () => pickExercise(t('swapFor'), (e) => {
           if (live) swapExercise(session, item.id, e, data.sessions);
           else { item.exerciseId = e.id; delete item.choice; }
           redraw();
         }), 'wide'),
-        button(t('changeLabel'), relabel, 'wide'),
-        live && suggestionSwitch(exercise, item.label, refresh),
-        button(t('editExercise'), () => { closeSheet(); go(`exercise/${exercise.id}`); }, 'wide'),
+        !steps && button(t('changeLabel'), relabel, 'wide'),
+        live && !steps && suggestionSwitch(exercise, item.label, refresh),
+        !steps && button(t('editExercise'), () => { closeSheet(); go(`exercise/${exercise.id}`); }, 'wide'),
         button(t('removeExercise'), removeItem, 'danger wide')), relabel, () => pickChoice(exercise, choiceOf(item), choose), look),
       permanentNotes(exercise, look),
       note && h('p', { class: 'last-note' }, h('b', {}, t('noteFrom', { date: showDate(note.date), label: nameOf('labels', note.label) })), note.note),
@@ -1589,7 +1642,7 @@ function sessionCards(session, live) {
       !finding && guide && !guide.at && !guide.first && guide.box,
       h('div', { class: live ? 'sets' : 'sets plain' }, setHeadings(), item.sets.map((set, index) => setRow({
         item, index, changed, redraw, autofill: live && autofillOn(), tick: live && ((s) => { hideWarmup(); ticked(item, finding, s, plan, asks); }), last,
-        target: finding || eased ? null : goals?.[normals.indexOf(set)], guide: guide?.at === set && guide.box, answered: live && ((s, feel) => {
+        target: finding || eased ? null : goals?.[normals.indexOf(set)], guide: guide?.at === set && guide.box, step: steps?.[index], answered: live && ((s, feel) => {
           for (const key of FOLLOWS) delete s[key];
           s.feel = feel;
           const same = item.sets.filter((other) => other.type === s.type && other.done);
@@ -1633,9 +1686,10 @@ function sessionCards(session, live) {
         redraw();
       }),
       h('label', { class: 'field' }, h('span', {}, t('sessionNote')),
-        h('textarea', { rows: 2, value: item.note, placeholder: live ? t('sessionNoteHelp') : '', oninput: (e) => { item.note = e.target.value; changed(); } }))), exercise.name, removeItem, CARD_ROWS);
+        h('textarea', { rows: 2, value: item.note, placeholder: live ? t('sessionNoteHelp') : '', oninput: (e) => { item.note = e.target.value; changed(); } })));
     hideWarmup();
-    return card;
+    if (steps) for (const part of [row.querySelector('.tag'), adders, row.lastChild]) part.inert = true;
+    return guided ? row : swipeAway(row, exercise.name, removeItem, CARD_ROWS);
   });
 }
 
@@ -1815,21 +1869,23 @@ function restSheet(session) {
 function workoutScreen() {
   const session = activeSession();
   if (!session) return null;
+  const guided = Boolean(guidedItem(session));
   const { logged, total } = countSets(session);
   const bar = subBar(session.templateName, 'home', h('span', { class: 'count' }, t('setCount', { logged, n: total })));
   bar.querySelector('button').replaceWith(h('button', { type: 'button', class: 'icon', 'aria-label': t('home'), onclick: () => go('home') }, '‹'));
+  const later = (part) => { if (part && guided) part.inert = true; return part; };
   return [
     bar,
-    h('main', {},
-      h('button', { type: 'button', class: 'button wide rest-setting', onclick: () => restSheet(session) }, h('span', {}, t('restTimer')), h('span', {}, showClock(restSettings().seconds))),
-      session.items.length > 0 && wholeWorkoutButton(session),
-      sessionCards(session, true), workoutNote(session),
+    h('main', { onclick: guided && pointAtGuide },
+      later(h('button', { type: 'button', class: 'button wide rest-setting', onclick: () => restSheet(session) }, h('span', {}, t('restTimer')), h('span', {}, showClock(restSettings().seconds)))),
+      session.items.length > 0 && later(wholeWorkoutButton(session)),
+      sessionCards(session, true), later(workoutNote(session)),
       button(t('discard'), () => askFirst(t('discardAsk'), t('discardHelp'), t('discard'), () => {
         data.sessions = data.sessions.filter((s) => s !== session);
         quiet(store.remove('sessions', session.id));
         go('home');
       }), 'danger wide')),
-    h('div', { class: 'actions' }, restStrip(session), button(t('addExercise'), () => addToSession(session, true)), button(t('finish'), () => askToFinish(session), 'main')),
+    h('div', { class: 'actions' }, restStrip(session), later(button(t('addExercise'), () => addToSession(session, true))), button(t('finish'), () => askToFinish(session), guided ? '' : 'main')),
   ];
 }
 

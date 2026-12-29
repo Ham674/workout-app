@@ -270,7 +270,7 @@ export function targets(last, sets, step, rule = ruleNow(), quick = false) {
 // Beginner help: { on, since, done } in meta 'beginner'. `done` has the tips put away. `ask` is there until the question is answered.
 const BEGINNER_LABEL = 'Build muscle';
 let beginner = null;
-export const TIPS = ['words', 'breathing', 'form', 'gains', 'settled'];
+export const TIPS = ['words', 'breathing', 'form', 'gains', 'settled', 'guide']; // 'guide' is the guided first exercise (see guidedItem in app.js).
 export const isBeginner = (value) => Boolean(value) && (value.ask === true || (typeof value.on === 'boolean' && !Number.isNaN(Date.parse(value.since)) && Array.isArray(value.done) && value.done.every((tip) => TIPS.includes(tip))));
 export function useBeginner(value) { beginner = isBeginner(value) && value.on ? value : null; }
 export const beginnerNow = () => beginner;

@@ -333,6 +333,17 @@ main, .sheet { overflow-x: clip; }
 .previous .felt { flex: none; margin-left: auto; padding: 4px 11px; border: 1px solid #4a6a80; border-radius: 14px; background: none; color: #b8d4e8; font: inherit; font-size: 15px; font-weight: 650; white-space: nowrap; position: relative; }
 button.felt::after { content: ''; position: absolute; inset: -8px; }
 .set .coach { grid-column: 1 / -1; }
+.coach .then { font-size: 16px; font-weight: 500; color: #b8d4e8; }
+
+/* A new lifter's first exercise: what can't be pressed yet is dimmed, and the tick that comes next glows. */
+main [inert], .actions [inert] { opacity: .3; }
+main [inert] [inert], .set.now .kind[inert], .set:has(.tick[aria-pressed=true]) :is(.kind, .tick)[inert] { opacity: 1; }
+.set.now .tick { border-color: var(--blue); animation: next 1.6s ease-in-out infinite; }
+.set.now .tick svg { opacity: .8; }
+@keyframes next { 50% { box-shadow: 0 0 0 6px rgba(125, 176, 255, .35); } }
+.coach.nudge { animation: nudge .5s; }
+@keyframes nudge { 30% { transform: scale(1.03); box-shadow: 0 0 0 4px var(--blue); } }
+@media (prefers-reduced-motion: reduce) { .set.now .tick, .coach.nudge { animation: none; } .set.now .tick, .coach.nudge { box-shadow: 0 0 0 4px rgba(125, 176, 255, .35); } }
 .feels { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; }
 .feels .button { min-height: 50px; padding: 6px 4px; font-size: 16px; }
 
