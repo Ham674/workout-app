@@ -50,7 +50,7 @@ function timeOf(session, now) {
 }
 
 // `worksFor` gives an exercise's muscles as in movements.js, and `days` is { main, helping, comeback }.
-// Returns how coloured each muscle is, from 0 to 1, and the simple muscles not yet fresh, the most tired first, with the days they still need.
+// Returns how coloured each muscle is, from 0 to 1, the days each still needs, and the simple muscles not yet fresh, the most tired first, with the days they still need.
 export function recoveryNow(sessions, exercises, worksFor, days, now = Date.now()) {
   const known = new Map(exercises.map((e) => [e.id, e]));
   const bests = new Map(); // By exercise: the best of each earlier session.
@@ -92,7 +92,7 @@ export function recoveryNow(sessions, exercises, worksFor, days, now = Date.now(
   const left = (muscle, when) => (loads.get(muscle) || []).reduce((sum, l) => sum + l.sets * Math.max(0, 1 - (when - l.at) / l.lasts), 0);
   const levels = {};
   for (const muscle of loads.keys()) levels[muscle] = left(muscle, now) < FRESH ? 0 : Math.min(1, left(muscle, now) / FULL);
-  return { levels, waiting: Object.entries(PARTS).map(([name, parts]) => ({ name, days: Math.max(...parts.map((p) => daysUntilFresh(p))), level: Math.max(...parts.map((p) => levels[p] || 0)) }))
+  return { levels, days: Object.fromEntries(Object.keys(levels).map((muscle) => [muscle, daysUntilFresh(muscle)])), waiting: Object.entries(PARTS).map(([name, parts]) => ({ name, days: Math.max(...parts.map((p) => daysUntilFresh(p))), level: Math.max(...parts.map((p) => levels[p] || 0)) }))
     .filter((m) => m.level > 0).sort((a, b) => b.level - a.level || b.days - a.days) };
 
   // It only ever fades from here, so halving the time finds the moment.

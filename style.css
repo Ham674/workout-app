@@ -181,7 +181,10 @@ dialog::backdrop { background: rgb(0 0 0 / .65); }
 .figure svg, .figure canvas { display: block; width: 100%; height: auto; pointer-events: none; }
 .figure.turns { position: relative; touch-action: pan-y; -webkit-user-select: none; user-select: none; cursor: grab; }
 .turn-hint, .back-view { position: absolute; background: rgb(48 51 45 / .88); border-radius: 12px; font-size: 16px; font-weight: 600; }
-.turn-hint { left: 50%; bottom: 10px; transform: translateX(-50%); margin: 0; padding: 6px 14px; white-space: nowrap; pointer-events: none; }
+.turn-arrow { display: block; pointer-events: none; color: var(--dust); opacity: .75; transition: opacity .2s; padding: 2px 0 8px; }
+.turning .turn-arrow { opacity: .25; }
+.figure .turn-arrow svg, .body-stage .turn-arrow svg { display: block; width: 124px; height: 30px; margin: 0 auto; }
+.turn-hint { left: 50%; bottom: 46px; transform: translateX(-50%); margin: 0; padding: 6px 14px; white-space: nowrap; pointer-events: none; }
 .back-view { top: 8px; right: 8px; min-height: 44px; padding: 0 14px; }
 .figure.map { padding: 14px 10px 8px; }
 .three { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
@@ -269,6 +272,26 @@ main, .sheet { overflow-x: clip; }
 .recovery .map svg { height: 100%; }
 /* The smallest screens can't hold it all, so there the card runs on below the edge instead. */
 @media (max-height: 600px) { .card.recovery { max-height: none; } .recovery .map { height: 220px; } }
+.recovery .map { position: relative; }
+/* The whole body is the button, and the corner says so. */
+.open-body { position: absolute; inset: 0; border-radius: 16px; }
+.open-body span { position: absolute; top: 8px; right: 8px; display: flex; align-items: center; gap: 5px; padding: 6px 9px; border-radius: 10px; background: var(--field); font-size: 15px; font-weight: 700; line-height: 1; }
+.open-body svg { width: 16px; height: 16px; }
+.recovery .map .open-body svg { height: 16px; }
+.open-body:active span { opacity: .7; }
+
+.body-screen { width: 100%; max-width: none; height: 100vh; height: 100dvh; max-height: none; margin: 0; border-radius: 0; background: var(--floor); overflow: hidden;
+  padding: calc(var(--top) + 10px) 16px calc(var(--bottom) + 14px); }
+.body-screen[open] { display: flex; flex-direction: column; gap: 8px; }
+.body-screen .head { align-items: center; }
+.body-stage { display: flex; flex-direction: column; position: relative; flex: 1; min-height: 0; margin-inline: -16px; }
+.body-stage canvas { display: block; width: 100%; flex: 1; min-height: 0; height: 0; touch-action: none; -webkit-user-select: none; user-select: none; cursor: grab; }
+.body-stage .back-view { top: 0; right: 16px; }
+/* Always as high as the longest words, so that he never jumps. */
+.about-muscle { min-height: 142px; display: grid; align-content: start; gap: 4px; }
+.about-muscle h3 { margin: 0; font-size: 22px; }
+.ready { font-weight: 700; color: #ff8f8a; }
+.ready.fresh { color: var(--green); }
 .recovery .explained { margin-block: -4px -6px; }
 .recovery h3 { margin: 0; }
 .waiting { display: grid; gap: 0; line-height: 30px; margin: 0; font-size: 16px; }

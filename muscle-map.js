@@ -24,6 +24,6 @@ export function muscleMap(works, colour = (name) => fill(works[name])) {
 
 // The same picture for recovery: how tired each muscle is, from 0 to 1. One set out of twelve is light pink, and from there it reddens.
 const PINK = 1 / 12;
-const mix = (a, b, k) => `rgb(${rgb(a).map((v, i) => Math.round(v + (rgb(b)[i] - v) * k)).join(' ')})`;
-const tiredness = (level) => (level < PINK ? mix(COLOURS.muscle, COLOURS.oneSet, level / PINK) : mix(COLOURS.oneSet, COLOURS.tired, (level - PINK) / (1 - PINK)));
-export const recoveryMap = (levels) => muscleMap({}, (name) => tiredness(levels[name] || 0));
+const mix = (a, b, k) => rgb(a).map((v, i) => Math.round(v + (rgb(b)[i] - v) * k));
+export const tiredness = (level) => (level < PINK ? mix(COLOURS.muscle, COLOURS.oneSet, level / PINK) : mix(COLOURS.oneSet, COLOURS.tired, (level - PINK) / (1 - PINK)));
+export const recoveryMap = (levels) => muscleMap({}, (name) => `rgb(${tiredness(levels[name] || 0).join(' ')})`);
