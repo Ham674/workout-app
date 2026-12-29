@@ -95,8 +95,9 @@ function stands(out, { at: [x, high], joined }, C) {
 // A full-size barbell, 220 cm long, in centimetres from its middle. "plate" is the radius of the plates: 22.5 for the big ones that lift
 // the bar off the floor to the right height, and smaller ones where they would only hide him.
 export const BAR = { shaft: 1.5, inner: 65.5, end: 110, sleeve: 2.5, thick: 5 };
-function barbell(out, { middle, axis, plate = 16 }, C) {
+function barbell(out, { middle, axis, plate = 16, pad }, C) {
   bar(out, middle, axis, -BAR.inner, BAR.inner, BAR.shaft, C.grip, C.grip);
+  if (pad) bar(out, middle, axis, -pad, pad, 4, C.pad, C.padSide); // A thick foam pad round the middle, where the bar lies on his hips or thighs
   for (const s of [-1, 1]) {
     const part = (from, to, r, side, face, dot) => bar(out, middle, axis, Math.min(s * from, s * to), Math.max(s * from, s * to), r, side, face, dot), on = BAR.inner + 2;
     part(BAR.inner, on, 3.8, C.steel, C.grip); part(on, on + BAR.thick, plate, C.plateSide, C.plate, C.plateSide); part(on + BAR.thick, on + BAR.thick + 3, 4, C.steel, C.steel); part(on + BAR.thick + 3, BAR.end, BAR.sleeve, C.grip, C.grip);

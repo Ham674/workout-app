@@ -392,7 +392,7 @@ export function judge(sets, aim) {
 const SAFE_EQUIPMENT = ['Machine', 'Cable', 'Bodyweight'];
 const SAFE = ['lateral-raise', 'front-raise', 'rear-delt-raise', 'upright-row', '-row', 'shrug', 'curl', 'kickback', 'calf-raise', 'side-bend', 'russian-twist'];
 // With a barbell, only the ones where it can simply be lowered back down
-const SAFE_BAR = ['upright-row', 'shrug', 'biceps-curl', 'reverse-curl', 'wrist-curl'];
+const SAFE_BAR = ['upright-row', 'shrug', 'biceps-curl', 'reverse-curl', 'wrist-curl', 'seated-calf-raise'];
 export const safeToFail = ({ equipment, drawing = '' }) => SAFE_EQUIPMENT.includes(equipment) || (equipment === 'Dumbbell' && SAFE.some((end) => drawing.endsWith(end)))
   || (equipment === 'Barbell' && SAFE_BAR.some((end) => drawing.endsWith(end)));
 
@@ -410,10 +410,13 @@ export const WARMUP_WEIGHTS = {
   'barbell-bench-press': 10, 'incline-barbell-bench-press': 10, 'decline-barbell-bench-press': 10, 'barbell-overhead-press': 10, 'barbell-upright-row': 10,
   'barbell-deadlift': 10, 'bent-over-barbell-row': 10, 'barbell-shrug': 10,
   'close-grip-barbell-bench-press': 10, 'lying-barbell-triceps-extension': 5, 'barbell-biceps-curl': 7.5, 'barbell-reverse-curl': 5, 'barbell-wrist-curl': 5,
+  // Lighter where one leg does the work or the bar is hard to balance
+  'barbell-squat': 10, 'barbell-front-squat': 10, 'barbell-romanian-deadlift': 10, 'barbell-sumo-deadlift': 10, 'barbell-good-morning': 5, 'barbell-hip-thrust': 10,
+  'barbell-reverse-lunge': 5, 'barbell-bulgarian-split-squat': 5, 'barbell-step-up': 5, 'barbell-calf-raise': 10, 'barbell-seated-calf-raise': 10,
 };
 const OWN_WARMUPS = { Dumbbell: 2, Barbell: 10, Kettlebell: 4, Machine: 5, Cable: 5 }; // For exercises people make themselves.
 // Where the light bar above says too much about how strong the exercise is next to the others.
-const COMPARED_AS = { 'barbell-overhead-press': 7, 'barbell-upright-row': 7, 'barbell-deadlift': 15, 'close-grip-barbell-bench-press': 9, 'barbell-biceps-curl': 5, 'barbell-reverse-curl': 4, 'barbell-wrist-curl': 4 };
+const COMPARED_AS = { 'barbell-overhead-press': 7, 'barbell-upright-row': 7, 'barbell-deadlift': 15, 'barbell-squat': 12, 'barbell-sumo-deadlift': 15, 'barbell-hip-thrust': 14, 'close-grip-barbell-bench-press': 9, 'barbell-biceps-curl': 5, 'barbell-reverse-curl': 4, 'barbell-wrist-curl': 4 };
 const compared = (key) => COMPARED_AS[key] || WARMUP_WEIGHTS[key];
 
 // How strong this person is next to those first weights, for each ready-made exercise they've found a weight for: { drawing, section, times }.
