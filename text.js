@@ -178,7 +178,7 @@ export const TEXT = {
   beginnerOffer: 'The app can help you find the right weights as you go.',
   beginnerYoung: 'Under 16? Train with a coach or an experienced adult.',
   beginnerYes: 'Yes, help me',
-  beginnerNo: 'No, I’m used to it',
+  beginnerNo: 'No',
   beginnerIsOn: 'Beginner help is on. You can turn it off in Settings.',
   beginnerIsOff: 'Beginner help is off. You can turn it on in Settings.',
   beginner: 'Beginner help',
@@ -342,6 +342,8 @@ export const TEXT = {
   noExercises: 'No exercises yet.',
   search: 'Search',
   searchExercises: 'Search exercises',
+  jumpList: 'Body areas',
+  jumpTo: 'Jump to {area}',
   createYourOwn: 'Create your own',
   newExercise: 'New exercise',
   saveAndUse: 'Save and use',
@@ -510,8 +512,16 @@ export const NAMES = {
     'Lower back': 'lower back spinal', Core: 'core stomach belly obliques abdominals', Glutes: 'bum butt hips', Quads: 'thighs', Hamstrings: 'thighs', Adductors: 'inner thighs', Calves: 'calf',
   },
   sections: {
-    Chest: 'Pecs', Back: 'Back', Shoulders: 'Delts', Biceps: 'Biceps', Triceps: 'Triceps', Forearms: 'Forearms', Legs: 'Legs', Core: 'Core',
+    // The exercise list uses everyday words, not the proper muscle names.
+    Chest: 'Chest', Back: 'Back', Shoulders: 'Shoulders', Arms: 'Arms', Biceps: 'Biceps', Triceps: 'Triceps', Forearms: 'Forearms', Legs: 'Legs', Core: 'Core',
+    'Upper back': 'Upper back', 'Lower back': 'Lower back', Quads: 'Quads (front of thighs)', Hamstrings: 'Hamstrings (back of thighs)',
+    Glutes: 'Glutes', Calves: 'Calves',
     'No muscle chosen': 'No muscle chosen',
+  },
+  // The muscles named under each exercise on that list.
+  listMuscles: {
+    Chest: 'Chest', Shoulders: 'Shoulders', Triceps: 'Triceps', Biceps: 'Biceps', Forearms: 'Forearms', 'Upper back': 'Upper back', Lats: 'Upper back', Traps: 'Upper back',
+    'Lower back': 'Lower back', Core: 'Core', Glutes: 'Glutes', Quads: 'Quads', Hamstrings: 'Hamstrings', Adductors: 'Inner thighs', Calves: 'Calves',
   },
   fileParts: {
     exercises: 'exercises', images: 'images', templates: 'templates', sessions: 'sessions', bodyweight: 'bodyweight', meta: 'meta', 'body weight': 'body weight',

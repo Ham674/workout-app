@@ -1,8 +1,8 @@
 // The screens. Every word they show is in text.js. Rules about data are in model.js and saving is in storage.js.
 import * as store from './storage.js';
 import {
-  ALARM_SECONDS, DEFAULT_LABELS, EQUIPMENT, MUSCLES, NO_SECTION, REST, REST_CHOICES, SECTIONS, SET_TYPES, copyTemplate, countSets, fillSets, defaultShape, addWarmup, finishSession, giveWarmups, lastNote, lastTime,
-  localDate, makeBackup, matchingSet, fillTargets, newId, newSessionItem, newSet, newestFirst, filler, parseClock, parseReps, parseWeight, readFile, sectionOf,
+  ALARM_SECONDS, AREAS, areaOf, DEFAULT_LABELS, EQUIPMENT, MUSCLES, NO_SECTION, REST, REST_CHOICES, SET_TYPES, copyTemplate, countSets, fillSets, defaultShape, addWarmup, finishSession, giveWarmups, lastNote, lastTime,
+  localDate, makeBackup, matchingSet, fillTargets, newId, newSessionItem, newSet, newestFirst, filler, parseClock, parseReps, parseWeight, readFile,
   showClock, showDate, showNumber, showSet, showWeight, startSession, stepField, stepOf, suggestsFor, swapExercise, switchLabel, switchSuggestions, toKg, UNITS, unitNow, usualStep, useUnit,
   RULES, SHARES, hasRule, hasShare, moveShare, ownRule, planFor, repsLeft, sameRule, shareKey, shareNow, START_SPARE, useRules, useShare, RECOVERY, isRecovery, moveRecovery, HEAVY_REST, changeRules, isHeavyRule, moveRule, ruleNow, ruleOf,
   beginnerNow, beginnerSessions, nextTry, nextStep, closest, noteMissing, noteThere, safeToFail, settled, takeGoal, useBeginner, fillUsual, followWarmup, judge, moreWarmup, addHeavier, learnWeights, spreadWeights, mainWeight, fillWarmups, useWarmups, warmupsMove, asksWarmup, recheckWarmup,
@@ -15,7 +15,7 @@ import { bodyView } from './body-view.js';
 import { keepScreenOn, readySound, ringAlarm, stopAlarm } from './device.js';
 import { AT_BOTTOM, LIBRARY, loadFigure, musclePicture, paintFigure, positionAt, readyMade, recoveryMap, tiredness, shapeOf, showStill } from './library.js';
 
-const APP_VERSION = '1.33.0'; // Set by tests/stamp.js.
+const APP_VERSION = '1.34.0'; // Set by tests/stamp.js.
 const app = document.getElementById('app');
 const sheet = document.getElementById('sheet');
 const toastBox = document.getElementById('toast');
@@ -1129,7 +1129,7 @@ function pickLabel(current, onPick, exercise = null, { title = t('chooseLabel'),
 
 function exerciseRow(exercise, onclick) {
   return h('button', { type: 'button', class: 'row', onclick }, thumbnail(exercise),
-    h('span', { class: 'grow' }, h('strong', {}, exercise.name), h('span', { class: 'muted' }, detailsOf(exercise))));
+    h('span', { class: 'grow' }, h('strong', {}, exercise.name), h('span', { class: 'muted' }, listOf([nameOf('equipment', exercise.equipment), ...new Set(exercise.muscles.map((m) => nameOf('listMuscles', m)))]))));
 }
 
 // A built-in exercise looks and works like any other, but is only saved once it is used or edited.
@@ -1159,18 +1159,35 @@ function listEntries(onPick, onRemove) {
 function searchableList(onPick, onRemove) {
   const entries = listEntries(onPick, onRemove);
   const list = h('div', { class: 'sections' });
+  const jumps = h('nav', { class: 'jumps', 'aria-label': t('jumpList') });
   const fill = (text = '') => {
     const words = text.toLowerCase().split(/\s+/).filter(Boolean);
-    const found = entries.filter((e) => { const all = [e.name, detailsOf(e), nameOf('sections', sectionOf(e.muscles)), ...e.muscles.map((m) => nameOf('muscleSearch', m))].join(' ').toLowerCase(); return words.every((w) => all.includes(w)); });
-    list.replaceChildren(...[...Object.keys(SECTIONS), NO_SECTION].flatMap((name) => {
-      const rows = found.filter((e) => sectionOf(e.muscles) === name).map((e) => e.row());
-      return rows.length ? [h('section', { 'aria-label': nameOf('sections', name) }, h('h3', {}, nameOf('sections', name)), h('div', { class: 'list' }, rows))] : [];
+    const found = entries.filter((e) => { const all = [e.name, detailsOf(e), nameOf('sections', areaOf(e.muscles)), ...e.muscles.map((m) => `${nameOf('listMuscles', m)} ${nameOf('muscleSearch', m)}`)].join(' ').toLowerCase(); return words.every((w) => all.includes(w)); });
+    const headings = [];
+    list.replaceChildren(...[...Object.keys(AREAS), NO_SECTION].flatMap((area) => {
+      const inArea = found.filter((e) => areaOf(e.muscles) === area);
+      if (!inArea.length) return [];
+      const rows = (some) => h('div', { class: 'list' }, some.map((e) => e.row()));
+      const split = Object.entries(AREAS[area] || {});
+      const parts = split.length > 1 ? split.flatMap(([part, muscles]) => {
+        const some = inArea.filter((e) => muscles.includes(e.muscles[0]));
+        return some.length ? [h('h4', {}, nameOf('sections', part)), rows(some)] : [];
+      }) : [rows(inArea)];
+      const section = h('section', { 'aria-label': nameOf('sections', area) }, h('h3', {}, nameOf('sections', area)), parts);
+      if (area !== NO_SECTION) {
+        const jump = button(nameOf('sections', area), () => section.scrollIntoView({ block: 'start' }));
+        jump.setAttribute('aria-label', t('jumpTo', { area: nameOf('sections', area) }));
+        headings.push(jump);
+      }
+      return [section];
     }));
+    // Only worth it on a long list that isn't already narrowed by a search.
+    jumps.replaceChildren(...(!text && found.length > 12 && headings.length > 1 ? headings : []));
     if (!found.length) list.append(h('p', { class: 'muted' }, t(text ? 'noMatch' : 'noExercises')));
   };
   fill();
   const search = h('input', { class: 'search', type: 'search', placeholder: t('search'), 'aria-label': t('searchExercises'), autocomplete: 'off', oninput: (e) => fill(e.target.value) });
-  return [entries.length > 5 && search, list];
+  return [entries.length > 5 && search, jumps, list];
 }
 
 function pickExercise(title, onPick) {
@@ -1287,7 +1304,7 @@ function exerciseForm(existing) {
   const muscles = [...new Set([...MUSCLES, ...exercise.muscles])];
   const place = h('p', { class: 'hint' });
   const showPlace = () => {
-    place.textContent = exercise.muscles.length ? t('listedUnder', { section: nameOf('sections', sectionOf(exercise.muscles)) }) : t('pickMuscle');
+    place.textContent = exercise.muscles.length ? t('listedUnder', { section: nameOf('sections', areaOf(exercise.muscles)) }) : t('pickMuscle');
   };
   showPlace();
   return {

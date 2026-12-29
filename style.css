@@ -197,7 +197,11 @@ h3 { margin: 8px 0 0; font-size: 19px; line-height: 1.2; }
 .key.main::before { background: #ff3336; } /* The same colours as the figure and muscle map */
 .key.helping::before { background: #ffd84a; }
 .sections { display: grid; gap: 18px; }
-.sections section { display: grid; gap: 8px; }
+.sections section { display: grid; gap: 8px; scroll-margin-top: calc(76px + env(safe-area-inset-top)); }
+.sections h4 { margin: 6px 0 0; font-size: 15px; color: var(--dust); }
+.jumps { display: flex; flex-wrap: wrap; gap: 8px; }
+.jumps:empty { display: none; }
+.jumps .button { min-height: 40px; padding: 6px 14px; font-size: 15px; }
 
 /* The end of a rest: the whole screen flashes, and taps go straight through it. */
 .alarm { position: fixed; inset: 0; z-index: 50; pointer-events: none; display: grid; place-items: center; border: 10px solid var(--yellow); animation: alarm .6s steps(1) infinite; }

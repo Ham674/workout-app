@@ -16,6 +16,17 @@ export const SECTIONS = {
   Forearms: ['Forearms'], Legs: ['Quads', 'Hamstrings', 'Glutes', 'Adductors', 'Calves'], Core: ['Core'],
 };
 export const NO_SECTION = 'No muscle chosen';
+// How the exercise list is headed: broad body areas, some split into parts by the main muscle. SECTIONS stays as the
+// finer grouping that first weights are worked out from.
+export const AREAS = {
+  Chest: { Chest: ['Chest'] },
+  Back: { 'Upper back': ['Lats', 'Upper back', 'Traps'], 'Lower back': ['Lower back'] },
+  Shoulders: { Shoulders: ['Shoulders'] },
+  Arms: { Biceps: ['Biceps'], Triceps: ['Triceps'], Forearms: ['Forearms'] },
+  Legs: { Quads: ['Quads'], Hamstrings: ['Hamstrings'], Glutes: ['Glutes', 'Adductors'], Calves: ['Calves'] },
+  Core: { Core: ['Core'] },
+};
+export const areaOf = (muscles) => Object.keys(AREAS).find((name) => Object.values(AREAS[name]).flat().includes(muscles[0])) || NO_SECTION;
 // The first muscle picked is the main one, and decides the section.
 export const sectionOf = (muscles) => Object.keys(SECTIONS).find((name) => SECTIONS[name].includes(muscles[0])) || NO_SECTION;
 const FILE_MARK = 'workout-app';
