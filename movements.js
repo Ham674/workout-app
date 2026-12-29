@@ -130,10 +130,16 @@ const wrists = (from, to, thumb) => (t, side) => {
 const onChest = (x, y) => ({ chest: true, middle: [x, y, 0], axis: [0, 0, 1] });
 const hug = (x, y, elbow) => (t, side) => ({ chest: true, lean: [x + 2, y - 8, side === 'L' ? -17 : 17], elbow, palm: [-0.2, 1, 0], grip: [-1, -0.2, 0] });
 
-// A barbell bench press, from the chest to straight arms. "wide" is how far each hand is from the middle of the bar.
-const barPress = (low, high, wide, elbowLow, elbowHigh) => { const elbow = turn(elbowLow, elbowHigh); return (t) => ({ bar: [low[0] + (high[0] - low[0]) * (1 - (1 - t) ** 2), low[1] + (high[1] - low[1]) * t], wide, grip: [0, 0, 1], elbow: elbow(t) }); };
+// How far along a press is at each moment. The bar slows down as the arms straighten, because the last few degrees of the elbow take little height:
+// at an even pace the elbows would whip straight. "start" and "end" are its speed at both ends, where 1 is even.
+const pace = (start, end) => (t) => t * (start + t * (3 - 2 * start - end + t * (start + end - 2)));
+// A barbell bench press, from the chest to straight arms. "wide" is how far each hand is from the middle of the bar. The bar follows one smooth curve:
+// nearly straight up off the chest, then more and more back, ending over the shoulders (Ham's reference: back with the square of the height).
+const barPress = (low, high, wide, elbowLow, elbowHigh, [start, end]) => { const elbow = turn(elbowLow, elbowHigh), rise = pace(start, end); return (t) => { const h = rise(t); return { bar: [low[0] + (high[0] - low[0]) * h * h, low[1] + (high[1] - low[1]) * h], wide, grip: [0, 0, 1], elbow: elbow(t) }; }; };
 const HIGH = 99.4; // Hip height, standing
-const PAST = smooth(0.42, 0.9); // Pressing overhead, the bar is past the forehead and the head comes back under it
+// Overhead, the bar goes a little forward round the chin and then back over the shoulders, in one curve
+const round = (from, [a, b, c]) => (t) => from + t * (a + t * (b + t * c)), gentle = (from, to) => (t) => { const k = Math.max(0, Math.min(1, (t - from) / (to - from))); return k * k * k * (10 + k * (6 * k - 15)); };
+const PAST = gentle(0.3, 1), CHIN = round(13, [26.4, -53.2, 20.8]), OVER = pace(0.75, 0.49); // Past the forehead, the head comes back under the bar
 
 export const MOVEMENTS = {
   'dumbbell-bench-press': {
@@ -409,26 +415,26 @@ export const MOVEMENTS = {
     alt: ['Barbell touching the lower chest, elbows bent', 'Arms straight, barbell above the shoulders'],
     view: FROM_STANDS, effort: PRESSING, barbell: { plate: 16 }, stands: { at: [-62, 108], joined: true },
     works: { ...CHEST, 'Front shoulders': help(0.85), ...triceps(0.8) },
-    arms: barPress([-31, 72.3], [-46, 118.4], 38, [0.1, -1, 0.35], [0.35, -1, 0.7]),
+    arms: barPress([-31, 72.3], [-45, 118.4], 38, [0.03, -0.41, 0.13], [0.26, 0.21, 0.95], [0.86, 0.44]),
   },
   'incline-barbell-bench-press': {
     alt: ['Leaning back on a raised bench, barbell touching the upper chest', 'Arms straight, barbell above the shoulders'],
     view: { ...FROM_FEET, box: [-136, -182.5, 226.6, 212.4] }, effort: PRESSING, barbell: { plate: 16 }, stands: { at: [-58, 131], joined: true },
     works: { ...UPPER_CHEST, 'Front shoulders': help(1), ...triceps(0.5) }, angle: degrees(30),
-    arms: barPress([-29, 92.4], [-39, 142.6], 38, [0.1, -1, 0.35], [0.35, -1, 0.7]),
+    arms: barPress([-29, 92.4], [-39, 142.6], 38, [0.04, -1.23, 0.48], [0.22, 0.07, 1.25], [0.81, 0.43]),
   },
   'decline-barbell-bench-press': {
     alt: ['Head end of the bench down, barbell touching the lower chest', 'Arms straight, barbell above the shoulders'],
     view: FROM_STANDS, effort: PRESSING, barbell: { plate: 16 }, stands: { at: [-62, 107], joined: true },
     works: { 'Lower chest': main(), 'Upper chest': main(0.7), 'Front shoulders': help(0.45), ...triceps(0.9) }, angle: degrees(-20), lift: 16, pad: [-97, 36], legs: { hooked: { thigh: [0.92, 0.39, 0.1], shin: [0.5, -0.86, 0.04] } },
-    arms: barPress([-28, 77], [-44, 117.4], 38, [0.1, -1, 0.35], [0.35, -1, 0.7]),
+    arms: barPress([-28, 77], [-44, 117.4], 38, [-0.03, -0.87, 0.29], [0.51, -0.06, 2.01], [0.92, 0.45]),
   },
   'barbell-overhead-press': {
     ...STANDING, alt: ['Standing, barbell at the top of the chest, elbows just in front of it', 'Arms straight overhead, barbell above the shoulders'],
     view: { ...STANDING.view, box: [-124.8, -236.5, 264, 247.4] }, effort: PRESSING, barbell: { plate: 16 },
     works: { ...OVERHEAD, ...triceps(0.9) },
-    body: (t) => { const k = PAST(t); return { angle: degrees(82 + 10 * k), hips: [5 - 4 * k, HIGH], look: degrees(-10 * (1 - k)) }; },
-    arms: (t) => ({ bar: [12.5 + 3.9 * smooth(0, 0.16)(t) - 8.7 * PAST(t), 155 + 57.3 * t], wide: 28, grip: [0, 0, 1], bent: [-0.1, 1, 0], elbow: turn([1, -0.75, 0.85], [0.6, -0.5, 1])(t) }),
+    body: (t) => { const k = PAST(OVER(t)); return { angle: degrees(82 + 10 * k), hips: [5 - 4 * k, HIGH], look: degrees(-10 * (1 - k)) }; },
+    arms: (t) => ({ bar: [CHIN(OVER(t)), 155 + 57.3 * OVER(t)], wide: 28, grip: [0, 0, 1], bent: [-0.1, 1, 0], elbow: turn([0.8, -1.3, 0.82], [1.4, -0.44, 1.46])(t) }),
   },
   'barbell-upright-row': {
     ...STANDING, alt: ['Standing, barbell in front of the thighs', 'Elbows out at shoulder height, barbell in front of the lower chest'],

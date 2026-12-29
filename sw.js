@@ -1,13 +1,13 @@
 // Keeps a full copy of the app on the phone so it works in airplane mode.
 // Run tests/stamp.js whenever any file changes: it sets the version everywhere.
-const VERSION = '1.24.0';
+const VERSION = '1.24.1';
 const PREFIX = 'workout-app-';
 const CACHE = PREFIX + VERSION;
 // Every file with its fingerprint. tests/stamp.js fills this in. If GitHub hands out an older copy of any
 // file just after publishing, the update is not installed, and the phone tries again the next time it opens.
 const FILES = {
-  './': 'sha256-iQxT+6cyFhiSKFUweN/3A6DZm9nRVHW2XnIFar6nRFA=',
-  'app.js': 'sha256-ZgUY2KqPLjSi9hrOF0dMDNgL8PNUt1RU8OnC0PdDMG4=',
+  './': 'sha256-KbF2LvpcSMnSck9+XswyY2+d6o7mVEM1MdzHILIM0ak=',
+  'app.js': 'sha256-lOhrkaYXQ+ewBlOlyriS6kE9cR0XOE/Cyah9sx4wdLQ=',
   'body3d.js': 'sha256-c8lumCqwKBIIKAK7NbT3oW+55h8nEwfIkJeHm/F3Rhc=',
   'device.js': 'sha256-JMkrUcVVmOxJGcqV/iNKTReKiLKkdec83X4m1aQDzJ8=',
   'exercises.js': 'sha256-apdDehKMYyMFGIruJ60EjFyFpkAPcwCaNrV8qulxzmM=',
@@ -15,12 +15,12 @@ const FILES = {
   'icon-180.png': 'sha256-oH1VqOCkS57cljQOL63rYbKL1HMUDroYzZLIwsphsSg=',
   'icon-192.png': 'sha256-x3sENJwDavpTHfvX4UbGgqnreIbMfuxhHZqluUZXZe4=',
   'icon-512.png': 'sha256-zyHdoHj/fseEfeecVFcnC8849ifFix1LR9gmMXDdA/U=',
-  'index.html': 'sha256-iQxT+6cyFhiSKFUweN/3A6DZm9nRVHW2XnIFar6nRFA=',
+  'index.html': 'sha256-KbF2LvpcSMnSck9+XswyY2+d6o7mVEM1MdzHILIM0ak=',
   'language.js': 'sha256-RA150AE/ruWpWciCNnX2l3w6V5sDIC0kb//dYn6knYU=',
   'library.js': 'sha256-zWYm9w2l0kO0n5GJ96saMGZ5RxL5TEknKt1FpjaIECo=',
   'manifest.webmanifest': 'sha256-Od1f1iYNqsdWfKoVp7pFOqmeW3kaK5+3QtxOHHdyP70=',
   'model.js': 'sha256-8Bo++YWUNvFgXnDPC7WJAbVaK/2V2tjvj0hFM2AHjDk=',
-  'movements.js': 'sha256-UFO4BiJA8QHI+mojFSaSIc6lhm7bUSjHUpYi2s2gVTE=',
+  'movements.js': 'sha256-gsct/lsk4O27kiAFpKBZyr7XHMilX6XTCd5GWZMI5lU=',
   'muscle-map.js': 'sha256-axs+up+CdRD5obeb3A7pHD4haBiriG4Pus8JaoVNf7A=',
   'pose.js': 'sha256-4GiTdVlfyoclbzg3Ax3U51zhGOwlQmPDLPcHovWR4po=',
   'props.js': 'sha256-ekVDtTMv78atZu98n1E0mXz2OrnDormnQeHCoO81P24=',
