@@ -29,15 +29,15 @@ const VIEW = `
   }`;
 const BODY_VERTEX = `#version 300 es
   precision highp float; precision highp int;
-  in vec3 point, normal0; in vec2 uv; in vec4 joints, weights; in vec4 kind; in vec4 shape; in vec3 tensed, stretched, tensedNormal, stretchedNormal, raised, raisedNormal, drawnNormal; in vec4 drawn;
+  in vec3 point, normal0; in vec2 uv; in vec4 joints, weights; in vec3 kind; in vec4 shape; in vec3 tensed, stretched, tensedNormal, stretchedNormal, raised, raisedNormal, drawnNormal; in vec4 drawn;
   uniform vec4 flex[12]; // How far each muscle that changes shape is towards tensed (1) or stretched (-1): twelve numbers for his right side, twelve for his left, then the same for the legs
   float state(int i) { return flex[i / 4][i % 4]; }
   uniform vec4 blades; // How far each shoulder blade is drawn in towards the spine, right and left, and how far each hip is bent
   uniform vec2 up; // How far each arm is towards overhead, right and left
   uniform vec4 tense; // Traps and lats, for his right side and then his left
-  uniform vec4 bones[${MALE.bones.length * 3}], spins[${MALE.bones.length * 2}]; invariant gl_Position; out vec2 at; out vec3 facing; out float arm, half_, relief; ${VIEW}
+  uniform vec4 bones[${MALE.bones.length * 3}], spins[${MALE.bones.length * 2}]; invariant gl_Position; out vec2 at; out vec3 facing; out float half_, relief; ${VIEW}
   void main() {
-    half_ = point.z; float near = kind.x, calm = kind.y, firm = kind.z, driver = kind.w * 255.;
+    half_ = point.z; float calm = kind.x, firm = kind.y, driver = kind.z * 255.;
     vec4 a = vec4(0.), b = a, c = a;
     vec4 q = vec4(0.), d = q, first = spins[int(joints[0]) * 2];
     for (int i = 0; i < 4; i++) {
@@ -54,23 +54,21 @@ const BODY_VERTEX = `#version 300 es
     // Arms and trunk bend by dual quaternions, which keep their thickness; "firm" is 0 for the legs, which bend by simple blending
     vec3 there = mix(vec3(dot(a, vec4(p, 1.)), dot(b, vec4(p, 1.)), dot(c, vec4(p, 1.))), p + 2. * cross(q.xyz, cross(q.xyz, p) + q.w * p) + 2. * (q.w * d.xyz - d.w * q.xyz + cross(q.xyz, d.xyz)), firm);
     vec3 n = normalize(mix(vec3(dot(a.xyz, normal), dot(b.xyz, normal), dot(c.xyz, normal)), normal + 2. * cross(q.xyz, cross(q.xyz, normal) + q.w * normal), firm));
-    at = uv; arm = near; facing = n; gl_Position = placed(there, n, calm);
+    at = uv; facing = n; gl_Position = placed(there, n, calm);
   }`;
 const BODY_COLOUR = `#version 300 es
-  precision highp float; in vec2 at; in vec3 facing; in float arm, half_, relief; out vec4 colour;
+  precision highp float; in vec2 at; in vec3 facing; in float half_, relief; out vec4 colour;
   uniform sampler2D which, drawn; uniform vec4 paint[${MALE.names.length * 2}]; // His right side, then his left
-  uniform vec3 body, line, light; uniform float edge, clear, without;
+  uniform vec3 body, line, light; uniform float edge;
   void main() {
-    if (without > 0. && arm > .5) discard;
-    float see = mix(1., clear, smoothstep(.35, .75, arm));
-    if (edge > 0.) { colour = vec4(line * see, see); return; }
+    if (edge > 0.) { colour = vec4(line, 1.); return; }
     vec4 paper = texture(drawn, at); vec4 muscle = paint[int(texture(which, at).r * 51. + .5) + (half_ > 0. ? 0 : ${MALE.names.length})];
     float on = smoothstep(.25, .75, paper.g);
     if (!gl_FrontFacing) on = 0.;
     vec3 c = mix(body, mix(muscle.rgb, vec3(1.), .13 * smoothstep(.2, .8, paper.b)), on);
     c *= 1. - .2 * smoothstep(.12, -.12, dot(normalize(facing), light));
     c = mix(c, vec3(1.), .13 * on * smoothstep(.45, .75, relief)) * (1. - .15 * smoothstep(.25, .65, -relief)); // Bunched muscle: a light crest beside dark grooves
-    float a = max(see, on * muscle.a); colour = vec4(c * a, a);
+    colour = vec4(c, 1.);
   }`;
 const PROP_VERTEX = `#version 300 es
   precision highp float; in vec3 point, normal, tint; out vec3 shade; ${VIEW}
@@ -107,11 +105,7 @@ function setUp(image) {
   bodyProgram = program(BODY_VERTEX, BODY_COLOUR); propProgram = program(PROP_VERTEX, PROP_COLOUR);
   bodyShape = gl.createVertexArray(); gl.bindVertexArray(bodyShape);
   const joints = bytes(MALE.joints, Uint8Array), weights = bytes(MALE.weights, Uint8Array);
-  // How much each spot belongs to the near arm, which can be see-through
-  const armBones = new Set(MALE.bones.flatMap(([name], i) => (/^(upperarm|lowerarm|wrist).*R$/.test(name) ? [i] : [])));
-  const near = new Uint8Array(joints.length / 4);
-  joints.forEach((j, i) => { if (armBones.has(j)) near[i >> 2] = Math.min(255, near[i >> 2] + weights[i]); });
-  const legBones = new Set(MALE.bones.flatMap(([name], i) => (/^(root|pelvis|upperleg|lowerleg|foot|toe)/.test(name) ? [i] : []))), firm = new Uint8Array(near.length).fill(255);
+  const legBones = new Set(MALE.bones.flatMap(([name], i) => (/^(root|pelvis|upperleg|lowerleg|foot|toe)/.test(name) ? [i] : []))), firm = new Uint8Array(joints.length / 4).fill(255);
   joints.forEach((j, i) => { if (legBones.has(j)) firm[i >> 2] -= Math.min(firm[i >> 2], weights[i]); });
   const fill = (name, data, size, type, scaled) => { const at = bodyProgram.in(name); gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW); gl.enableVertexAttribArray(at); gl.vertexAttribPointer(at, size, type, scaled, 0, 0); };
   fill('point', Float32Array.from(bytes(MALE.points, Int16Array), (v) => v / 200), 3, gl.FLOAT, false);
@@ -121,7 +115,7 @@ function setUp(image) {
   fill('weights', weights, 4, gl.UNSIGNED_BYTE, true);
   fill('shape', bytes(MALE.shape, Int8Array), 4, gl.BYTE, true); // How the skin over the traps and lats moves when the arm is up
   // The arm and shoulder muscles' tensed and stretched shapes are only stored for the skin that moves
-  const { at: spots, driver, ...shapes } = MALE.flex, where = bytes(spots, Uint16Array), total = near.length;
+  const { at: spots, driver, ...shapes } = MALE.flex, where = bytes(spots, Uint16Array), total = firm.length;
   const spread = (where, text, size, Type) => { const from = bytes(text, Type), to = new Type(total * size); where.forEach((spot, i) => { for (let k = 0; k < size; k++) to[spot * size + k] = from[i * size + k]; }); return to; };
   for (const [name, text] of Object.entries(shapes)) fill(name, spread(where, text, 3, Int8Array), 3, gl.BYTE, true);
   // The shoulder with the arm overhead: one shape for arms that go up sideways and one for arms that go up in front. "raise" picks one
@@ -133,11 +127,11 @@ function setUp(image) {
   raise(false);
   const { at: middle, ...drawn } = MALE.drawn; // The back with the shoulder blades drawn together
   for (const [name, text] of Object.entries(drawn)) { const size = name === 'drawn' ? 4 : 3; fill(name, spread(bytes(middle, Uint16Array), text, size, Int8Array), size, gl.BYTE, true); }
-  // Four facts about each spot: how much it belongs to the near arm; how calm it should be, where lines inside the outline would only
+  // Three facts about each spot: how calm it should be, where lines inside the outline would only
   // clutter (the head and hands); how firmly it bends; and which muscle's shape it follows
-  const calm = bytes(MALE.calm, Uint8Array), follows = spread(where, driver, 1, Uint8Array), kind = new Uint8Array(total * 4);
-  for (let i = 0; i < total; i++) kind.set([near[i], calm[i], firm[i], follows[i]], i * 4);
-  fill('kind', kind, 4, gl.UNSIGNED_BYTE, true);
+  const calm = bytes(MALE.calm, Uint8Array), follows = spread(where, driver, 1, Uint8Array), kind = new Uint8Array(total * 3);
+  for (let i = 0; i < total; i++) kind.set([calm[i], firm[i], follows[i]], i * 3);
+  fill('kind', kind, 3, gl.UNSIGNED_BYTE, true);
   const faces = bytes(MALE.faces, Uint16Array); count = faces.length;
   gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, faces, gl.STATIC_DRAW);
   propShape = gl.createVertexArray(); gl.bindVertexArray(propShape); propBuffer = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, propBuffer);
@@ -159,8 +153,7 @@ export function load() {
 }
 
 // Draws one moment of a movement on "target". t runs from 0 (first position) to 1 (second position).
-// The skin of the near arm can be see-through; its working muscles and the dumbbells stay solid.
-export function draw(target, movement, t, seeThrough = 1) {
+export function draw(target, movement, t) {
   const { width, height } = target, { turn, tilt, box } = movement.view;
   if (canvas.width < width || canvas.height < height) { canvas.width = Math.max(canvas.width, width); canvas.height = Math.max(canvas.height, height); }
   if (gl.isContextLost()) return;
@@ -179,20 +172,14 @@ export function draw(target, movement, t, seeThrough = 1) {
   const light = [-0.35, 0.85, 0.4], l = Math.hypot(...light), [ct, st, ce, se] = [Math.cos(turn), Math.sin(turn), Math.cos(tilt), Math.sin(tilt)];
   const d = light[2] * ce - light[1] * 0; gl.uniform3f(at('light'), (light[0] * ct - d * st) / l, light[1] / l, (light[0] * st + d * ct) / l);
   gl.uniform1i(at('which'), 0); gl.uniform1i(at('drawn'), 1);
-  const scene = (clear, without) => {
-    gl.useProgram(propProgram.p); gl.bindVertexArray(propShape);
-    gl.uniform1f(propProgram.at('edge'), 0); gl.cullFace(gl.BACK); gl.drawArrays(gl.TRIANGLES, 0, things.count);
-    gl.uniform1f(propProgram.at('edge'), OUTLINE); gl.cullFace(gl.FRONT); gl.drawArrays(gl.TRIANGLES, things.flat, things.count - things.flat);
-    gl.useProgram(bodyProgram.p); gl.bindVertexArray(bodyShape);
-    gl.uniform1f(at('clear'), clear); gl.uniform1f(at('without'), without);
-    gl.uniform1f(at('edge'), 0); if (without) gl.disable(gl.CULL_FACE); else gl.cullFace(gl.BACK); gl.drawElements(gl.TRIANGLES, count, gl.UNSIGNED_SHORT, 0); gl.enable(gl.CULL_FACE);
-    gl.uniform1f(at('edge'), OUTLINE); gl.cullFace(gl.FRONT); gl.drawElements(gl.TRIANGLES, count, gl.UNSIGNED_SHORT, 0);
-  };
   raise(movement.ahead);
-  const paper = target.getContext('2d'), copy = () => paper.drawImage(canvas, 0, canvas.height - height, width, height, 0, 0, width, height);
+  gl.useProgram(propProgram.p); gl.bindVertexArray(propShape);
+  gl.uniform1f(propProgram.at('edge'), 0); gl.cullFace(gl.BACK); gl.drawArrays(gl.TRIANGLES, 0, things.count);
+  gl.uniform1f(propProgram.at('edge'), OUTLINE); gl.cullFace(gl.FRONT); gl.drawArrays(gl.TRIANGLES, things.flat, things.count - things.flat);
+  gl.useProgram(bodyProgram.p); gl.bindVertexArray(bodyShape);
+  gl.uniform1f(at('edge'), 0); gl.cullFace(gl.BACK); gl.drawElements(gl.TRIANGLES, count, gl.UNSIGNED_SHORT, 0);
+  gl.uniform1f(at('edge'), OUTLINE); gl.cullFace(gl.FRONT); gl.drawElements(gl.TRIANGLES, count, gl.UNSIGNED_SHORT, 0);
+  const paper = target.getContext('2d');
   paper.clearRect(0, 0, width, height);
-  // See-through: first everything without the near arm, then the whole picture with a thinner arm laid over it. Each layer is
-  // solid while it is drawn, so nothing has to be sorted and nothing can flicker.
-  if (seeThrough < 1) { scene(1, 1); copy(); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); }
-  scene(seeThrough, 0); copy();
+  paper.drawImage(canvas, 0, canvas.height - height, width, height, 0, 0, width, height);
 }

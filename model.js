@@ -433,6 +433,60 @@ export function addHeavier(item, exercise) {
   addWarmup(item.sets, { ...newSet('warmup', weight, reps), usual: true });
 }
 
+// Warm-ups are worked out from today's main weight, whatever last time's were, unless that is switched off (meta 'warmups').
+// They climb evenly between these shares of it. Sources: the note on 1.28.0 in tests/README.md.
+const WARMUP_SHARES = { only: 0.55, first: 0.4, second: 0.6, last: 0.75 };
+const LONG_BAR = { kg: 20, lb: 45 };
+let moves = true;
+export function useWarmups(on) { moves = on !== false; }
+export const warmupsMove = () => moves;
+export const mainWeight = (plan) => plan?.goals[0]?.weight || null;
+// Typed numbers stay. `only` is the one set to fill, for one that was just added. A new lifter's reps come along, fewer as the
+// weight climbs. Anyone else keeps the reps they usually do.
+export function fillWarmups(sets, exercise, main, only = null) {
+  if (!moves || !main || !exercise || exercise.equipment === 'Bodyweight') return; // Bodyweight ones only save what is added.
+  const { only: single, first, second, last } = WARMUP_SHARES;
+  sets.filter((s) => s.type === 'warmup').forEach((set, i, all) => {
+    if (set.done || (only && set !== only)) return;
+    const share = all.length === 1 ? single : first + ((all.length === 2 ? second : last) - first) * (i / (all.length - 1));
+    if (!set.typed?.weight) Object.assign(set, { weight: lighter(main, share, exercise), worked: true });
+    if (!beginner || set.typed?.reps) return;
+    set.reps = share < 0.5 ? WARMUP_REPS.beginner : share < 0.7 ? WARMUP_REPS.usual : 5;
+    delete set.usual;
+  });
+}
+// About that share of a weight, in kg: down to one that gyms have, and never above the weight itself.
+function lighter(main, share, exercise) {
+  const { equipment } = exercise;
+  const whole = inUnit(main).value, part = whole * share, step = stepOf(exercise);
+  const down = (by) => Math.max(by, Math.floor(part / by + 1e-6) * by);
+  let value = down(step);
+  if (equipment === 'Dumbbell' && part < 10) value = unit === 'kg' ? Math.max(1, Math.floor(part + 0.25)) : part < 5 ? 2 : 5;
+  if (equipment === 'Barbell') {
+    // The long bar where it isn't much more than the share, and otherwise a short one with a fixed weight.
+    const bar = LONG_BAR[unit];
+    if (part < bar) value = bar <= whole * (share + 0.1) ? bar : down(unit === 'kg' ? 5 : 10);
+    if (part < 10) value = 10;
+  }
+  return value < whole ? toKg(round(value, 3)) : main;
+}
+
+// Whether to ask how the warm-ups felt although there is a main weight: it was never settled, or it is from long ago.
+const LONG_AGO = 21; // Days
+export function asksWarmup(plan, last, date) {
+  if (!mainWeight(plan) || !last) return false;
+  return Boolean(plan.advice?.again) || (Date.parse(date) - Date.parse(last.date)) / 864e5 >= LONG_AGO;
+}
+// After such an answer: only one that was too hard changes anything, and then the main sets start from there.
+export function recheckWarmup(item, exercise, plan) {
+  const warmups = item.sets.filter((s) => s.type === 'warmup' && s.done);
+  if (warmups.at(-1)?.feel === 'hard') followWarmup(item, exercise);
+  else if (!warmups.some((s) => s.feel === 'hard')) {
+    fillWarmups(item.sets, exercise, mainWeight(plan));
+    item.sets.filter((s) => s.type === 'normal').forEach((set, i) => { if (!set.done && !set.typed?.weight) set.weight = plan.goals[i].weight; });
+  }
+}
+
 // Puts that in the boxes that are still to do.
 export function followWarmup(item, exercise) {
   const next = afterWarmup(item.sets.filter((s) => s.type === 'warmup' && s.done), stepOf(exercise));
@@ -563,19 +617,13 @@ export function fillUsual(sets, exercise, label) {
 }
 
 // Where there are targets, the unticked normal sets start with them. A new lifter's warm-ups get a weight too, and the
-// first main sets follow on from it. Later the warm-ups grow with the main sets, to about half of them.
+// first main sets follow on from it. Once a main weight is known, the warm-ups are worked out from it instead.
 export function fillTargets(sets, sessions, exercise, label) {
   const plan = planFor(sessions, exercise, label, sets);
   if (plan) sets.filter((s) => s.type === 'normal').forEach((set, i) => { if (!set.done) takeGoal(set, plan.goals[i]); });
-  if (beginner && exercise && label === BEGINNER_LABEL) {
-    const main = plan?.goals[0]?.weight;
-    if (main) {
-      const step = stepOf(exercise);
-      const half = toKg(Math.floor(inUnit(main).value / 2 / step) * step);
-      const lightest = half || Math.min(main, warmupWeight(exercise) || main); // Half of a very light weight is no weight at all.
-      for (const set of sets) if (set.type === 'warmup' && !set.done && lightest > set.weight) set.weight = half || (set.weight ?? lightest);
-    } else if (plan?.advice.change === 'find') fillFirst(sets, exercise);
-  }
+  if (beginner && plan?.advice?.change === 'find' && !mainWeight(plan)) fillFirst(sets, exercise);
+  // The first time, a weight from the routine stays.
+  else if (exercise && (lastTime(sessions, exercise.id, label) || !sets.some((s) => s.type === 'warmup' && s.weight))) fillWarmups(sets, exercise, sets.find((s) => s.type === 'normal')?.weight);
   return fillUsual(sets, exercise, label);
 }
 
@@ -645,11 +693,12 @@ export function fillSets(sets, last, firstTime = []) {
 }
 
 // An exercise starts with these, or with as many as were done last time if that was more.
+// A new lifter's extra warm-ups were only for finding a weight.
 export const DEFAULT_SETS = { warmup: 1, normal: 4 };
 const BEGINNER_WARMUPS = 2;
 export function defaultShape(last = null) {
   const done = (type) => (last ? last.sets.filter((s) => s.type === type).length : 0);
-  return ['warmup', 'normal', 'drop'].flatMap((type) => Array.from({ length: Math.max(beginner && type === 'warmup' ? BEGINNER_WARMUPS : DEFAULT_SETS[type] || 0, done(type)) }, () => ({ type })));
+  return ['warmup', 'normal', 'drop'].flatMap((type) => Array.from({ length: beginner && moves && type === 'warmup' ? BEGINNER_WARMUPS : Math.max(DEFAULT_SETS[type] || 0, done(type)) }, () => ({ type })));
 }
 
 // Routines made before a warm-up was the default get one for each exercise without. Returns the changed routines.
@@ -676,6 +725,7 @@ export function filler(item, set, key) {
     if (!below) {
       const mark = `${set.type}.${key}`;
       if (set[key] === null || item.filled?.includes(mark)) return [];
+      if (set.worked && key === 'weight') return []; // Each warm-up has its own weight.
       const found = item.sets.slice(item.sets.indexOf(set) + 1).filter((s) => s.type === set.type && !s.done);
       if (!found.length) return [];
       below = found.map((s) => [s, s[key]]);
@@ -763,7 +813,8 @@ function takeNumbers(item, moving, sessions, exercise) {
   item.sets.forEach((set, i) => {
     if (set.done || !moving.includes(set)) return;
     const spare = set.kept?.[item.label] || (set.type === 'warmup' ? [set.weight, set.reps] : [null, null]);
-    const { weight, reps, usual, first } = copies[i]; // The label's usual reps and first weights give way to numbers the set had before.
+    const { weight, reps, usual, first, worked } = copies[i]; // The label's usual reps and first weights give way to numbers the set had before.
+    if (worked) set.worked = true; else delete set.worked;
     if (!set.typed?.weight) set.weight = (first ? spare[0] : null) ?? weight ?? spare[0];
     if (set.typed?.reps) return;
     if (!usual || spare[1] === null) { set.reps = reps ?? spare[1]; if (usual) set.usual = true; else delete set.usual; } else {
@@ -796,7 +847,7 @@ export function finishSession(session, countEverything) {
     if (countEverything) item.sets.forEach((s) => { if (isFilled(s)) s.done = true; });
     item.sets = item.sets.filter(isLogged);
     delete item.was;
-    for (const set of item.sets) { delete set.typed; delete set.kept; delete set.usual; delete set.first; }
+    for (const set of item.sets) { delete set.typed; delete set.kept; delete set.usual; delete set.first; delete set.worked; }
   }
   session.items = session.items.filter((i) => i.sets.length || i.note.trim());
   delete session.rest;
@@ -952,6 +1003,8 @@ function checkData(data) {
   const rest = data.meta.find((m) => m.key === 'rest');
   const autofill = data.meta.find((m) => m.key === 'autofill');
   if (autofill && typeof autofill.value !== 'boolean') bad('autofill');
+  const warmups = data.meta.find((m) => m.key === 'warmups');
+  if (warmups && typeof warmups.value !== 'boolean') bad('warm-ups');
   const saved = data.meta.find((m) => m.key === 'unit');
   if (saved && !UNITS.includes(saved.value)) bad('unit');
   const rule = data.meta.find((m) => m.key === 'rule');

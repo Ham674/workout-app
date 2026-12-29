@@ -114,8 +114,6 @@ export const TEXT = {
   resetView: 'Reset view',
   play: 'Play',
   pause: 'Pause',
-  seeThroughOn: 'See-through arm: on',
-  seeThroughOff: 'See-through arm: off',
   noPicture: 'The moving picture can’t be shown on this device. {start}. Then: {end}.',
   howTo: 'How to do it',
   muscles: 'Muscles',
@@ -186,6 +184,9 @@ export const TEXT = {
   findWarmupFeel: 'Do your muscles feel warm, and could you do about 10 more reps? If you barely felt it, it was too easy.',
   findWarmupMore: 'One more warm-up like that. It should still feel light.',
   findWarmupNext: 'One more warm-up, with {weight} {unit}. Stop early if it gets hard.',
+  warmFirst: 'Don’t forget your warm-up sets first!',
+  warmStart: 'Start with {weight} {unit} for {reps}.',
+  warmNext: 'Now warm up with {weight} {unit} for {reps}.',
   findHeavier: 'Then you’re not warm yet. Do one more warm-up, with {weight} {unit}?',
   findHeavierYes: 'Add it',
   findLighterBar: 'No lighter bar? Tap ⋯ and swap to the dumbbell version.',
@@ -285,6 +286,9 @@ export const TEXT = {
   infoWarmup: 'A lighter set to get your muscles and joints ready. It’s saved, but never changes your targets.',
   infoNormal: 'A main set. Where suggestions are on, your last main set decides the weights next time.',
   infoDrop: 'Straight after a main set, lower the weight and keep going without resting. It’s saved, but never changes your targets.',
+  warmupsMove: 'Warm-ups follow your main weight',
+  warmupsMoveHelp: 'Each time, your warm-up weights are worked out from that day’s first main set. One warm-up is a bit over half of it. Two are about 40% and 60%. More of them climb evenly up to 75%.',
+  warmupsMoveOff: 'Turn this off to repeat the warm-ups from last time. It takes effect in your next workout.',
   infoAutofillOnce: 'It happens once for each, so later changes stay in their own set. Ticked sets never change.',
   infoRules: 'Each label has its own numbers. You can change them any time, even during a workout.',
   infoRulesOthers: 'If you turn on suggestions for any other label, it uses the {muscle} numbers.',
@@ -481,7 +485,7 @@ export const NAMES = {
   },
   fileParts: {
     exercises: 'exercises', images: 'images', templates: 'templates', sessions: 'sessions', bodyweight: 'bodyweight', meta: 'meta', 'body weight': 'body weight',
-    labels: 'labels', autofill: 'autofill', 'rest timer': 'rest timer', unit: 'unit', rule: 'targets', recovery: 'recovery', maintenance: 'maintenance', light: 'light', beginner: 'beginner help',
+    labels: 'labels', autofill: 'autofill', 'warm-ups': 'warm-ups', 'rest timer': 'rest timer', unit: 'unit', rule: 'targets', recovery: 'recovery', maintenance: 'maintenance', light: 'light', beginner: 'beginner help',
   },
 };
 
