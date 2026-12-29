@@ -15,7 +15,7 @@ import { bodyView } from './body-view.js';
 import { keepScreenOn, readySound, ringAlarm, stopAlarm } from './device.js';
 import { AT_BOTTOM, LIBRARY, loadFigure, musclePicture, paintFigure, spinToSee, positionAt, readyMade, recoveryMap, tiredness, shapeOf, showStill } from './library.js';
 
-const APP_VERSION = '1.36.0'; // Set by tests/stamp.js.
+const APP_VERSION = '1.37.0'; // Set by tests/stamp.js.
 const app = document.getElementById('app');
 const sheet = document.getElementById('sheet');
 const toastBox = document.getElementById('toast');
@@ -60,6 +60,13 @@ const DRAWINGS = {
 const button = (text, onclick, style = '') => h('button', { type: 'button', class: `button ${style}`, onclick }, text);
 const unitName = () => nameOf('units', unitNow());
 const detailsOf = ({ equipment, muscles }) => listOf([nameOf('equipment', equipment), ...muscles.map((m) => nameOf('muscles', m))]);
+// An exercise's muscles as main ones and helping ones, split as the recovery map counts them: by the moving picture, or
+// for an exercise without one, the first muscle picked is the main one.
+function muscleGroups({ drawing, muscles }) {
+  const works = readyMade(drawing)?.movement.works;
+  const isMain = (name, i) => (works ? Boolean(PARTS[name]?.some((part) => works[part]?.[0] === 'main')) : i === 0);
+  return [['mainMuscles', muscles.filter(isMain)], ['helpingMuscles', muscles.filter((name, i) => !isMain(name, i))]].filter(([, names]) => names.length);
+}
 const byId = (kind, id) => data[kind].find((r) => r.id === id);
 const exerciseOf = (item) => byId('exercises', item.exerciseId);
 const activeSession = () => data.sessions.find((s) => !s.finishedAt);
@@ -875,10 +882,10 @@ function showExercise(exercise) {
     fade = figure.glow(PARTS[name]);
     where.textContent = whereText(name);
   };
-  const muscles = moving && exercise.muscles.filter((name) => PARTS[name]);
-  const names = muscles?.length
-    ? [h('p', { class: 'muted names' }, nameOf('equipment', exercise.equipment), muscles.map((name) => [t('comma'), muscleLink(name, show)])), where]
-    : h('p', { class: 'muted' }, detailsOf(exercise));
+  // Main muscles and helping ones on a line each. Only those the moving picture can show are links.
+  const groups = muscleGroups(exercise).map(([label, muscles]) => h('p', {}, h('b', {}, t(label)),
+    muscles.map((name, i) => [i > 0 && t('comma'), moving && PARTS[name] ? muscleLink(name, show) : nameOf('muscles', name)])));
+  const names = [h('p', { class: 'muted' }, nameOf('equipment', exercise.equipment)), h('div', { class: 'muted names' }, groups), where];
   openSheet(exercise.name,
     names,
     exercise.pinned && h('p', { class: 'pinned' }, exercise.pinned),
@@ -1179,8 +1186,17 @@ function pickLabel(current, onPick, exercise = null, { title = t('chooseLabel'),
 }
 
 function exerciseRow(exercise, onclick) {
+  // In the list's everyday words, where two muscles can share one, so each is named once: under main if it's there.
+  const said = new Set();
+  const lines = muscleGroups(exercise).map(([label, muscles]) => {
+    const names = [...new Set(muscles.map((m) => nameOf('listMuscles', m)))].filter((n) => !said.has(n));
+    names.forEach((n) => said.add(n));
+    return names.length ? `${t(label)}${listOf(names)}` : null;
+  }).filter(Boolean);
+  const equipment = nameOf('equipment', exercise.equipment);
+  lines[0] = lines.length ? `${equipment} · ${lines[0]}` : equipment;
   return h('button', { type: 'button', class: 'row', onclick }, thumbnail(exercise),
-    h('span', { class: 'grow' }, h('strong', {}, exercise.name), h('span', { class: 'muted' }, listOf([nameOf('equipment', exercise.equipment), ...new Set(exercise.muscles.map((m) => nameOf('listMuscles', m)))]))));
+    h('span', { class: 'grow' }, h('strong', {}, exercise.name), lines.map((line) => h('span', { class: 'muted line' }, line))));
 }
 
 // A built-in exercise looks and works like any other, but is only saved once it is used or edited.
@@ -1207,38 +1223,58 @@ function listEntries(onPick, onRemove) {
     .sort(byName);
 }
 
-function searchableList(onPick, onRemove) {
+// What the list is narrowed to. The Exercises tab remembers it; choosing an exercise for something starts with everything.
+const noFilters = () => ({ areas: new Set(), equipment: new Set() });
+const tabFilters = noFilters();
+
+function searchableList(onPick, onRemove, chosen = noFilters()) {
   const entries = listEntries(onPick, onRemove);
   const list = h('div', { class: 'sections' });
-  const jumps = h('nav', { class: 'jumps', 'aria-label': t('jumpList') });
-  const fill = (text = '') => {
-    const words = text.toLowerCase().split(/\s+/).filter(Boolean);
-    const found = entries.filter((e) => { const all = [e.name, detailsOf(e), nameOf('sections', areaOf(e.muscles)), ...e.muscles.map((m) => `${nameOf('listMuscles', m)} ${nameOf('muscleSearch', m)}`)].join(' ').toLowerCase(); return words.every((w) => all.includes(w)); });
-    const headings = [];
+  const filtering = entries.length > 5;
+  let words = [];
+  // A row of buttons that stay lit. Several in one row add up, and both rows have to match.
+  const chips = [];
+  const row = (label, picked, choices, name) => {
+    for (const choice of picked) if (!choices.includes(choice)) picked.delete(choice); // Such as the last one with that equipment, now deleted
+    if (!filtering || choices.length < 2) { picked.clear(); return null; }
+    return h('div', { class: 'filters', role: 'group', 'aria-label': label }, choices.map((choice) => {
+      const chip = button(name(choice), () => { if (!picked.delete(choice)) picked.add(choice); fill(); });
+      chips.push(() => chip.setAttribute('aria-pressed', String(picked.has(choice))));
+      return chip;
+    }));
+  };
+  const has = (test) => entries.some(test);
+  const rows = [
+    row(t('filterEquipment'), chosen.equipment, EQUIPMENT.filter((kind) => has((e) => e.equipment === kind)), (kind) => nameOf('equipment', kind)),
+    row(t('filterAreas'), chosen.areas, Object.keys(AREAS).filter((area) => has((e) => areaOf(e.muscles) === area)), (area) => nameOf('sections', area)),
+  ];
+  const wanted = (picked, value) => !picked.size || picked.has(value);
+  const fill = () => {
+    chips.forEach((light) => light());
+    const found = entries.filter((e) => {
+      const all = [e.name, detailsOf(e), nameOf('sections', areaOf(e.muscles)), ...e.muscles.map((m) => `${nameOf('listMuscles', m)} ${nameOf('muscleSearch', m)}`)].join(' ').toLowerCase();
+      return words.every((w) => all.includes(w)) && wanted(chosen.areas, areaOf(e.muscles)) && wanted(chosen.equipment, e.equipment);
+    });
     list.replaceChildren(...[...Object.keys(AREAS), NO_SECTION].flatMap((area) => {
       const inArea = found.filter((e) => areaOf(e.muscles) === area);
       if (!inArea.length) return [];
-      const rows = (some) => h('div', { class: 'list' }, some.map((e) => e.row()));
+      const items = (some) => h('div', { class: 'list' }, some.map((e) => e.row()));
       const split = Object.entries(AREAS[area] || {});
       const parts = split.length > 1 ? split.flatMap(([part, muscles]) => {
         const some = inArea.filter((e) => muscles.includes(e.muscles[0]));
-        return some.length ? [h('h4', {}, nameOf('sections', part)), rows(some)] : [];
-      }) : [rows(inArea)];
-      const section = h('section', { 'aria-label': nameOf('sections', area) }, h('h3', {}, nameOf('sections', area)), parts);
-      if (area !== NO_SECTION) {
-        const jump = button(nameOf('sections', area), () => section.scrollIntoView({ block: 'start' }));
-        jump.setAttribute('aria-label', t('jumpTo', { area: nameOf('sections', area) }));
-        headings.push(jump);
-      }
-      return [section];
+        return some.length ? [h('h4', {}, nameOf('sections', part)), items(some)] : [];
+      }) : [items(inArea)];
+      return [h('section', { 'aria-label': nameOf('sections', area) }, h('h3', {}, nameOf('sections', area)), parts)];
     }));
-    // Only worth it on a long list that isn't already narrowed by a search.
-    jumps.replaceChildren(...(!text && found.length > 12 && headings.length > 1 ? headings : []));
-    if (!found.length) list.append(h('p', { class: 'muted' }, t(text ? 'noMatch' : 'noExercises')));
+    if (found.length) return;
+    const narrowed = chosen.areas.size || chosen.equipment.size;
+    list.append(h('p', { class: 'muted' }, t(words.length || narrowed ? 'noMatch' : 'noExercises')));
+    if (narrowed) list.append(button(t('clearFilters'), () => { chosen.areas.clear(); chosen.equipment.clear(); fill(); }, 'wide'));
   };
   fill();
-  const search = h('input', { class: 'search', type: 'search', placeholder: t('search'), 'aria-label': t('searchExercises'), autocomplete: 'off', oninput: (e) => fill(e.target.value) });
-  return [entries.length > 5 && search, jumps, list];
+  const search = h('input', { class: 'search', type: 'search', placeholder: t('search'), 'aria-label': t('searchExercises'), autocomplete: 'off',
+    oninput: (e) => { words = e.target.value.toLowerCase().split(/\s+/).filter(Boolean); fill(); } });
+  return [filtering && search, rows, list];
 }
 
 function pickExercise(title, onPick) {
@@ -1255,7 +1291,7 @@ function pickExercise(title, onPick) {
 function exercisesScreen() {
   // One with a moving picture opens that first. It has its own Edit button.
   const open = (e) => (readyMade(e.drawing) ? showExercise(e) : go(`exercise/${e.id}`));
-  return [topBar(t('tabExercises')), h('main', {}, button(t('createYourOwn'), () => go('exercise/new'), 'wide main'), searchableList(open, (e) => deleteExercise(e, refresh))), tabs('exercises')];
+  return [topBar(t('tabExercises')), h('main', {}, button(t('createYourOwn'), () => go('exercise/new'), 'wide main'), searchableList(open, (e) => deleteExercise(e, refresh), tabFilters)), tabs('exercises')];
 }
 
 // Shrinks a photo so that backups stay small enough to share.
