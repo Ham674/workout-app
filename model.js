@@ -336,7 +336,7 @@ export function judge(sets, aim) {
 const SAFE_EQUIPMENT = ['Machine', 'Cable', 'Bodyweight'];
 const SAFE = ['lateral-raise', 'front-raise', 'rear-delt-raise', 'upright-row', '-row', 'shrug', 'curl', 'kickback', 'calf-raise', 'side-bend', 'russian-twist'];
 // With a barbell, only the ones where it can simply be lowered back down
-const SAFE_BAR = ['upright-row'];
+const SAFE_BAR = ['upright-row', 'shrug'];
 export const safeToFail = ({ equipment, drawing = '' }) => SAFE_EQUIPMENT.includes(equipment) || (equipment === 'Dumbbell' && SAFE.some((end) => drawing.endsWith(end)))
   || (equipment === 'Barbell' && SAFE_BAR.some((end) => drawing.endsWith(end)));
 
@@ -352,10 +352,11 @@ export const WARMUP_WEIGHTS = {
   'dumbbell-wrist-curl': 2, 'dumbbell-reverse-wrist-curl': 1, 'dumbbell-reverse-curl': 2, 'dumbbell-crunch': 2, 'dumbbell-russian-twist': 2, 'dumbbell-side-bend': 4,
   // A light bar. A full-size one is 20 kg, too heavy for many people's first warm-up.
   'barbell-bench-press': 10, 'incline-barbell-bench-press': 10, 'decline-barbell-bench-press': 10, 'barbell-overhead-press': 10, 'barbell-upright-row': 10,
+  'barbell-deadlift': 10, 'bent-over-barbell-row': 10, 'barbell-shrug': 10,
 };
 const OWN_WARMUPS = { Dumbbell: 2, Barbell: 10, Kettlebell: 4, Machine: 5, Cable: 5 }; // For exercises people make themselves.
 // Where the light bar above says too much about how strong the exercise is next to the others.
-const COMPARED_AS = { 'barbell-overhead-press': 7, 'barbell-upright-row': 7 };
+const COMPARED_AS = { 'barbell-overhead-press': 7, 'barbell-upright-row': 7, 'barbell-deadlift': 15 };
 const compared = (key) => COMPARED_AS[key] || WARMUP_WEIGHTS[key];
 
 // How strong this person is next to those first weights, for each ready-made exercise they've found a weight for: { drawing, section, times }.

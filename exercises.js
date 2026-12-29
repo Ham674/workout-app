@@ -439,4 +439,36 @@ export const EXERCISES = {
       'Breathe in and lower slowly to your thighs.',
     ],
   },
+  'barbell-deadlift': {
+    name: 'Barbell deadlift', equipment: 'Barbell', muscles: ['Lower back', 'Glutes', 'Hamstrings', 'Quads', 'Traps', 'Forearms'],
+    main: 'lower back, glutes, hamstrings (back of thighs)', helping: 'front of thighs, traps, lats, inner thighs, forearms', ends: ['Down', 'Up'],
+    steps: [
+      'Stand with your feet hip-width apart and the bar over the middle of your feet. If the plates are small, raise the bar on blocks to mid-shin height.',
+      'Push your hips back and bend your knees until you can grip the bar just outside your legs. Flatten your back, chest up, arms straight.',
+      'Breathe in and tighten your stomach. Push the floor away, so your hips and chest rise together and the bar stays close to your legs.',
+      'Once the bar passes your knees, drive your hips forward and stand tall. Don’t lean back or shrug.',
+      'To lower, push your hips back first, then bend your knees once the bar is past them. Set it down gently.',
+      'If your back starts to round, stop the set and use less weight. If a rep won’t go up, just put the bar back down.',
+    ],
+  },
+  'bent-over-barbell-row': {
+    name: 'Bent-over barbell row', equipment: 'Barbell', muscles: ['Lats', 'Traps', 'Upper back', 'Biceps', 'Lower back'],
+    main: 'lats, middle of the traps', helping: 'upper back, back of shoulders, biceps, lower back', ends: ['Down', 'Up'],
+    steps: [
+      'Hold the bar with your palms facing you, hands just outside your legs, and stand up with it.',
+      'Bend your knees slightly and push your hips back until you are leaning well forward with a flat back. Let the bar hang at knee height.',
+      'Breathe out and pull your elbows up and back until the bar touches your lower ribs. Squeeze your shoulder blades together.',
+      'Breathe in and lower slowly until your arms are straight. Keep your back flat and still. If you have to swing, use less weight.',
+    ],
+  },
+  'barbell-shrug': {
+    name: 'Barbell shrug', equipment: 'Barbell', muscles: ['Traps', 'Forearms'],
+    main: 'upper traps', helping: 'middle of the traps, forearms', ends: ['Down', 'Up'],
+    steps: [
+      'Take the bar from a rack at mid-thigh height, hands just outside your legs, palms facing you. Stand tall with straight arms.',
+      'Breathe out and lift your shoulders straight up towards your ears. Don’t roll them or bend your elbows.',
+      'Hold for a second at the top, with your neck relaxed.',
+      'Breathe in and lower slowly until your shoulders are all the way down.',
+    ],
+  },
 };

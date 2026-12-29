@@ -141,6 +141,16 @@ const HIGH = 99.4; // Hip height, standing
 const round = (from, [a, b, c]) => (t) => from + t * (a + t * (b + t * c)), gentle = (from, to) => (t) => { const k = Math.max(0, Math.min(1, (t - from) / (to - from))); return k * k * k * (10 + k * (6 * k - 15)); };
 const PAST = gentle(0.3, 1), CHIN = round(13, [26.4, -53.2, 20.8]), OVER = pace(0.75, 0.49); // Past the forehead, the head comes back under the bar
 
+// The lean of the shins, the thighs and the back through a deadlift, in degrees from upright, from the floor (t = 0) to standing.
+// Each is a piece of one gentle curve: "from" below 0 or "to" above 1 means that it is already, or still, moving at that end.
+const during = (from, to) => { const k = gentle(from, to), a = k(0), b = k(1); return (t) => (k(t) - a) / (b - a); };
+const SHINS = during(-0.35, 0.65), THIGHS = during(-0.35, 1.35), TRUNK = during(-0.1, 1.35);
+const ROW = pace(0.8, 0.8);
+const PULLING = (t) => {
+  const s = degrees(blend(14.5, 1.5, SHINS(t))), h = degrees(blend(71.5, 10, THIGHS(t))), lean = blend(68.5, 0, TRUNK(t));
+  return { angle: degrees(90 + lean), hips: [4 + 47.9 * Math.sin(s) - 45.2 * Math.sin(h), 7.7 + 47.9 * Math.cos(s) + 45.2 * Math.cos(h)], look: degrees(-0.3 * lean), legs: { ankle: [4, 7.7, 14] } };
+};
+
 export const MOVEMENTS = {
   'dumbbell-bench-press': {
     alt: ['Dumbbells beside the chest, elbows bent', 'Arms straight, dumbbells above the shoulders'],
@@ -442,5 +452,26 @@ export const MOVEMENTS = {
     works: { 'Side shoulders': main(), 'Upper traps': help(0.9), 'Middle traps': help(0.6), 'Front shoulders': help(0.7), ...biceps(0.5), Brachialis: help(0.5), 'Outer forearm': help(0.35), Serratus: help(0.4) },
     arms: (t) => ({ bar: [20.2, 86.5 + 31.5 * t], wide: 31, grip: [0, 0, 1], elbow: turn([-0.2, 0, 1], [0.25, -0.35, 1])(t) }),
   },
+  // A deadlift from the floor. The arms hang straight down to the bar ("hang"), which stays over the middle of the foot, so it goes straight up.
+  // Its height follows from the legs and back: the shins come upright first, out of its way, and the hips drive forward once it is past the knees.
+  'barbell-deadlift': {
+    ...STANDING, view: { turn: 0.75, tilt: 0.25, box: [-96.4, -185.6, 214.9, 201.4] }, alt: ['Bar on the floor over the middle of the feet, hips back, back flat, arms straight', 'Standing tall, barbell in front of the thighs, arms straight'],
+    effort: { peak: 0.25, start: 0.85, end: 0.15 }, floor: [-60, 74], barbell: { plate: 22.5 },
+    works: { 'Lower back': main(), Glutes: main(0.9), 'Outer hamstrings': main(0.85), 'Inner hamstrings': main(0.85), 'Middle quads': help(0.8), 'Outer quads': help(0.8), 'Inner quads': help(0.8), 'Upper traps': help(0.5), 'Middle traps': help(0.5), Lats: help(0.4), Adductors: help(0.5), 'Inner forearm': help(0.5), 'Outer forearm': help(0.5) },
+    body: PULLING, arms: () => ({ hang: [15.2, 28], grip: [0, 0, 1] }),
+  },
+  // The arms start a little back from straight down, so the bar clears the knees and hangs over the feet, and it ends at the lower ribs
+  'bent-over-barbell-row': {
+    ...STANDING, alt: ['Leaning forward with a flat back, barbell hanging at knee height on straight arms', 'Elbows drawn back past the body, barbell touching the lower ribs'],
+    view: { turn: 0.8, tilt: 0.45, box: [-77.4, -154.7, 178.1, 166.9] }, barbell: { plate: 16 },
+    body: () => ({ angle: degrees(148), hips: [-14.5, 93.2], look: degrees(-16), legs: { ankle: [4, 7.7, 14] } }), floor: [-60, 84],
+    effort: RAISING, works: { ...ROWING, 'Lower back': help(0.9) },
+    arms: (t) => ({ bar: [19.5 - 5.5 * ROW(t), 56 + 41.5 * ROW(t)], wide: 28, grip: [0, 0, 1], elbow: turn([-0.3, 0, 1], [-1, 0.5, 0.6])(t), blade: DRAWN_BACK(t) }),
+  },
+  'barbell-shrug': {
+    ...STANDING, view: { turn: 1.1, tilt: 0.2, box: [-100, -193, 220, 206.3] }, alt: ['Standing, barbell in front of the thighs, arms straight', 'Shoulders lifted straight up towards the ears, arms still straight'],
+    effort: RAISING, barbell: { plate: 16 },
+    works: { 'Upper traps': main(), 'Middle traps': help(0.5), 'Inner forearm': help(0.4), 'Outer forearm': help(0.4) },
+    arms: (t) => ({ hang: [20.2, 25], grip: [0, 0, 1], blade: { up: 20 * t, back: 2 * t } }),
+  },
 };
-
