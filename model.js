@@ -96,6 +96,54 @@ export function matchingSet(last, sets, index) {
   return last.sets.filter((s) => s.type === type)[position] || null;
 }
 
+// ---------- Suggestions ----------
+
+// The rule Ham chose. The last normal set goes to failure and decides what happens next time.
+export const RULE = { upFrom: 12, downBelow: 8, aim: 12 };
+const STEPS = { Barbell: 2.5, 'Smith machine': 2.5, Dumbbell: 2, Kettlebell: 4, Machine: 5, Cable: 5 };
+export const usualStep = (equipment) => (Object.hasOwn(STEPS, equipment) ? STEPS[equipment] : 2.5);
+export const stepOf = (exercise) => exercise.step || usualStep(exercise.equipment);
+
+// Heavy gets suggestions and every other label repeats last time, until switched for one exercise.
+export const suggestsFor = (exercise, label) => (label === 'Heavy') !== (exercise.switched || []).includes(label);
+export function switchSuggestions(exercise, label) {
+  const others = (exercise.switched || []).filter((l) => l !== label);
+  exercise.switched = others.length === (exercise.switched || []).length ? [...others, label] : others;
+}
+
+// What to do with today's sets, or null with nothing to go on. `position` counts normal sets from 0.
+// With no weight to change, or none left to take off, it only gives the reps to beat.
+export function suggest(last, sets, step, rule = RULE) {
+  const before = last ? last.sets.filter((s) => s.type === 'normal') : [];
+  if (!before.length) return null;
+  const { reps } = before[before.length - 1];
+  const weights = before.slice(0, sets.filter((s) => s.type === 'normal').length).map((s) => s.weight);
+  const same = { change: 'same', reps };
+  if (!weights.length || weights.some((w) => !w)) return same;
+  const end = weights.length - 1;
+  const to = (change, position, by) => ({ change, reps, position, from: weights[position], weight: Math.round((weights[position] + by) * 1000) / 1000 });
+  if (reps < rule.downBelow) return weights[end] > step ? to('down', end, -step) : same;
+  if (reps < rule.upFrom) return same;
+  const top = Math.max(...weights);
+  const below = weights.findLastIndex((w) => w < top);
+  return to('up', below < 0 ? end : below, step);
+}
+
+// ---------- Rest timer ----------
+
+export const REST = { seconds: 60, auto: true, sound: true };
+export const showClock = (seconds) => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
+
+// "90", "1:30" and "1.30" all work. Returns seconds, or null.
+export function parseClock(text) {
+  const match = /^(?:(\d{1,2})[:.,])?(\d{1,3})$/.exec(String(text).trim());
+  if (!match || (match[1] && (match[2].length !== 2 || Number(match[2]) > 59))) return null;
+  const seconds = Number(match[1] || 0) * 60 + Number(match[2]);
+  return seconds >= 5 && seconds <= 3600 ? seconds : null;
+}
+
+// ---------- Filling in and changing a workout ----------
+
 // Fills every set that is not ticked. With no history, uses the first-time
 // numbers from the template if there are any, otherwise leaves blanks.
 export function fillSets(sets, last, firstTime = []) {
@@ -163,6 +211,7 @@ export function finishSession(session, countEverything) {
     item.sets = item.sets.filter(isLogged);
   }
   session.items = session.items.filter((i) => i.sets.length || i.note.trim());
+  delete session.rest;
   session.finishedAt = new Date().toISOString();
 }
 
@@ -249,6 +298,8 @@ function checkData(data) {
   for (const e of data.exercises) {
     if (!isText(e.name) || !isText(e.equipment) || !isText(e.pinned) || !isText(e.description) || !Array.isArray(e.muscles) || !e.muscles.every(isText)) bad('exercises');
     if (e.drawing !== undefined && !isText(e.drawing)) bad('exercises');
+    if (e.step !== undefined && !(isAmount(e.step) && e.step)) bad('exercises');
+    if (e.switched !== undefined && !(Array.isArray(e.switched) && e.switched.every(isText))) bad('exercises');
   }
   for (const i of data.images) {
     if (!known.has(i.exerciseId) || !isTime(i.addedAt) || !isText(i.data) || !/^data:image\/(jpeg|png|webp);base64,/.test(i.data)) bad('images');
@@ -261,9 +312,12 @@ function checkData(data) {
     if (!isDate(s.date) || !isTime(s.startedAt) || !(s.finishedAt === null || isTime(s.finishedAt))) bad('sessions');
     if (!isText(s.templateName) || !isText(s.notes)) bad('sessions');
     checkItems(s.items, 'sessions', true);
+    if (s.rest !== undefined && !(s.rest && Number.isFinite(s.rest.startedAt) && Number.isFinite(s.rest.endsAt))) bad('sessions');
   }
   if (data.sessions.filter((s) => !s.finishedAt).length > 1) bad('sessions');
   for (const w of data.bodyweight) if (!isDate(w.date) || !isAmount(w.weight)) bad('body weight');
   const labels = data.meta.find((m) => m.key === 'labels');
   if (labels && !(Array.isArray(labels.value) && labels.value.every(isText))) bad('labels');
+  const rest = data.meta.find((m) => m.key === 'rest');
+  if (rest && !(rest.value && Number.isInteger(rest.value.seconds) && rest.value.seconds > 0)) bad('rest timer');
 }

@@ -103,7 +103,26 @@ nav.tabs button[aria-current] { color: var(--ink); background: var(--chalk); }
 .tick svg { width: 30px; height: 30px; opacity: .35; }
 .tick[aria-pressed=true] { background: var(--green); border-color: var(--green); color: var(--ink); }
 .tick[aria-pressed=true] svg { opacity: 1; }
-.previous { grid-column: 2 / -1; margin-top: -4px; color: var(--dust); font-size: 16px; font-variant-numeric: tabular-nums; }
+.previous { grid-column: 2 / -1; margin-top: -4px; color: var(--dust); font-size: 16px; font-variant-numeric: tabular-nums; display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.previous:has(.suggestion) { grid-column: 1 / -1; }
+.advice { font-size: 17px; font-weight: 600; }
+.suggestion { flex: none; min-height: 48px; padding: 0 16px; border-radius: 12px; border: 2px solid var(--green); color: var(--green); font-size: 18px; font-weight: 700; white-space: nowrap; }
+.suggestion[aria-pressed=true] { background: var(--green); color: var(--ink); }
+.suggestion:disabled { opacity: .5; }
+
+.rest-setting { display: flex; align-items: center; justify-content: space-between; font-variant-numeric: tabular-nums; }
+.actions:has(.rest) { flex-wrap: wrap; }
+.rest { position: relative; flex: 1 0 100%; max-width: 630px; display: flex; gap: 8px; align-items: center; padding-top: 6px; }
+.rest-bar { position: absolute; inset: -4px 0 auto; height: 5px; border-radius: 3px; background: var(--green); transform-origin: left; }
+.rest-show { flex: 1; min-height: 54px; text-align: left; line-height: 1.1; }
+.rest-name { display: block; color: var(--dust); font-size: 15px; font-weight: 600; }
+.rest-time { font-size: 30px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.rest.over .rest-time, .rest.over .rest-name { color: var(--green); }
+.rest .button { flex: none; padding: 10px 14px; }
+.rest.over .rest-less { display: none; }
+.rest .rest-end { min-width: 72px; }
+.resting main { padding-bottom: calc(var(--bottom) + 184px); }
+.resting #toast { bottom: calc(var(--bottom) + 164px); }
 
 .field { display: grid; gap: 6px; }
 .field > span, fieldset legend { font-weight: 650; padding: 0; }

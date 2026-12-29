@@ -1,13 +1,14 @@
 // The screens. Rules about data are in model.js and saving is in storage.js.
 import * as store from './storage.js';
 import {
-  DEFAULT_LABELS, EQUIPMENT, MUSCLES, NO_SECTION, SECTIONS, SET_TYPES, copyTemplate, countSets, fillSets, finishSession, lastNote, lastTime,
-  localDate, makeBackup, matchingSet, newId, newSessionItem, newSet, newestFirst, parseReps, parseWeight, readFile, sectionOf,
-  showDate, showNumber, showSet, startSession, swapExercise,
+  DEFAULT_LABELS, EQUIPMENT, MUSCLES, NO_SECTION, REST, RULE, SECTIONS, SET_TYPES, copyTemplate, countSets, fillSets, finishSession, lastNote, lastTime,
+  localDate, makeBackup, matchingSet, newId, newSessionItem, newSet, newestFirst, parseClock, parseReps, parseWeight, readFile, sectionOf,
+  showClock, showDate, showNumber, showSet, startSession, stepOf, suggest, suggestsFor, swapExercise, switchSuggestions, usualStep,
 } from './model.js';
+import { beep, keepScreenOn, readySound } from './device.js';
 import { AT_BOTTOM, LIBRARY, loadFigure, musclePicture, paintFigure, positionAt, readyMade, shapeOf, showStill } from './library.js';
 
-const APP_VERSION = '1.14.1'; // Set by tests/stamp.js.
+const APP_VERSION = '1.15.0'; // Set by tests/stamp.js.
 const app = document.getElementById('app');
 const sheet = document.getElementById('sheet');
 const toastBox = document.getElementById('toast');
@@ -109,6 +110,7 @@ function render() {
   const screen = (SCREENS[name] || homeScreen)(id);
   if (!screen) { goInstead('home'); return; }
   app.replaceChildren(...screen);
+  followRest();
   window.scrollTo(0, 0);
 }
 
@@ -214,6 +216,7 @@ function routineScreen(id) {
             index > 0 && button('Move up', () => move(-1), 'wide'),
             index < routine.items.length - 1 && button('Move down', () => move(1), 'wide'),
             button('Change label', () => pickLabel(item.label, (label) => { item.label = label; redraw(); }), 'wide'),
+            suggestionSwitch(exercise, item.label, refresh),
             button('Swap exercise', () => pickExercise('Swap for', (e) => { item.exerciseId = e.id; item.sets.forEach((s) => { s.weight = null; s.reps = null; }); redraw(); }), 'wide'),
             button('Edit exercise', () => { closeSheet(); go(`exercise/${exercise.id}`); }, 'wide'),
             button('Remove from routine', () => { routine.items.splice(index, 1); redraw(); }, 'danger wide'))),
@@ -414,20 +417,60 @@ function amountBox(set, key, name, onChange) {
 
 const setHeadings = () => h('div', { class: 'set headings', 'aria-hidden': 'true' }, h('span', {}, 'Set'), h('span', {}, 'kg'), h('span', {}, 'Reps'));
 
-// One set. Pass `tick` during a workout; `last` shows last session's numbers.
-function setRow({ sets, index, changed, redraw, tick, last }) {
+const suggestionSwitch = (exercise, label, redraw) => {
+  const on = suggestsFor(exercise, label);
+  return button(`Turn ${on ? 'off' : 'on'} suggestions for ${label}`, () => {
+    switchSuggestions(exercise, label);
+    save('exercises', exercise);
+    redraw();
+    toast(on ? `${label} now repeats last time’s numbers.` : `${label} now gets suggestions.`);
+  }, 'wide');
+};
+
+function suggestionText({ change, reps, position, weight }) {
+  const did = `${plural(reps, 'rep')} on your last set last time.`;
+  if (change === 'up') return `${did} Set ${position + 1} can go up to ${showNumber(weight)} kg.`;
+  if (change === 'down') return `${did} Drop set ${position + 1} to ${showNumber(weight)} kg and aim for ${RULE.aim}.`;
+  return `${did} Same again, and try to beat it.`;
+}
+
+// The suggested weight for one set. A tap puts it in the box, and another tap puts last time's back.
+function suggestionButton(set, { from, weight }, name, box, changed) {
+  const chip = h('button', { type: 'button', class: 'suggestion', onclick: () => {
+    set.weight = set.weight === weight ? from : weight;
+    box.value = showNumber(set.weight);
+    box.removeAttribute('aria-invalid');
+    changed();
+  } });
+  const update = () => {
+    const used = set.weight === weight;
+    chip.textContent = `${used ? '✓' : weight > from ? '↑' : '↓'} ${showNumber(weight)} kg`;
+    chip.setAttribute('aria-pressed', String(used));
+    chip.setAttribute('aria-label', `${name}, use the suggested ${showNumber(weight)} kg`);
+    chip.disabled = set.done;
+  };
+  update();
+  return { chip, update };
+}
+
+// One set. During a workout `tick` is called when a set is ticked or unticked, `last` shows last session's
+// numbers and `advice` is the suggestion for this set.
+function setRow({ sets, index, changed: saveSet, redraw, tick, last, advice }) {
   const set = sets[index];
   const number = sets.slice(0, index + 1).filter((s) => s.type === set.type).length;
   const name = set.type === 'normal' ? `Set ${number}` : `${SET_TYPES[set.type]} ${number}`;
   const short = { normal: [number], warmup: ['W', h('small', {}, 'warm')], drop: ['D', h('small', {}, 'drop')] }[set.type];
   const match = matchingSet(last, sets, index);
+  const weightBox = amountBox(set, 'weight', name, () => changed());
+  const suggestion = advice && suggestionButton(set, advice, name, weightBox.querySelector('input'), () => changed());
+  const changed = () => { suggestion?.update(); saveSet(); };
   const row = h('div', { class: 'set', role: 'group', 'aria-label': name },
     h('button', { type: 'button', class: `kind ${set.type}`, 'aria-label': `${name}, change type or remove`, onclick: () => openSheet(name,
       Object.entries(SET_TYPES).map(([type, text]) => button(type === set.type ? `${text} ✓` : text, () => { set.type = type; redraw(); }, 'wide')),
       button('Remove set', () => { sets.splice(index, 1); redraw(); }, 'danger wide')) }, short),
-    amountBox(set, 'weight', name, changed),
+    weightBox,
     amountBox(set, 'reps', name, () => {
-      if (tick && set.done && set.reps === null) { set.done = false; row.querySelector('.tick').setAttribute('aria-pressed', 'false'); }
+      if (tick && set.done && set.reps === null) { set.done = false; row.querySelector('.tick').setAttribute('aria-pressed', 'false'); tick(set); }
       changed();
     }),
     tick && h('button', { type: 'button', class: 'tick', 'aria-pressed': String(set.done), 'aria-label': `${name} done`, onclick: (e) => {
@@ -435,9 +478,10 @@ function setRow({ sets, index, changed, redraw, tick, last }) {
       set.done = !set.done;
       e.currentTarget.setAttribute('aria-pressed', String(set.done));
       document.activeElement?.blur?.();
+      tick(set);
       changed();
     } }, drawing(DRAWINGS.tick)),
-    tick && h('p', { class: 'previous' }, match ? `Last time ${showSet(match)}` : last ? 'Not done last time' : 'No earlier numbers'));
+    tick && h('div', { class: 'previous' }, h('span', {}, match ? `Last time ${showSet(match)}` : last ? 'Not done last time' : 'No earlier numbers'), suggestion?.chip));
   return row;
 }
 
@@ -627,7 +671,17 @@ function exerciseForm(existing) {
   drawPhotos();
 
   const equipment = [...new Set([...EQUIPMENT, exercise.equipment])];
-  const select = h('select', { onchange: (e) => { exercise.equipment = e.target.value; changed(); } }, equipment.map((e) => h('option', { value: e }, e)));
+  const stepBox = h('input', { inputmode: 'decimal', autocomplete: 'off', value: showNumber(exercise.step), oninput: (e) => {
+    const step = parseWeight(e.target.value);
+    if (step) exercise.step = step; else delete exercise.step;
+    changed();
+  }, onblur: (e) => {
+    if (e.target.value.trim() && !exercise.step) toast('Use a number above 0, such as 2.5.');
+    e.target.value = showNumber(exercise.step);
+  } });
+  const showStep = () => { stepBox.placeholder = `${usualStep(exercise.equipment)}, the usual for this equipment`; };
+  showStep();
+  const select = h('select', { onchange: (e) => { exercise.equipment = e.target.value; showStep(); changed(); } }, equipment.map((e) => h('option', { value: e }, e)));
   select.value = exercise.equipment;
   const moving = h('select', { onchange: (e) => { if (e.target.value) exercise.drawing = e.target.value; else delete exercise.drawing; changed(); } },
     h('option', { value: '' }, 'None'), Object.entries(LIBRARY).map(([key, entry]) => h('option', { value: key }, entry.name)));
@@ -651,6 +705,7 @@ function exerciseForm(existing) {
           changed();
         },
       }, m)))),
+      h('label', { class: 'field' }, h('span', {}, 'Suggestions go up or down by (kg)'), stepBox),
       text('Pinned note', 'pinned', { placeholder: 'Always shown, such as seat position 4', rows: 2 }, 'textarea'),
       text('Description', 'description', { placeholder: 'How to do it', rows: 3 }, 'textarea'),
       h('div', { class: 'field' }, h('span', {}, 'Images'), photos, picker),
@@ -693,6 +748,8 @@ function sessionCards(session, live) {
   return session.items.map((item) => {
     const exercise = exerciseOf(item);
     const last = live ? lastTime(data.sessions, item.exerciseId, item.label) : null;
+    const advice = live && suggestsFor(exercise, item.label) ? suggest(last, item.sets, stepOf(exercise)) : null;
+    const advised = advice?.weight === undefined ? null : item.sets.filter((s) => s.type === 'normal')[advice.position];
     const note = live ? lastNote(data.sessions, item.exerciseId) : null;
     const removeItem = () => { session.items = session.items.filter((i) => i !== item); redraw(); };
     return h('section', { class: 'card', 'aria-label': exercise.name },
@@ -708,6 +765,7 @@ function sessionCards(session, live) {
           if (live) fillSets(item.sets, lastTime(data.sessions, item.exerciseId, label));
           redraw();
         }), 'wide'),
+        live && suggestionSwitch(exercise, item.label, refresh),
         button('Edit exercise', () => { closeSheet(); go(`exercise/${exercise.id}`); }, 'wide'),
         button('Remove exercise', () => {
           if (item.sets.some((s) => s.done) || item.note.trim()) askFirst(`Remove ${exercise.name}?`, 'Its logged sets and note in this session will be deleted.', 'Remove exercise', removeItem);
@@ -715,7 +773,10 @@ function sessionCards(session, live) {
         }, 'danger wide'))),
       permanentNotes(exercise),
       note && h('p', { class: 'last-note' }, h('b', {}, `Note from ${showDate(note.date)}, ${note.label}: `), note.note),
-      h('div', { class: live ? 'sets' : 'sets plain' }, setHeadings(), item.sets.map((set, index) => setRow({ sets: item.sets, index, changed, redraw, tick: live, last }))),
+      advice && h('p', { class: 'advice' }, suggestionText(advice)),
+      h('div', { class: live ? 'sets' : 'sets plain' }, setHeadings(), item.sets.map((set, index) => setRow({
+        sets: item.sets, index, changed, redraw, tick: live && ((s) => restAfter(session, s)), last, advice: set === advised ? advice : null,
+      }))),
       button('Add set', () => {
         const set = newSet();
         item.sets.push(set);
@@ -737,7 +798,7 @@ const addToSession = (session, live) => pickExercise('Add exercise', (exercise) 
   session.items.push(item);
   save('sessions', session);
   refresh();
-  app.querySelector('main').children[session.items.length - (live ? 1 : 0)]?.scrollIntoView({ block: 'center' });
+  app.querySelector('main').children[session.items.length]?.scrollIntoView({ block: 'center' });
 }));
 
 const workoutNote = (session) => h('label', { class: 'field' }, h('span', {}, 'Workout note'),
@@ -749,6 +810,113 @@ function showCount(session) {
   if (box) box.textContent = `${logged} of ${total} sets`;
 }
 
+// ---------- Rest timer ----------
+
+// The end time is saved with the workout, so the timer is still right after the app was closed or the phone locked.
+const restSettings = () => ({ ...REST, ...data.meta.find((m) => m.key === 'rest')?.value });
+const LONG_OVER = 10 * 60; // Seconds after the end when it stops showing.
+let restTicker;
+let ringsAt = null; // The end being waited for, so each rest sounds once.
+
+function setRest(session, rest) {
+  if (rest) session.rest = rest; else delete session.rest;
+  save('sessions', session);
+  followRest();
+}
+
+function startRest(session, setId = null) {
+  const now = Date.now();
+  setRest(session, { setId, startedAt: now, endsAt: now + restSettings().seconds * 1000 });
+}
+
+function restAfter(session, set) {
+  if (set.done && restSettings().auto) { readySound(); startRest(session, set.id); }
+  else if (!set.done && session.rest?.setId === set.id) setRest(session, null);
+}
+
+function followRest() {
+  clearInterval(restTicker);
+  if (showRest()) restTicker = setInterval(() => { if (!showRest()) clearInterval(restTicker); }, 250);
+}
+
+// Draws the timer and returns whether there is still something to follow.
+function showRest() {
+  const rest = activeSession()?.rest;
+  const left = rest ? Math.ceil((rest.endsAt - Date.now()) / 1000) : 0;
+  const showing = Boolean(rest) && left > -LONG_OVER;
+  const strip = app.querySelector('.rest');
+  const resting = showing && left > 0;
+  document.body.classList.toggle('resting', showing && Boolean(strip));
+  keepScreenOn(resting);
+  if (strip) {
+    strip.hidden = !showing;
+    strip.classList.toggle('over', !resting);
+    const put = (style, text) => { const box = strip.querySelector(style); if (box.textContent !== text) box.textContent = text; };
+    put('.rest-name', resting ? 'Rest' : 'Rest over');
+    put('.rest-time', resting ? showClock(left) : `+${showClock(-left)}`);
+    put('.rest-end', resting ? 'Skip' : 'Close');
+    strip.querySelector('.rest-bar').style.transform = `scaleX(${resting ? Math.min(1, (rest.endsAt - Date.now()) / Math.max(1, rest.endsAt - rest.startedAt)) : 0})`;
+  }
+  if (resting) ringsAt = rest.endsAt;
+  else if (rest && ringsAt === rest.endsAt) {
+    ringsAt = null;
+    if (left > -3) { // Not when the phone was locked and the rest ended a while ago.
+      if (restSettings().sound) beep();
+      if (!strip || sheet.open) toast('Rest over.');
+    }
+  } else ringsAt = null;
+  return showing;
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden && data) followRest(); });
+
+function restStrip(session) {
+  const add = (seconds) => {
+    if (!session.rest) return;
+    readySound();
+    const now = Date.now();
+    setRest(session, { ...session.rest, endsAt: Math.max(now, Math.max(now, session.rest.endsAt) + seconds * 1000) });
+  };
+  return h('div', { class: 'rest', role: 'group', 'aria-label': 'Rest timer', hidden: true },
+    h('span', { class: 'rest-bar', 'aria-hidden': 'true' }),
+    h('button', { type: 'button', class: 'rest-show', 'aria-label': 'Rest timer settings', onclick: () => restSheet(session) },
+      h('span', { class: 'rest-name' }), h('span', { class: 'rest-time', role: 'timer' })),
+    h('button', { type: 'button', class: 'button rest-less', 'aria-label': '15 seconds less', onclick: () => add(-15) }, '−15'),
+    h('button', { type: 'button', class: 'button', 'aria-label': '15 seconds more', onclick: () => add(15) }, '+15'),
+    h('button', { type: 'button', class: 'button rest-end', onclick: () => setRest(session, null) }));
+}
+
+function restSheet(session) {
+  const settings = restSettings();
+  const keep = (changes) => {
+    const record = { key: 'rest', value: { ...settings, ...changes } };
+    data.meta = [...data.meta.filter((m) => m.key !== 'rest'), record];
+    save('meta', record);
+  };
+  const choose = (seconds) => {
+    keep({ seconds });
+    const { rest } = session;
+    if (rest && rest.endsAt > Date.now()) setRest(session, { ...rest, endsAt: Math.max(Date.now(), rest.startedAt + seconds * 1000) });
+    refresh();
+    toast(`Rest is now ${showClock(seconds)}.`);
+  };
+  const box = h('input', { autocomplete: 'off', enterkeyhint: 'done', placeholder: 'For example, 1:15 or 75' });
+  const setting = (key, text) => button(`${text}: ${settings[key] ? 'On' : 'Off'}`, () => { keep({ [key]: !settings[key] }); restSheet(session); }, 'wide');
+  openSheet('Rest timer',
+    h('div', { class: 'three' }, [30, 60, 90, 120, 180, 300].map((s) => h('button', {
+      type: 'button', class: 'button', 'aria-pressed': String(s === settings.seconds), onclick: () => choose(s),
+    }, showClock(s)))),
+    h('label', { class: 'field' }, h('span', {}, 'Another length'), box),
+    button('Use this length', () => {
+      const seconds = parseClock(box.value);
+      if (!seconds) { toast('Use minutes and seconds, such as 1:15.'); box.focus(); return; }
+      choose(seconds);
+    }, 'wide'),
+    setting('auto', 'Start when a set is ticked'),
+    setting('sound', 'Sound at the end'),
+    button('Start a rest now', () => { readySound(); closeSheet(); startRest(session); }, 'main wide'),
+    h('p', { class: 'hint' }, 'The screen stays on while you rest. If you lock the phone there is no sound, but the time is right when you come back.'));
+}
+
 function workoutScreen() {
   const session = activeSession();
   if (!session) return null;
@@ -757,13 +925,15 @@ function workoutScreen() {
   bar.querySelector('button').replaceWith(h('button', { type: 'button', class: 'icon', 'aria-label': 'Home', onclick: () => go('home') }, '‹'));
   return [
     bar,
-    h('main', {}, sessionCards(session, true), workoutNote(session),
+    h('main', {},
+      h('button', { type: 'button', class: 'button wide rest-setting', onclick: () => restSheet(session) }, h('span', {}, 'Rest timer'), h('span', {}, showClock(restSettings().seconds))),
+      sessionCards(session, true), workoutNote(session),
       button('Discard workout', () => askFirst('Discard this workout?', 'Everything logged in it will be deleted. This can’t be undone.', 'Discard workout', () => {
         data.sessions = data.sessions.filter((s) => s !== session);
         quiet(store.remove('sessions', session.id));
         go('home');
       }), 'danger wide')),
-    h('div', { class: 'actions' }, button('Add exercise', () => addToSession(session, true)), button('Finish', () => askToFinish(session), 'main')),
+    h('div', { class: 'actions' }, restStrip(session), button('Add exercise', () => addToSession(session, true)), button('Finish', () => askToFinish(session), 'main')),
   ];
 }
 
