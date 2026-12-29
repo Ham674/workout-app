@@ -5,7 +5,7 @@
 export const EXERCISES = {
   'dumbbell-bench-press': {
     name: 'Dumbbell bench press', equipment: 'Dumbbell', muscles: ['Chest', 'Shoulders', 'Triceps'],
-    main: 'chest', helping: 'front of shoulders, triceps', ends: ['Down', 'Up'],
+    main: 'pecs', helping: 'front delts, triceps', ends: ['Down', 'Up'],
     steps: [
       'Lie back with a dumbbell in each hand, feet flat on the floor and shoulder blades pulled back and down.',
       'Start with your arms straight, the dumbbells above your shoulders and your palms facing your feet.',
@@ -15,7 +15,7 @@ export const EXERCISES = {
   },
   'incline-dumbbell-press': {
     name: 'Incline dumbbell press', equipment: 'Dumbbell', muscles: ['Chest', 'Shoulders', 'Triceps'],
-    main: 'chest, mostly the upper part', helping: 'front of shoulders, triceps', ends: ['Down', 'Up'],
+    main: 'pecs, mostly the upper part', helping: 'front delts, triceps', ends: ['Down', 'Up'],
     steps: [
       'Set the bench to about 30 degrees. Sit back with your feet flat on the floor and your shoulder blades pulled back.',
       'Start with your arms straight, the dumbbells above your shoulders and your palms facing your feet.',
@@ -25,7 +25,7 @@ export const EXERCISES = {
   },
   'neutral-grip-dumbbell-press': {
     name: 'Neutral-grip dumbbell press', equipment: 'Dumbbell', muscles: ['Chest', 'Triceps', 'Shoulders'],
-    main: 'chest', helping: 'triceps, front of shoulders', ends: ['Down', 'Up'],
+    main: 'pecs', helping: 'triceps, front delts', ends: ['Down', 'Up'],
     steps: [
       'Lie back with your feet flat on the floor and your shoulder blades pulled back and down.',
       'Start with your arms straight above your chest and your palms facing each other.',
@@ -35,7 +35,7 @@ export const EXERCISES = {
   },
   'decline-dumbbell-press': {
     name: 'Decline dumbbell press', equipment: 'Dumbbell', muscles: ['Chest', 'Triceps', 'Shoulders'],
-    main: 'chest, mostly the lower part', helping: 'triceps, front of shoulders', ends: ['Down', 'Up'],
+    main: 'pecs, mostly the lower part', helping: 'triceps, front delts', ends: ['Down', 'Up'],
     steps: [
       'Set the bench to a slight decline, about 15 to 30 degrees. Hook your legs under the pad before you lie back.',
       'Start with your arms straight, the dumbbells above your chest and your palms facing your feet.',
@@ -45,27 +45,27 @@ export const EXERCISES = {
   },
   'dumbbell-flyes': {
     name: 'Dumbbell flyes', equipment: 'Dumbbell', muscles: ['Chest', 'Shoulders'],
-    main: 'chest', helping: 'front of shoulders, biceps', ends: ['Open', 'Together'],
+    main: 'pecs', helping: 'front delts, biceps', ends: ['Open', 'Together'],
     steps: [
       'Lie back with your feet flat on the floor. Hold the dumbbells above your chest, palms facing each other.',
       'Bend your elbows slightly and keep that same bend throughout.',
       'Breathe in and open your arms in a wide arc until the dumbbells are level with your chest, no lower.',
-      'Breathe out and squeeze your chest to bring them back together along the same arc.',
+      'Breathe out and squeeze your pecs to bring them back together along the same arc.',
     ],
   },
   'incline-dumbbell-flyes': {
     name: 'Incline dumbbell flyes', equipment: 'Dumbbell', muscles: ['Chest', 'Shoulders'],
-    main: 'chest, mostly the upper part', helping: 'front of shoulders, biceps', ends: ['Open', 'Together'],
+    main: 'pecs, mostly the upper part', helping: 'front delts, biceps', ends: ['Open', 'Together'],
     steps: [
       'Set the bench to about 30 degrees. Sit back with your feet flat and the dumbbells above your chest, palms facing each other.',
       'Bend your elbows slightly and keep that same bend throughout.',
       'Breathe in and open your arms in a wide arc until the dumbbells are level with your chest, no lower.',
-      'Breathe out and squeeze your chest to bring them back together along the same arc.',
+      'Breathe out and squeeze your pecs to bring them back together along the same arc.',
     ],
   },
   'dumbbell-pullover': {
     name: 'Dumbbell pullover', equipment: 'Dumbbell', muscles: ['Chest', 'Lats', 'Triceps'],
-    main: 'chest', helping: 'lats, triceps, back of shoulders', ends: ['Behind', 'Above'],
+    main: 'pecs', helping: 'lats, triceps, rear delts', ends: ['Behind', 'Above'],
     steps: [
       'Lie along the bench with your feet flat on the floor. Hold one dumbbell upright in both hands, just under its top end.',
       'Start with it above your chest, arms almost straight.',
@@ -75,7 +75,7 @@ export const EXERCISES = {
   },
   'dumbbell-shoulder-press': {
     name: 'Dumbbell shoulder press', equipment: 'Dumbbell', muscles: ['Shoulders', 'Triceps'],
-    main: 'front and side of shoulders', helping: 'triceps, upper traps, upper chest', ends: ['Down', 'Up'],
+    main: 'front and side delts', helping: 'triceps, upper traps, upper pecs', ends: ['Down', 'Up'],
     steps: [
       'Set the back of the bench almost upright. Sit back against it with your feet flat on the floor.',
       'Hold the dumbbells beside your ears, palms facing forward, with your elbows slightly in front of your body.',
@@ -85,7 +85,7 @@ export const EXERCISES = {
   },
   'arnold-press': {
     name: 'Arnold press', equipment: 'Dumbbell', muscles: ['Shoulders', 'Triceps'],
-    main: 'front and side of shoulders', helping: 'triceps, upper traps, upper chest', ends: ['Down', 'Up'],
+    main: 'front and side delts', helping: 'triceps, upper traps, upper pecs', ends: ['Down', 'Up'],
     steps: [
       'Sit back against an almost upright bench with your feet flat on the floor.',
       'Hold the dumbbells in front of your shoulders with your elbows bent and your palms facing you.',
@@ -95,7 +95,7 @@ export const EXERCISES = {
   },
   'dumbbell-lateral-raise': {
     name: 'Dumbbell lateral raise', equipment: 'Dumbbell', muscles: ['Shoulders', 'Traps'],
-    main: 'side of shoulders', helping: 'traps, front and back of shoulders', ends: ['Down', 'Up'],
+    main: 'side delts', helping: 'traps, front and rear delts', ends: ['Down', 'Up'],
     steps: [
       'Stand tall with a dumbbell at each side, palms facing your body and elbows slightly bent.',
       'Breathe out and raise your arms out to the sides, leading with your elbows.',
@@ -105,7 +105,7 @@ export const EXERCISES = {
   },
   'dumbbell-front-raise': {
     name: 'Dumbbell front raise', equipment: 'Dumbbell', muscles: ['Shoulders'],
-    main: 'front of shoulders', helping: 'upper chest, side of shoulders, traps', ends: ['Down', 'Up'],
+    main: 'front delts', helping: 'upper pecs, side delts, traps', ends: ['Down', 'Up'],
     steps: [
       'Stand tall with the dumbbells in front of your thighs, palms facing your legs and elbows slightly bent.',
       'Breathe out and raise both arms straight out in front of you.',
@@ -115,7 +115,7 @@ export const EXERCISES = {
   },
   'dumbbell-rear-delt-raise': {
     name: 'Dumbbell rear delt raise', equipment: 'Dumbbell', muscles: ['Shoulders', 'Upper back'],
-    main: 'back of shoulders', helping: 'middle of the traps, upper back, side of shoulders', ends: ['Down', 'Up'],
+    main: 'rear delts', helping: 'middle traps, infraspinatus, side delts', ends: ['Down', 'Up'],
     steps: [
       'Bend your knees slightly and lean forward from your hips with a flat back.',
       'Let the dumbbells hang under your shoulders, palms facing each other and elbows slightly bent.',
@@ -125,7 +125,7 @@ export const EXERCISES = {
   },
   'dumbbell-upright-row': {
     name: 'Dumbbell upright row', equipment: 'Dumbbell', muscles: ['Shoulders', 'Traps', 'Biceps'],
-    main: 'side of shoulders', helping: 'traps, front of shoulders, biceps', ends: ['Down', 'Up'],
+    main: 'side delts', helping: 'traps, front delts, biceps', ends: ['Down', 'Up'],
     steps: [
       'Stand tall with the dumbbells in front of your thighs, palms facing your legs.',
       'Breathe out and lift your elbows up and out to the sides, keeping the dumbbells close to your body.',
@@ -135,7 +135,7 @@ export const EXERCISES = {
   },
   'one-arm-dumbbell-row': {
     name: 'One-arm dumbbell row', equipment: 'Dumbbell', muscles: ['Lats', 'Traps', 'Upper back', 'Biceps'],
-    main: 'lats, middle of the traps', helping: 'upper back, back of shoulders, biceps', ends: ['Down', 'Up'],
+    main: 'lats, middle traps', helping: 'teres major, infraspinatus, rear delts, biceps', ends: ['Down', 'Up'],
     steps: [
       'Put your left hand and left knee on a bench, with your right foot on the floor and your back flat.',
       'Let the dumbbell hang straight down from your right shoulder, palm facing your body.',
@@ -145,7 +145,7 @@ export const EXERCISES = {
   },
   'bent-over-dumbbell-row': {
     name: 'Bent-over dumbbell row', equipment: 'Dumbbell', muscles: ['Lats', 'Traps', 'Upper back', 'Biceps', 'Lower back'],
-    main: 'lats, middle of the traps', helping: 'upper back, back of shoulders, biceps, lower back', ends: ['Down', 'Up'],
+    main: 'lats, middle traps', helping: 'teres major, infraspinatus, rear delts, biceps, erectors', ends: ['Down', 'Up'],
     steps: [
       'Bend your knees slightly and push your hips back until you are leaning well forward, with a flat back.',
       'Let the dumbbells hang straight down, palms facing each other.',
@@ -155,7 +155,7 @@ export const EXERCISES = {
   },
   'chest-supported-dumbbell-row': {
     name: 'Chest-supported dumbbell row', equipment: 'Dumbbell', muscles: ['Lats', 'Traps', 'Upper back', 'Biceps'],
-    main: 'lats, middle of the traps', helping: 'upper back, back of shoulders, biceps', ends: ['Down', 'Up'],
+    main: 'lats, middle traps', helping: 'teres major, infraspinatus, rear delts, biceps', ends: ['Down', 'Up'],
     steps: [
       'Set the bench to about 40 degrees. Lie with your chest on it, your head above the top and the balls of your feet on the floor.',
       'Let the dumbbells hang straight down, palms facing each other.',
@@ -165,7 +165,7 @@ export const EXERCISES = {
   },
   'dumbbell-shrug': {
     name: 'Dumbbell shrug', equipment: 'Dumbbell', muscles: ['Traps', 'Forearms'],
-    main: 'upper traps', helping: 'middle of the traps, forearms', ends: ['Down', 'Up'],
+    main: 'upper traps', helping: 'middle traps, forearms', ends: ['Down', 'Up'],
     steps: [
       'Stand tall with a dumbbell at each side, palms facing your body and arms straight.',
       'Breathe out and lift your shoulders straight up towards your ears. Don’t roll them or bend your elbows.',
@@ -175,7 +175,7 @@ export const EXERCISES = {
   },
   'dumbbell-biceps-curl': {
     name: 'Dumbbell biceps curl', equipment: 'Dumbbell', muscles: ['Biceps', 'Forearms'],
-    main: 'biceps', helping: 'outer forearms, front of shoulders', ends: ['Down', 'Up'],
+    main: 'biceps', helping: 'outer forearms, front delts', ends: ['Down', 'Up'],
     steps: [
       'Stand tall with a dumbbell at each side, arms straight and palms facing your body.',
       'Breathe out and bend your elbows to lift the dumbbells straight up, turning your palms up as they pass your thighs. Keep your upper arms still.',
@@ -185,7 +185,7 @@ export const EXERCISES = {
   },
   'dumbbell-hammer-curl': {
     name: 'Dumbbell hammer curl', equipment: 'Dumbbell', muscles: ['Biceps', 'Forearms'],
-    main: 'biceps, and the brachialis underneath them', helping: 'outer forearms, front of shoulders', ends: ['Down', 'Up'],
+    main: 'biceps, and the brachialis underneath them', helping: 'outer forearms, front delts', ends: ['Down', 'Up'],
     steps: [
       'Stand tall with a dumbbell at each side, arms straight and palms facing your body.',
       'Breathe out and bend your elbows to lift the dumbbells, keeping your palms facing each other the whole way.',
@@ -225,7 +225,7 @@ export const EXERCISES = {
   },
   'overhead-dumbbell-triceps-extension': {
     name: 'Overhead dumbbell triceps extension', equipment: 'Dumbbell', muscles: ['Triceps', 'Shoulders'],
-    main: 'triceps, with a long stretch', helping: 'shoulders, to hold your arms up', ends: ['Down', 'Up'],
+    main: 'triceps, with a long stretch', helping: 'front and side delts, to hold your arms up', ends: ['Down', 'Up'],
     steps: [
       'Sit tall with your feet flat. Hold one dumbbell upright, both palms flat under the top plate and your thumbs round the handle.',
       'Start with your arms straight overhead and the dumbbell just behind your head.',
@@ -245,7 +245,7 @@ export const EXERCISES = {
   },
   'dumbbell-triceps-kickback': {
     name: 'Dumbbell triceps kickback', equipment: 'Dumbbell', muscles: ['Triceps', 'Shoulders'],
-    main: 'triceps', helping: 'back of shoulders, lower back', ends: ['Down', 'Up'],
+    main: 'triceps', helping: 'rear delts, erectors', ends: ['Down', 'Up'],
     steps: [
       'Put your left hand and left knee on a bench, with your right foot on the floor and your back flat.',
       'Lift your right elbow until your upper arm is level with your body. Let your forearm hang straight down, palm facing in.',
@@ -256,7 +256,7 @@ export const EXERCISES = {
   // Legs. "Thighs" at the front are the quads.
   'dumbbell-squat': {
     name: 'Dumbbell squat', equipment: 'Dumbbell', muscles: ['Quads', 'Glutes', 'Adductors', 'Hamstrings'],
-    main: 'quads (front of thighs), glutes', helping: 'inner thighs, hamstrings, lower back', ends: ['Down', 'Up'],
+    main: 'quads (front of thighs), glutes', helping: 'adductors, hamstrings, erectors', ends: ['Down', 'Up'],
     steps: [
       'Stand with your feet shoulder-width apart, toes turned out a little, a dumbbell at each side.',
       'Breathe in, sit your hips back and bend your knees. Keep your chest up, your back flat and your knees in line with your toes.',
@@ -266,7 +266,7 @@ export const EXERCISES = {
   },
   'goblet-squat': {
     name: 'Goblet squat', equipment: 'Dumbbell', muscles: ['Quads', 'Glutes', 'Adductors', 'Core'],
-    main: 'quads (front of thighs), glutes', helping: 'inner thighs, hamstrings, lower back, abs', ends: ['Down', 'Up'],
+    main: 'quads (front of thighs), glutes', helping: 'adductors, hamstrings, erectors, abs', ends: ['Down', 'Up'],
     steps: [
       'Hold one dumbbell upright close to your chest, both palms under the top plate. Stand a little wider than your hips, toes turned out.',
       'Breathe in and squat down between your hips, chest up. Your elbows go down inside your knees.',
@@ -276,7 +276,7 @@ export const EXERCISES = {
   },
   'dumbbell-romanian-deadlift': {
     name: 'Dumbbell Romanian deadlift', equipment: 'Dumbbell', muscles: ['Hamstrings', 'Glutes', 'Lower back', 'Adductors'],
-    main: 'hamstrings (back of thighs), glutes', helping: 'lower back, inner thighs, forearms', ends: ['Down', 'Up'],
+    main: 'hamstrings (back of thighs), glutes', helping: 'erectors, adductors, forearms', ends: ['Down', 'Up'],
     steps: [
       'Stand with your feet hip-width apart, dumbbells in front of your thighs, palms facing you and knees slightly bent.',
       'Breathe in and push your hips straight back. Keep your back flat and the dumbbells close to your legs.',
@@ -286,7 +286,7 @@ export const EXERCISES = {
   },
   'dumbbell-bulgarian-split-squat': {
     name: 'Dumbbell Bulgarian split squat', equipment: 'Dumbbell', muscles: ['Quads', 'Glutes', 'Hamstrings', 'Adductors'],
-    main: 'quads and glutes of the front leg', helping: 'hamstrings, side of the hip, inner thigh', ends: ['Down', 'Up'],
+    main: 'quads and glutes of the front leg', helping: 'hamstrings, side glutes, adductors', ends: ['Down', 'Up'],
     steps: [
       'Stand a long step in front of a bench with a dumbbell at each side. Rest the top of your back foot on the bench.',
       'Breathe in and bend your front knee to lower straight down, leaning forward only slightly.',
@@ -296,7 +296,7 @@ export const EXERCISES = {
   },
   'dumbbell-reverse-lunge': {
     name: 'Dumbbell reverse lunge', equipment: 'Dumbbell', muscles: ['Quads', 'Glutes', 'Hamstrings', 'Adductors'],
-    main: 'quads and glutes of the front leg', helping: 'hamstrings, side of the hip, inner thigh', ends: ['Down', 'Up'],
+    main: 'quads and glutes of the front leg', helping: 'hamstrings, side glutes, adductors', ends: ['Down', 'Up'],
     steps: [
       'Stand tall with your feet hip-width apart and a dumbbell at each side.',
       'Breathe in and take a long step back onto the ball of your foot. Lower until both knees are bent to about 90 degrees.',
@@ -306,7 +306,7 @@ export const EXERCISES = {
   },
   'dumbbell-hip-thrust': {
     name: 'Dumbbell hip thrust', equipment: 'Dumbbell', muscles: ['Glutes', 'Hamstrings', 'Quads', 'Adductors'],
-    main: 'glutes', helping: 'hamstrings, quads, inner thighs, lower back', ends: ['Down', 'Up'],
+    main: 'glutes', helping: 'hamstrings, quads, adductors, erectors', ends: ['Down', 'Up'],
     steps: [
       'Sit on the floor with the bottom of your shoulder blades against a bench, feet flat. Rest a dumbbell across your hips and hold it there.',
       'Breathe out and push through your heels to lift your hips.',
@@ -346,7 +346,7 @@ export const EXERCISES = {
   },
   'dumbbell-reverse-curl': {
     name: 'Dumbbell reverse curl', equipment: 'Dumbbell', muscles: ['Forearms', 'Biceps'],
-    main: 'outer forearms, brachialis (under the biceps)', helping: 'biceps, front shoulders', ends: ['Down', 'Up'],
+    main: 'outer forearms, brachialis (under the biceps)', helping: 'biceps, front delts', ends: ['Down', 'Up'],
     steps: [
       'Stand tall with the dumbbells in front of your thighs, palms facing your legs, elbows close to your sides.',
       'Breathe out and curl the weights up, palms facing down and wrists straight. Keep your upper arms still.',
@@ -377,7 +377,7 @@ export const EXERCISES = {
   },
   'dumbbell-side-bend': {
     name: 'Dumbbell side bend', equipment: 'Dumbbell', muscles: ['Core', 'Lower back'],
-    main: 'obliques on the side without the dumbbell', helping: 'abs, lower back', ends: ['Down', 'Up'],
+    main: 'obliques on the side without the dumbbell', helping: 'abs, erectors', ends: ['Down', 'Up'],
     steps: [
       'Stand with your feet hip-width apart, one dumbbell at your side and your other hand behind your head.',
       'Breathe in and bend slowly sideways towards the dumbbell, letting it slide down beside your thigh.',
@@ -387,7 +387,7 @@ export const EXERCISES = {
   },
   'barbell-bench-press': {
     name: 'Barbell bench press', equipment: 'Barbell', muscles: ['Chest', 'Shoulders', 'Triceps'],
-    main: 'chest', helping: 'front of shoulders, triceps', ends: ['Down', 'Up'],
+    main: 'pecs', helping: 'front delts, triceps', ends: ['Down', 'Up'],
     steps: [
       'Set safety pins just below chest height, or ask someone to spot you. Failing a rep without either can trap you under the bar.',
       'Lie with your eyes under the bar, feet flat and shoulder blades pulled back and down. Grip wider than your shoulders, thumbs wrapped round the bar.',
@@ -398,7 +398,7 @@ export const EXERCISES = {
   },
   'incline-barbell-bench-press': {
     name: 'Incline barbell bench press', equipment: 'Barbell', muscles: ['Chest', 'Shoulders', 'Triceps'],
-    main: 'chest, mostly the upper part', helping: 'front of shoulders, triceps', ends: ['Down', 'Up'],
+    main: 'pecs, mostly the upper part', helping: 'front delts, triceps', ends: ['Down', 'Up'],
     steps: [
       'Set the bench to about 30 degrees. Set safety pins just below chest height, or ask someone to spot you.',
       'Sit back with your feet flat and shoulder blades pulled back. Grip wider than your shoulders, thumbs wrapped round the bar.',
@@ -409,7 +409,7 @@ export const EXERCISES = {
   },
   'decline-barbell-bench-press': {
     name: 'Decline barbell bench press', equipment: 'Barbell', muscles: ['Chest', 'Triceps', 'Shoulders'],
-    main: 'chest, mostly the lower part', helping: 'triceps, front of shoulders', ends: ['Down', 'Up'],
+    main: 'pecs, mostly the lower part', helping: 'triceps, front delts', ends: ['Down', 'Up'],
     steps: [
       'Set the bench to a slight decline, about 15 to 30 degrees. Ask someone to spot you, or set safety pins just below chest height.',
       'Hook your legs under the pad before you lie back. Grip wider than your shoulders, thumbs wrapped round the bar.',
@@ -420,7 +420,7 @@ export const EXERCISES = {
   },
   'barbell-overhead-press': {
     name: 'Barbell overhead press', equipment: 'Barbell', muscles: ['Shoulders', 'Triceps'],
-    main: 'front and side of shoulders', helping: 'triceps, upper traps, upper chest', ends: ['Down', 'Up'],
+    main: 'front and side delts', helping: 'triceps, upper traps, upper pecs', ends: ['Down', 'Up'],
     steps: [
       'Set the bar in a rack at upper chest height, with safety pins a little lower. Grip just outside your shoulders, thumbs wrapped round.',
       'Step back with the bar at the top of your chest and your elbows under it. Squeeze your glutes and tighten your stomach.',
@@ -431,7 +431,7 @@ export const EXERCISES = {
   },
   'barbell-upright-row': {
     name: 'Barbell upright row', equipment: 'Barbell', muscles: ['Shoulders', 'Traps', 'Biceps'],
-    main: 'side of shoulders', helping: 'traps, front of shoulders, biceps', ends: ['Down', 'Up'],
+    main: 'side delts', helping: 'traps, front delts, biceps', ends: ['Down', 'Up'],
     steps: [
       'Stand tall with the bar in front of your thighs, palms facing your legs and hands wider than your shoulders.',
       'Breathe out and lift your elbows up and out to the sides, keeping the bar close to your body.',
@@ -441,7 +441,7 @@ export const EXERCISES = {
   },
   'barbell-deadlift': {
     name: 'Barbell deadlift', equipment: 'Barbell', muscles: ['Lower back', 'Glutes', 'Hamstrings', 'Quads', 'Traps', 'Forearms'],
-    main: 'lower back, glutes, hamstrings (back of thighs)', helping: 'front of thighs, traps, lats, inner thighs, forearms', ends: ['Down', 'Up'],
+    main: 'erectors, glutes, hamstrings (back of thighs)', helping: 'quads, traps, lats, adductors, forearms', ends: ['Down', 'Up'],
     steps: [
       'Stand with your feet hip-width apart and the bar over the middle of your feet. If the plates are small, raise the bar on blocks to mid-shin height.',
       'Push your hips back and bend your knees until you can grip the bar just outside your legs. Flatten your back, chest up, arms straight.',
@@ -453,7 +453,7 @@ export const EXERCISES = {
   },
   'bent-over-barbell-row': {
     name: 'Bent-over barbell row', equipment: 'Barbell', muscles: ['Lats', 'Traps', 'Upper back', 'Biceps', 'Lower back'],
-    main: 'lats, middle of the traps', helping: 'upper back, back of shoulders, biceps, lower back', ends: ['Down', 'Up'],
+    main: 'lats, middle traps', helping: 'teres major, infraspinatus, rear delts, biceps, erectors', ends: ['Down', 'Up'],
     steps: [
       'Hold the bar with your palms facing you, hands just outside your legs, and stand up with it.',
       'Bend your knees slightly and push your hips back until you are leaning well forward with a flat back. Let the bar hang at knee height.',
@@ -463,7 +463,7 @@ export const EXERCISES = {
   },
   'barbell-shrug': {
     name: 'Barbell shrug', equipment: 'Barbell', muscles: ['Traps', 'Forearms'],
-    main: 'upper traps', helping: 'middle of the traps, forearms', ends: ['Down', 'Up'],
+    main: 'upper traps', helping: 'middle traps, forearms', ends: ['Down', 'Up'],
     steps: [
       'Take the bar from a rack at mid-thigh height, hands just outside your legs, palms facing you. Stand tall with straight arms.',
       'Breathe out and lift your shoulders straight up towards your ears. Don’t roll them or bend your elbows.',
