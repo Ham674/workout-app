@@ -177,7 +177,7 @@ const changeForExercise = (exercise) => button(t('changeForExercise'), () => { c
 function showTargetInfo(label, exercise, advice, count) {
   if (advice?.change === 'find') {
     infoSheet(t('beginner'), [t('infoFind', { n: count }), t('infoFindHow'), t('infoFindNearest'),
-      { Dumbbell: t('infoFindEach'), Barbell: t('infoFindBar') }[exercise.equipment], t('infoBeginnerForm'), t('beginnerYoung')],
+      { Dumbbell: t('infoFindEach'), Barbell: t('infoFindBar'), Machine: t('infoFindMachine'), Cable: t('infoFindMachine') }[exercise.equipment], t('infoBeginnerForm'), t('beginnerYoung')],
       button(t('beginnerTurnOff'), () => { closeSheet(); setBeginner(false); refresh(); toast(t('beginnerIsOff')); }, 'wide'));
     return;
   }
@@ -859,7 +859,7 @@ function howTo(entry) {
     h('h3', {}, t('muscles')),
     map,
     h('p', { class: 'key main' }, h('b', {}, t('mainMuscles')), entry.main),
-    h('p', { class: 'key helping' }, h('b', {}, t('helpingMuscles')), entry.helping),
+    entry.helping && h('p', { class: 'key helping' }, h('b', {}, t('helpingMuscles')), entry.helping),
   ];
 }
 

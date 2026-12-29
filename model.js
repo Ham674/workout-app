@@ -404,7 +404,9 @@ const SAFE_EQUIPMENT = ['Machine', 'Cable', 'Bodyweight'];
 const SAFE = ['lateral-raise', 'front-raise', 'rear-delt-raise', 'upright-row', '-row', 'shrug', 'curl', 'kickback', 'calf-raise', 'side-bend', 'russian-twist'];
 // With a barbell, only the ones where it can simply be lowered back down
 const SAFE_BAR = ['upright-row', 'shrug', 'biceps-curl', 'reverse-curl', 'wrist-curl', 'seated-calf-raise', 'front-raise', 'rear-delt-row', 'chest-supported-barbell-row'];
-export const safeToFail = ({ equipment, drawing = '' }) => SAFE_EQUIPMENT.includes(equipment) || (equipment === 'Dumbbell' && SAFE.some((end) => drawing.endsWith(end)))
+// Machines that put the weight on the person when they fail, unless they turn the safety handles
+const TRAPS = ['machine-leg-press'];
+export const safeToFail = ({ equipment, drawing = '' }) => (SAFE_EQUIPMENT.includes(equipment) && !TRAPS.includes(drawing)) || (equipment === 'Dumbbell' && SAFE.some((end) => drawing.endsWith(end)))
   || (equipment === 'Barbell' && SAFE_BAR.some((end) => drawing.endsWith(end)));
 
 // Where a new lifter's warm-up starts, in kg: for each hand where there is a dumbbell in both. Light enough for nearly anyone,
@@ -426,6 +428,8 @@ export const WARMUP_WEIGHTS = {
   'barbell-reverse-lunge': 5, 'barbell-bulgarian-split-squat': 5, 'barbell-step-up': 5, 'barbell-calf-raise': 10, 'barbell-seated-calf-raise': 10,
   'barbell-floor-press': 10, 'barbell-pullover': 5, 'barbell-front-raise': 5, 'barbell-rear-delt-row': 5, 'chest-supported-barbell-row': 10, 'barbell-preacher-curl': 5,
   'overhead-barbell-triceps-extension': 5, 'barbell-reverse-wrist-curl': 5,
+  // Weights on a stack, or plates added to a sled that is already heavy. Machines differ a lot, so these are low.
+  'machine-leg-press': 10, 'machine-leg-extension': 5, 'cable-lat-pulldown': 10, 'cable-triceps-pushdown': 5,
 };
 const OWN_WARMUPS = { Dumbbell: 2, Barbell: 10, Kettlebell: 4, Machine: 5, Cable: 5 }; // For exercises people make themselves.
 // Where the light bar above says too much about how strong the exercise is next to the others.
@@ -449,19 +453,24 @@ export function learnWeights(sessions, exercises) {
     known.delete(item.exerciseId);
     const rule = RULES[BEGINNER_LABEL];
     const working = oneRepMax(last.weight, Math.min(last.reps, rule.aim)) * shareFor(rule.aim + START_SPARE);
-    found.push({ drawing: exercise.drawing, section: sectionOf(exercise.muscles), times: working / 2 / compared(exercise.drawing) });
+    found.push({ drawing: exercise.drawing, machine: onMachine(exercise.equipment), section: sectionOf(exercise.muscles), times: working / 2 / compared(exercise.drawing) });
   }
 }
 
 // Cautious on purpose: it goes by the lowest of the exercises in the same section, or else of all of them, and only takes
 // part of what that says when it is more than usual.
+// The number on a machine depends on its make, its pulleys and its lever, so it says little about free weights: it can make those start
+// lighter, never heavier. What free weights say counts for machines, but only as much as another body part would.
+const onMachine = (equipment) => ['Machine', 'Cable', 'Smith machine'].includes(equipment);
 const PART = { near: 0.8, far: 0.5 };
 const MOST_TIMES = 4;
-function strengthFor({ muscles }) {
-  const near = found.filter((f) => f.section === sectionOf(muscles));
-  if (!found.length) return 1;
-  const times = Math.min(MOST_TIMES, ...(near.length ? near : found).map((f) => f.times));
-  return times <= 1 ? times : 1 + (times - 1) * (near.length ? PART.near : PART.far);
+function strengthFor({ muscles, equipment }) {
+  const machine = onMachine(equipment), free = found.filter((f) => !f.machine);
+  const all = machine || !free.length ? found : free;
+  if (!all.length) return 1;
+  const near = all.filter((f) => f.section === sectionOf(muscles));
+  const times = Math.min(machine || free.length ? MOST_TIMES : 1, ...(near.length ? near : all).map((f) => f.times));
+  return times <= 1 ? times : 1 + (times - 1) * (near.length && !machine ? PART.near : PART.far);
 }
 
 // In kg, or null where no weight can be suggested. Always down to a weight that gyms have.
@@ -472,6 +481,8 @@ export function warmupWeight(exercise) {
   const times = WARMUP_WEIGHTS[drawing] ? strengthFor(exercise) : 1;
   let kg = times === 1 ? usual : compared(drawing) * times;
   if (equipment === 'Barbell') kg = Math.max(usual, kg);
+  // The plates of a stack come in whole steps
+  if (onMachine(equipment)) return kg === usual && unit === 'kg' ? kg : toKg(Math.max(usualStep(equipment), Math.floor(inUnit(kg).value / usualStep(equipment) + 1e-6) * usualStep(equipment)));
   if (unit === 'kg') return kg === usual ? kg : Math.max(1, kg < 10 ? Math.floor(kg + 0.25) : Math.floor(kg / usualStep(equipment)) * usualStep(equipment));
   return toKg(Math.max(kg < 2 ? 2 : 5, Math.floor(kg / KG_IN.lb / 5 + 1e-6) * 5));
 }

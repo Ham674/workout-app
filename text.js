@@ -241,6 +241,7 @@ export const TEXT = {
   infoFindNearest: 'The first weights are light on purpose. If your gym doesn’t have one, take the next one down and type that in.',
   infoFindEach: 'With a dumbbell in each hand, the weight is for one of them.',
   infoFindBar: 'The weight includes the bar. The long ones weigh about 20 kg (45 lb) with nothing on them, so ask for a lighter one, or start with dumbbells.',
+  infoFindMachine: 'The same number can feel lighter or heavier on another machine. Use the same one each time, and start light again on a new one.',
   infoBeginnerForm: 'Good form means moving the way the picture shows, slowly and under control. It matters more than the weight. If it slips, the set is over, whatever the rep count.',
   infoBeginnerQuick: 'New lifters often get stronger quickly. The more reps past {reps} you get in your last set, the more the weight goes up next time.',
   infoBeginnerHeavier: 'If there’s no heavier weight, keep the same one and do more reps.',
