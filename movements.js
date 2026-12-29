@@ -603,16 +603,17 @@ export const MOVEMENTS = {
       return { over: 0, hips: [blend(2, -15, s), 95.5 - 42 * (1 - Math.cos(a))], look: degrees(-10), legs: { R: { ankle: [16, 7.7, 11], out: 4 }, L: { ankle: [-73 + 20 * Math.cos(roll), 42.9 + 20 * Math.sin(roll) - 5 * Math.sin(Math.PI / 2 * Math.min(1, t / 0.75)), 11], heel: 180 - blend(10, 38, t), toes: 0, out: 4, knee: [0.6, -1, 0] } } }; },
     arms: backHold,
   },
-  // The foot on the box does the lifting. The other one leaves the floor, comes up behind the box and then forward over its edge.
+  // The foot on the box does the lifting. The other one rolls: its toes touch down first and the heel follows, then the heel lifts and the toes leave last (Ham).
   'barbell-step-up': {
     ...STANDING, view: { turn: -0.35, tilt: 0.2, box: [-126.7, -219.4, 249.1, 233.4] }, alt: ['One foot on a knee-high box, the other on the floor behind it, barbell on the upper back', 'Standing tall on the box, barbell on the upper back'],
     oneSided: ['Lower back'], step: [-11, 34, 35], floor: [-80, 60], effort: SQUATTING, barbell: { plate: 16 }, held: -1, carries: ON_BACK,
     works: { ...QUADS, Glutes: main(), ...hamstrings(0.5), 'Side glutes': help(0.5), Adductors: help(0.4), 'Lower back': help(0.4) },
-    // The front knee opens at one easy pace and carries the hips up; the back ankle follows one curve, worked out so that hip, knees and foot each
-    // speed up and slow down only once and the toes clear the box
+    // The front knee opens at one easy pace and carries the hips up. The ball of the back foot stays put while the heel rolls, up to t = 0.136, and then
+    // follows one curve up and over the edge. Worked out so that hip, knees and foot move evenly and the toes clear the box.
     body: (t) => { const k = SWEEP(t), bent = degrees(blend(104.5, 11.9, k)), lean = degrees(blend(-20.6, 2.5, k)), leg = Math.sqrt(4318.2 + 4310.8 * Math.cos(bent));
-      const w = blend(k, gentle(0, 1)(t), 0.23), q = 1 - w, along = (a, b, c, d, e) => a * q ** 4 + 4 * b * q ** 3 * w + 6 * c * q * q * w * w + 4 * d * q * w ** 3 + e * w ** 4, lift = 12 * Math.sin(Math.PI * t ** 0.74) ** 2;
-      return { angle: degrees(blend(112, 98, k)), hips: [leg * Math.sin(lean), 42.7 + leg * Math.cos(lean)], look: degrees(-10 * (1 - k)), legs: { R: { ankle: [0, 42.7, 11], out: 5 }, L: { ankle: [along(-39, -53.16, -30.23, -22.85, 0), along(7.7, 31.61, 57.75, 46.5, 42.7), 11], heel: lift, out: 5 } } }; },
+      const easy = (from, to, much) => blend(smooth(from, to)(t), gentle(from, to)(t), much), w = easy(0.136, 1, 0.264), q = 1 - w, along = (a, b, c, d, e) => a * q ** 4 + 4 * b * q ** 3 * w + 6 * c * q * q * w * w + 4 * d * q * w ** 3 + e * w ** 4;
+      const lift = 39.1 * easy(0, 0.288, 0.148) * (1 - easy(0.15, 1, 1));
+      return { angle: degrees(blend(112, 98, k)), hips: [leg * Math.sin(lean), 42.7 + leg * Math.cos(lean)], look: degrees(-10 * (1 - k)), legs: { R: { ankle: [0, 42.7, 11], out: 5 }, L: { ankle: [...tip(along(-24, -38.63, -18.85, -10.87, 15), along(0, 19.9, 40.41, 38.75, 35), lift), 11], heel: lift, out: 5 } } }; },
     arms: backHold,
   },
   'barbell-calf-raise': {
