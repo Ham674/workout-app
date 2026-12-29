@@ -320,6 +320,62 @@ export function nextTry(sets, step, aim = RULES[BEGINNER_LABEL].early) {
   return { change: 'down', weight: Math.max(easy, next) };
 }
 
+// The same, going by the weights this gym has: one they picked instead (set.chose), or else not one they said isn't there.
+export function nextStep(sets, exercise, aim) {
+  const set = sets.at(-1), next = nextTry(sets, stepOf(exercise), aim);
+  if (!['up', 'down'].includes(next.change)) return next;
+  if (set.chose) return { change: next.change, weight: set.chose, over: set.over, ...(next.change === 'down' && set.over && { reps: Math.max(1, aim - 3) }) };
+  const weight = instead(exercise, next.weight, set.weight);
+  return weight === set.weight ? { ...nextTry([...sets.slice(0, -1), { ...set, none: true }], stepOf(exercise), aim), none: true } : { change: next.change, weight };
+}
+
+// Weights the gym doesn't have, as they said: exercise.missing is a list of { weight, use }, with the closest one there is.
+const isSame = (a, b) => Math.abs(a - b) < 1e-6;
+const MOST_OVER = 1.1; // How far above a suggestion is still fine.
+// What to make of the closest weight they have, when going from one weight to another. `none` is for staying where they were.
+export function closest(typed, suggested, from) {
+  const over = typed > suggested * MOST_OVER + 1e-6 ? 'big' : typed > suggested + 1e-6;
+  if (suggested > from) return typed <= from + 1e-6 ? { none: true } : over === 'big' ? { none: true, big: true } : { chose: typed, over };
+  return typed >= from - 1e-6 ? { none: true } : { chose: typed, over: over === 'big' };
+}
+export function noteMissing(exercise, weight, use) {
+  if (isSame(weight, use)) return;
+  exercise.missing = [...(exercise.missing || []).filter((m) => !isSame(m.weight, weight)), { weight, use }];
+}
+// They used it after all. Returns whether there was anything to forget.
+export function noteThere(exercise, weight) {
+  const left = (exercise.missing || []).filter((m) => !isSame(m.weight, weight));
+  if (left.length === (exercise.missing || []).length) return false;
+  if (left.length) exercise.missing = left; else delete exercise.missing;
+  return true;
+}
+// The weight to suggest where the first choice isn't there. Going up it may be a little more, or else stays where it was.
+function instead(exercise, weight, from = null) {
+  const find = (w) => (exercise.missing || []).find((m) => isSame(m.weight, w));
+  const entry = weight && find(weight);
+  if (!entry || (from && isSame(weight, from))) return weight;
+  const step = stepOf(exercise), up = from && weight > from;
+  if (up ? entry.use > from + 1e-6 : entry.use < (from || Infinity) - 1e-6 && entry.use <= weight * MOST_OVER) return entry.use;
+  for (let next = moveWeight(weight, step, up ? 1 : -1); up ? next <= from * (1 + QUICK.most) + 1e-6 : next > 0; next = moveWeight(next, step, up ? 1 : -1)) if (!find(next)) return next;
+  return from || weight;
+}
+// Today's targets without the weights that aren't there.
+function withoutMissing(plan, last, exercise) {
+  if (!exercise.missing?.length || !plan) return plan;
+  const { advice } = plan;
+  const before = (last?.sets || []).filter((s) => s.type === 'normal').map((s) => s.weight);
+  const froms = plan.goals.map((_, i) => (before.length ? before[last.find ? before.length - 1 : Math.min(i, before.length - 1)] : null));
+  const goals = plan.goals.map((g, i) => ({ ...g, weight: instead(exercise, g.weight, froms[i]) }));
+  if (goals.every((g, i) => g.weight === plan.goals[i].weight)) return plan;
+  if (['up', 'down', 'two', 'every'].includes(advice.change) && goals.every((g, i) => g.weight === froms[i])) {
+    const aim = advice.change === 'down' ? advice.aim : advice.reps + 1;
+    goals.at(-1).reps = aim;
+    return { advice: { change: 'same', reps: advice.reps, aim }, goals };
+  }
+  const weight = goals[advice.position ?? 0].weight;
+  return { advice: { ...advice, ...(advice.weight && { weight }), ...(advice.weights && { weights: goals.map((g) => g.weight) }) }, goals };
+}
+
 // Answers for them where the reps already say it. Only for reps that were typed, as the ones filled in may not be what was done,
 // and only with a weight to change. Later sets may fall a little shorter, as people tire. `sets` as above, or the warm-ups.
 const JUDGED = { short: 0.3, over: 1.5, warmup: 0.5 };
@@ -426,7 +482,8 @@ const MOST_WARMUPS = 5;
 export function moreWarmup(item, exercise) {
   const done = item.sets.filter((s) => s.type === 'warmup');
   if (item.warmEnough || done.length >= MOST_WARMUPS || !done.length || done.some((s) => !s.done) || done.at(-1).feel !== 'easy' || done.at(-1).none) return null;
-  return afterWarmup(done, stepOf(exercise));
+  const next = afterWarmup(done, stepOf(exercise)), weight = instead(exercise, next.weight, done.at(-1).weight);
+  return weight > done.at(-1).weight ? { ...next, weight } : null;
 }
 export function addHeavier(item, exercise) {
   const { weight, reps } = moreWarmup(item, exercise);
@@ -449,7 +506,7 @@ export function fillWarmups(sets, exercise, main, only = null) {
   sets.filter((s) => s.type === 'warmup').forEach((set, i, all) => {
     if (set.done || (only && set !== only)) return;
     const share = all.length === 1 ? single : first + ((all.length === 2 ? second : last) - first) * (i / (all.length - 1));
-    if (!set.typed?.weight) Object.assign(set, { weight: lighter(main, share, exercise), worked: true });
+    if (!set.typed?.weight) Object.assign(set, { weight: Math.min(main, instead(exercise, lighter(main, share, exercise))), worked: true });
     if (!beginner || set.typed?.reps) return;
     set.reps = share < 0.5 ? WARMUP_REPS.beginner : share < 0.7 ? WARMUP_REPS.usual : 5;
     delete set.usual;
@@ -489,7 +546,13 @@ export function recheckWarmup(item, exercise, plan) {
 
 // Puts that in the boxes that are still to do.
 export function followWarmup(item, exercise) {
-  const next = afterWarmup(item.sets.filter((s) => s.type === 'warmup' && s.done), stepOf(exercise));
+  const done = item.sets.filter((s) => s.type === 'warmup' && s.done), last = done.at(-1);
+  const next = afterWarmup(done, stepOf(exercise));
+  if (next && !last.none) {
+    const more = item.sets.some((s) => s.type === 'warmup' && !s.done);
+    next.weight = more && last.chose || instead(exercise, next.weight, last.weight);
+    next.main = last.chose ? (more ? Math.min(next.main, last.chose) : last.chose) : instead(exercise, next.main, last.weight);
+  }
   for (const set of next ? item.sets : []) {
     if (set.done) continue;
     if (set.type === 'warmup') Object.assign(set, { weight: next.weight, reps: next.reps, usual: true });
@@ -506,11 +569,11 @@ export function spreadWeights(session, exercises) {
   }
 }
 function fillFirst(sets, exercise) {
-  const light = warmupWeight(exercise);
+  const light = instead(exercise, warmupWeight(exercise));
   const fill = (set, weight) => { if (!set.done && set.weight === null && weight) { set.weight = weight; set.first = true; } };
   for (const set of sets) if (set.type === 'warmup') fill(set, light);
   const from = sets.findLast((s) => s.type === 'warmup')?.weight || light;
-  for (const set of sets) if (set.type === 'normal') fill(set, from && firstWeight(from, stepOf(exercise)));
+  for (const set of sets) if (set.type === 'normal') fill(set, from && instead(exercise, firstWeight(from, stepOf(exercise)), from));
 }
 
 // Maintenance and Light: the same reps in every set, at a share of the estimated one-rep max. `spare` is how many reps must
@@ -574,7 +637,9 @@ function startAdvice(sessions, exercise, rule) {
 // What to aim for today, or null where the label repeats last time or there is nothing to go on. `goals` has a target for
 // each normal set. `advice` is what suggest() or startAdvice() found, and is null for Maintenance and Light.
 export function planFor(sessions, exercise, label, sets) {
-  if (!exercise) return null;
+  return exercise ? withoutMissing(planWith(sessions, exercise, label, sets), lastTime(sessions, exercise.id, label), exercise) : null;
+}
+function planWith(sessions, exercise, label, sets) {
   const normal = sets.filter((s) => s.type === 'normal');
   if (suggestsFor(exercise, label)) {
     const last = lastTime(sessions, exercise.id, label);
@@ -582,7 +647,7 @@ export function planFor(sessions, exercise, label, sets) {
     const help = beginner && label === BEGINNER_LABEL;
     const reps = (i) => (i === normal.length - 1 ? rule.aim : rule.early);
     if (help && last?.find === 'part') {
-      const next = nextTry(last.sets.filter((s) => s.type === 'normal'), stepOf(exercise), rule.early);
+      const next = nextStep(last.sets.filter((s) => s.type === 'normal'), exercise, rule.early);
       return { advice: { change: 'find', aim: rule.aim, weight: next.weight, again: true }, goals: normal.map((_, i) => ({ weight: next.weight, reps: next.reps || reps(i) })) };
     }
     const quick = Boolean(help) && !settled(sessions, exercise);
@@ -844,6 +909,7 @@ export function finishSession(session, countEverything) {
     delete item.looked;
     delete item.warmEnough;
     delete item.stay;
+    delete item.chose;
     if (countEverything) item.sets.forEach((s) => { if (isFilled(s)) s.done = true; });
     item.sets = item.sets.filter(isLogged);
     delete item.was;
@@ -979,6 +1045,7 @@ function checkData(data) {
     if (!isText(e.name) || !isText(e.equipment) || !isText(e.pinned) || !isText(e.description) || !Array.isArray(e.muscles) || !e.muscles.every(isText)) bad('exercises');
     if (e.drawing !== undefined && !isText(e.drawing)) bad('exercises');
     for (const step of [e.step, e.stepLb]) if (step !== undefined && !(isAmount(step) && step)) bad('exercises');
+    if (e.missing !== undefined && !(Array.isArray(e.missing) && e.missing.every((m) => m && isAmount(m.weight) && m.weight && isAmount(m.use) && m.use))) bad('exercises');
     if (e.rule !== undefined && !isRule(e.rule)) bad('exercises'); // Before version 3.
     if (e.rules !== undefined && !areRules(e.rules)) bad('exercises');
     if (e.switched !== undefined && !(Array.isArray(e.switched) && e.switched.every(isText))) bad('exercises');
