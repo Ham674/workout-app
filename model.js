@@ -1,12 +1,12 @@
 // Rules about the data itself: no screens and no storage in here.
-import { bestOf, mostReps } from './strength.js';
+import { bestOf, mostReps, shareFor } from './strength.js';
 import { showDay, showDecimal, nameOf, t } from './language.js';
 
-export const DATA_VERSION = 2;
+export const DATA_VERSION = 3;
 export const STORES = ['exercises', 'images', 'templates', 'sessions', 'bodyweight', 'meta'];
 // Set types, labels, equipment, muscles and sections are saved by these names. What the screen calls them is in text.js.
 export const SET_TYPES = ['normal', 'warmup', 'drop'];
-export const DEFAULT_LABELS = ['Heavy', 'Maintenance', 'Light'];
+export const DEFAULT_LABELS = ['Build muscle', 'Strength', 'Maintenance', 'Light'];
 export const EQUIPMENT = ['Barbell', 'Dumbbell', 'Machine', 'Cable', 'Bodyweight', 'Smith machine', 'Kettlebell', 'Other'];
 export const MUSCLES = ['Chest', 'Shoulders', 'Triceps', 'Biceps', 'Forearms', 'Upper back', 'Lats', 'Traps',
   'Lower back', 'Core', 'Glutes', 'Quads', 'Hamstrings', 'Adductors', 'Calves'];
@@ -137,22 +137,29 @@ export function matchingSet(last, sets, index) {
 
 // The numbers behind the targets. The last normal set decides what happens next time: from `upFrom` reps the weight
 // goes up, under `downBelow` it goes down. `aim` is the target for the last set and `early` for the ones before it.
-// buildMuscle is the rule Ham chose, and the default. The numbers can be changed, for everything or for one exercise.
-export const PRESETS = {
-  buildMuscle: { upFrom: 12, downBelow: 8, aim: 12, early: 10 },
-  strength: { upFrom: 6, downBelow: 3, aim: 6, early: 5 },
+// Each of these labels has its own rule. Build muscle's is Ham's. The numbers can be changed, for everything or for one exercise.
+export const RULES = {
+  'Build muscle': { upFrom: 12, downBelow: 8, aim: 12, early: 10 },
+  Strength: { upFrom: 6, downBelow: 3, aim: 6, early: 5 },
 };
+export const hasRule = (label) => Object.hasOwn(RULES, label);
 const RULE_KEYS = ['aim', 'early', 'upFrom', 'downBelow'];
 const MOST_REPS = 100;
 // False for numbers that contradict each other, such as going down at the reps where it should go up.
 export const isRule = (rule) => Boolean(rule) && RULE_KEYS.every((key) => Number.isInteger(rule[key]) && rule[key] >= 1 && rule[key] <= MOST_REPS)
   && rule.downBelow < rule.upFrom && rule.downBelow <= rule.aim && rule.aim <= rule.upFrom;
-export const presetOf = (rule) => Object.keys(PRESETS).find((name) => RULE_KEYS.every((key) => PRESETS[name][key] === rule[key]));
+export const sameRule = (a, b) => RULE_KEYS.every((key) => a[key] === b[key]);
 
-let appRule = PRESETS.buildMuscle;
-export const ruleNow = () => appRule;
-export function useRule(rule) { appRule = isRule(rule) ? rule : PRESETS.buildMuscle; }
-export const ruleOf = (exercise) => (isRule(exercise?.rule) ? exercise.rule : appRule);
+let appRules = RULES;
+// Another label with suggestions turned on follows Build muscle.
+const ruleLabel = (label) => (hasRule(label) ? label : 'Build muscle');
+export const ruleNow = (label) => appRules[ruleLabel(label)];
+// Takes only the rules that were changed, by label.
+export function useRules(changed) {
+  appRules = Object.fromEntries(Object.entries(RULES).map(([label, usual]) => [label, isRule(changed?.[label]) ? changed[label] : usual]));
+}
+export const ownRule = (exercise, label) => (isRule(exercise?.rules?.[label]) ? exercise.rules[label] : null);
+export const ruleOf = (exercise, label) => ownRule(exercise, ruleLabel(label)) || ruleNow(label);
 
 // The rule with one number moved, or null where that isn't possible. The last set's target takes the others with it.
 export function moveRule(rule, key, by) {
@@ -174,8 +181,8 @@ export const usualStep = (equipment) => (Object.hasOwn(STEPS[unit], equipment) ?
 export const stepField = () => (unit === 'lb' ? 'stepLb' : 'step'); // Where an exercise keeps its own step.
 export const stepOf = (exercise) => exercise[stepField()] || usualStep(exercise.equipment);
 
-// Heavy gets suggestions and every other label repeats last time, until switched for one exercise.
-export const suggestsFor = (exercise, label) => (label === 'Heavy') !== (exercise.switched || []).includes(label);
+// Labels with a rule get suggestions and the others don't, until switched for one exercise.
+export const suggestsFor = (exercise, label) => hasRule(label) !== (exercise.switched || []).includes(label);
 export function switchSuggestions(exercise, label) {
   const others = (exercise.switched || []).filter((l) => l !== label);
   exercise.switched = others.length === (exercise.switched || []).length ? [...others, label] : others;
@@ -183,7 +190,7 @@ export function switchSuggestions(exercise, label) {
 
 // What to do with today's sets, or null with nothing to go on. `position` counts normal sets from 0.
 // With no weight to change, or none left to take off, it only gives the reps to beat.
-export function suggest(last, sets, step, rule = appRule) {
+export function suggest(last, sets, step, rule = ruleNow()) {
   const before = last ? last.sets.filter((s) => s.type === 'normal') : [];
   if (!before.length) return null;
   const { reps } = before[before.length - 1];
@@ -203,7 +210,7 @@ export function suggest(last, sets, step, rule = appRule) {
 
 // Today's target for each normal set, in order, or null with nothing to go on. The weights are last time's with
 // the suggested step, and the reps to aim for come from the rule.
-export function targets(last, sets, step, rule = appRule) {
+export function targets(last, sets, step, rule = ruleNow()) {
   const advice = suggest(last, sets, step, rule);
   if (!advice) return null;
   const before = last.sets.filter((s) => s.type === 'normal');
@@ -213,50 +220,79 @@ export function targets(last, sets, step, rule = appRule) {
   }));
 }
 
-// Maintenance: the same reps in every set, at a share of the one-rep max estimated from the last Heavy session. Only
-// Heavy counts, as Maintenance stops short of failure and would bring its own estimate down.
-export const MAINTENANCE = { reps: 10, percent: 70 };
-const IN_HAND = 2; // Reps that must be left at the end of a set.
-const PERCENTS = { least: 40, most: 85, step: 5 };
+// Maintenance and Light: the same reps in every set, at a share of the estimated one-rep max. `spare` is how many reps must
+// be left at the end of a set. Light keeps more, as the estimate is rough for many reps and the set has to stay easy.
+export const SHARES = { Maintenance: { reps: 10, percent: 70 }, Light: { reps: 15, percent: 55 } };
+const SHARE_LIMITS = { Maintenance: { spare: 2, least: 40 }, Light: { spare: 5, least: 30 } };
+const MOST_PERCENT = 85, PERCENT_STEP = 5;
+export const hasShare = (label) => Object.hasOwn(SHARES, label);
 export const repsLeft = ({ reps, percent }) => mostReps(100, percent) - reps;
-export const isMaintenance = (value) => Boolean(value) && Number.isInteger(value.reps) && value.reps >= 1 && value.reps <= 30
-  && Number.isInteger(value.percent) && value.percent >= PERCENTS.least && value.percent <= PERCENTS.most && repsLeft(value) >= IN_HAND;
-let maintenance = MAINTENANCE;
-export const maintenanceNow = () => maintenance;
-export function useMaintenance(value) { maintenance = isMaintenance(value) ? value : MAINTENANCE; }
+export const isShare = (label, value) => Boolean(value) && Number.isInteger(value.reps) && value.reps >= 1 && value.reps <= 30
+  && Number.isInteger(value.percent) && value.percent >= SHARE_LIMITS[label].least && value.percent <= MOST_PERCENT && repsLeft(value) >= SHARE_LIMITS[label].spare;
+export const shareKey = (label) => label.toLowerCase(); // Where Settings keeps it.
+let shares = SHARES;
+export const shareNow = (label) => shares[label];
+export function useShare(label, value) { shares = { ...shares, [label]: isShare(label, value) ? value : SHARES[label] }; }
 
 // One number moved, or null where that isn't possible. The other one gives way where a set would come too near failure.
-export function moveMaintenance(value, key, by) {
-  const next = { ...value, [key]: value[key] + by * (key === 'percent' ? PERCENTS.step : 1) };
-  if (key === 'percent') next.reps = Math.min(next.reps, Math.floor(mostReps(100, next.percent) - IN_HAND));
-  else while (repsLeft(next) < IN_HAND && next.percent > PERCENTS.least) next.percent -= PERCENTS.step;
-  return isMaintenance(next) ? next : null;
+export function moveShare(label, value, key, by) {
+  const { spare, least } = SHARE_LIMITS[label];
+  const next = { ...value, [key]: value[key] + by * (key === 'percent' ? PERCENT_STEP : 1) };
+  if (key === 'percent') next.reps = Math.min(next.reps, Math.floor(mostReps(100, next.percent) - spare));
+  else while (repsLeft(next) < spare && next.percent > least) next.percent -= PERCENT_STEP;
+  return isShare(label, next) ? next : null;
 }
 
-// Null without a Heavy session with weights. Bodyweight exercises save only the weight added, so a share of it means nothing.
-function maintenanceTarget(sessions, exercise) {
-  const heavy = exercise.equipment === 'Bodyweight' ? null : lastTime(sessions, exercise.id, 'Heavy');
-  const max = heavy && bestOf(heavy.sets.filter((s) => s.type === 'normal'), exercise).loaded;
+// The one-rep max, in today's unit, going by the newest session with weights under Build muscle or Strength. The others stop
+// short of failure and would bring it down. Null without one. Bodyweight exercises save only the weight added, so a share of it means nothing.
+function maxNow(sessions, exercise) {
+  if (exercise.equipment === 'Bodyweight') return null;
+  for (const session of newestFirst(sessions)) {
+    if (!session.finishedAt) continue;
+    const sets = session.items.filter((i) => i.exerciseId === exercise.id && hasRule(i.label)).flatMap((i) => i.sets).filter((s) => isLogged(s) && s.type === 'normal');
+    const max = bestOf(sets, exercise).loaded;
+    if (max) return inUnit(max).value;
+  }
+  return null;
+}
+
+function shareTarget(sessions, exercise, label) {
+  const max = maxNow(sessions, exercise);
+  if (!max) return null;
+  const { reps, percent } = shares[label];
+  const step = stepOf(exercise);
+  const aim = (max * percent) / 100;
+  let weight = Math.max(step, Math.round(aim / step) * step);
+  if (weight > aim && weight > step && mostReps(max, weight) <= reps + SHARE_LIMITS[label].spare) weight -= step;
+  return { weight: toKg(round(weight, 3)), reps };
+}
+
+// The first time an exercise is done as Build muscle or Strength, with a max known from the other one: a weight that could
+// be lifted a couple more times than the target, rounded down, as it has to last for every set.
+export const START_SPARE = 2;
+function startAdvice(sessions, exercise, rule) {
+  const max = maxNow(sessions, exercise);
   if (!max) return null;
   const step = stepOf(exercise);
-  const most = inUnit(max).value;
-  const aim = (most * maintenance.percent) / 100;
-  let weight = Math.max(step, Math.round(aim / step) * step);
-  if (weight > aim && weight > step && mostReps(most, weight) <= maintenance.reps + IN_HAND) weight -= step;
-  return { weight: toKg(round(weight, 3)), reps: maintenance.reps };
+  const weight = Math.max(step, Math.floor((max * shareFor(rule.aim + START_SPARE)) / step + 1e-6) * step);
+  return { change: 'start', aim: rule.aim, weight: toKg(round(weight, 3)) };
 }
 
 // What to aim for today, or null where the label repeats last time or there is nothing to go on. `goals` has a target for
-// each normal set. `advice` is what suggest() found, and is null for Maintenance.
+// each normal set. `advice` is what suggest() or startAdvice() found, and is null for Maintenance and Light.
 export function planFor(sessions, exercise, label, sets) {
   if (!exercise) return null;
+  const normal = sets.filter((s) => s.type === 'normal');
   if (suggestsFor(exercise, label)) {
     const last = lastTime(sessions, exercise.id, label);
-    const advice = suggest(last, sets, stepOf(exercise), ruleOf(exercise));
-    return advice && { advice, goals: targets(last, sets, stepOf(exercise), ruleOf(exercise)) };
+    const rule = ruleOf(exercise, label);
+    const advice = suggest(last, sets, stepOf(exercise), rule);
+    if (advice) return { advice, goals: targets(last, sets, stepOf(exercise), rule) };
+    const start = hasRule(label) ? startAdvice(sessions, exercise, rule) : null;
+    return start && { advice: start, goals: normal.map((_, i) => ({ weight: start.weight, reps: i === normal.length - 1 ? rule.aim : rule.early })) };
   }
-  const target = label === 'Maintenance' ? maintenanceTarget(sessions, exercise) : null;
-  return target && { advice: null, goals: sets.filter((s) => s.type === 'normal').map(() => ({ ...target })) };
+  const target = hasShare(label) ? shareTarget(sessions, exercise, label) : null;
+  return target && { advice: null, goals: normal.map(() => ({ ...target })) };
 }
 
 // Where there are targets, the unticked normal sets start with them.
@@ -489,6 +525,7 @@ export function copyTemplate(template) {
 // the data changes, raise DATA_VERSION and add a step here.
 export function upgradeData(data, fromVersion) {
   if (fromVersion < 2) renameLabels(data);
+  if (fromVersion < 3) splitHeavy(data);
   return data;
 }
 
@@ -504,6 +541,43 @@ function renameLabels(data) {
   if (items.some((item) => item.label === 'Finisher')) own.unshift('Finisher');
   data.meta = data.meta.filter((m) => m.key !== 'labels');
   if (own.length) data.meta.push({ key: 'labels', value: own });
+}
+
+// Version 3: Heavy became Build muscle, and Strength is a label of its own. Until then one rule, set to either of them,
+// was behind Heavy. Numbers someone typed stay with Build muscle, and an untouched Strength rule goes, as that label has it.
+// Own labels called Strength or Build muscle become the built-in ones.
+function splitHeavy(data) {
+  const taken = { 'build muscle': 'Build muscle', strength: 'Strength' };
+  const rename = (label) => (label === 'Heavy' ? 'Build muscle' : taken[label.toLowerCase()] || label);
+  for (const item of [...data.templates, ...data.sessions].flatMap((r) => r.items)) {
+    item.label = rename(item.label);
+    if (item.was) item.was = rename(item.was);
+    for (const set of item.sets) if (set.kept) set.kept = Object.fromEntries(Object.entries(set.kept).map(([label, numbers]) => [rename(label), numbers]));
+  }
+  const saved = (key) => data.meta.find((m) => m.key === key)?.value;
+  const own = (saved('labels') || []).filter((label) => rename(label) === label);
+  const old = isRule(saved('rule')) ? saved('rule') : RULES['Build muscle'];
+  const typed = Object.values(RULES).some((rule) => sameRule(rule, old)) ? null : old;
+  for (const exercise of data.exercises) {
+    if (exercise.rule) exercise.rules = { 'Build muscle': exercise.rule };
+    delete exercise.rule;
+    if (exercise.switched) exercise.switched = exercise.switched.filter((label) => !taken[label.toLowerCase()]).map(rename);
+  }
+  const change = () => {
+    useRules(typed && { 'Build muscle': typed });
+    for (const exercise of data.exercises) {
+      const rule = exercise.rules?.['Build muscle'];
+      if (rule && (sameRule(rule, RULES.Strength) || sameRule(rule, ruleNow('Build muscle')))) delete exercise.rules;
+    }
+  };
+  // In a workout in progress, boxes still on their old target move to the new one. The settings in use come back after.
+  const now = { unit, appRules };
+  useUnit(saved('unit'));
+  useRules({ 'Build muscle': old });
+  try { changeRules(data.sessions.find((s) => !s.finishedAt), data.sessions, data.exercises, change); } finally { ({ unit, appRules } = now); }
+  data.meta = data.meta.filter((m) => m.key !== 'labels' && m.key !== 'rule');
+  if (own.length) data.meta.push({ key: 'labels', value: own });
+  if (typed) data.meta.push({ key: 'rules', value: { 'Build muscle': typed } });
 }
 
 export function makeBackup(data, appVersion) {
@@ -533,6 +607,8 @@ export function readFile(text) {
   return { exportedAt: file.exportedAt, data };
 }
 
+const areRules = (rules) => Boolean(rules) && Object.entries(rules).every(([label, rule]) => hasRule(label) && isRule(rule));
+
 function checkData(data) {
   const bad = (where) => { throw new Error(t('fileDamaged', { part: nameOf('fileParts', where) })); };
   for (const store of STORES) {
@@ -558,7 +634,8 @@ function checkData(data) {
     if (!isText(e.name) || !isText(e.equipment) || !isText(e.pinned) || !isText(e.description) || !Array.isArray(e.muscles) || !e.muscles.every(isText)) bad('exercises');
     if (e.drawing !== undefined && !isText(e.drawing)) bad('exercises');
     for (const step of [e.step, e.stepLb]) if (step !== undefined && !(isAmount(step) && step)) bad('exercises');
-    if (e.rule !== undefined && !isRule(e.rule)) bad('exercises');
+    if (e.rule !== undefined && !isRule(e.rule)) bad('exercises'); // Before version 3.
+    if (e.rules !== undefined && !areRules(e.rules)) bad('exercises');
     if (e.switched !== undefined && !(Array.isArray(e.switched) && e.switched.every(isText))) bad('exercises');
   }
   for (const i of data.images) {
@@ -584,9 +661,13 @@ function checkData(data) {
   const saved = data.meta.find((m) => m.key === 'unit');
   if (saved && !UNITS.includes(saved.value)) bad('unit');
   const rule = data.meta.find((m) => m.key === 'rule');
-  if (rule && !isRule(rule.value)) bad('rule');
-  const steady = data.meta.find((m) => m.key === 'maintenance');
-  if (steady && !isMaintenance(steady.value)) bad('maintenance');
+  if (rule && !isRule(rule.value)) bad('rule'); // Before version 3.
+  const rules = data.meta.find((m) => m.key === 'rules');
+  if (rules && !areRules(rules.value)) bad('rule');
+  for (const label of Object.keys(SHARES)) {
+    const share = data.meta.find((m) => m.key === shareKey(label));
+    if (share && !isShare(label, share.value)) bad(shareKey(label));
+  }
   const recovery = data.meta.find((m) => m.key === 'recovery');
   if (recovery && !isRecovery(recovery.value)) bad('recovery');
   if (rest && !(rest.value && Number.isInteger(rest.value.seconds) && rest.value.seconds > 0)) bad('rest timer');

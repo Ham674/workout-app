@@ -1,10 +1,10 @@
 // The screens. Every word they show is in text.js. Rules about data are in model.js and saving is in storage.js.
 import * as store from './storage.js';
 import {
-  ALARM_SECONDS, DEFAULT_LABELS, EQUIPMENT, MUSCLES, NO_SECTION, PRESETS, REST, REST_CHOICES, SECTIONS, SET_TYPES, copyTemplate, countSets, fillSets, defaultShape, addWarmup, finishSession, giveWarmups, lastNote, lastTime,
+  ALARM_SECONDS, DEFAULT_LABELS, EQUIPMENT, MUSCLES, NO_SECTION, REST, REST_CHOICES, SECTIONS, SET_TYPES, copyTemplate, countSets, fillSets, defaultShape, addWarmup, finishSession, giveWarmups, lastNote, lastTime,
   localDate, makeBackup, matchingSet, fillTargets, newId, newSessionItem, newSet, newestFirst, filler, parseClock, parseReps, parseWeight, readFile, sectionOf,
   showClock, showDate, showNumber, showSet, showWeight, startSession, stepField, stepOf, suggestsFor, swapExercise, switchLabel, switchSuggestions, toKg, UNITS, unitNow, usualStep, useUnit,
-  maintenanceNow, moveMaintenance, planFor, repsLeft, useMaintenance, RECOVERY, isRecovery, moveRecovery, HEAVY_REST, changeRules, isHeavyRule, moveRule, presetOf, ruleNow, ruleOf, useRule,
+  RULES, SHARES, hasRule, hasShare, moveShare, ownRule, planFor, repsLeft, sameRule, shareKey, shareNow, START_SPARE, useRules, useShare, RECOVERY, isRecovery, moveRecovery, HEAVY_REST, changeRules, isHeavyRule, moveRule, ruleNow, ruleOf,
 } from './model.js';
 import { compareNames, listOf, nameOf, t } from './language.js';
 import { FULL, recoveryNow, roughWorks } from './recovery.js';
@@ -13,7 +13,7 @@ import { LOCALE } from './text.js';
 import { keepScreenOn, readySound, ringAlarm, stopAlarm } from './device.js';
 import { AT_BOTTOM, LIBRARY, loadFigure, musclePicture, paintFigure, positionAt, readyMade, recoveryMap, shapeOf, showStill } from './library.js';
 
-const APP_VERSION = '1.20.0'; // Set by tests/stamp.js.
+const APP_VERSION = '1.21.0'; // Set by tests/stamp.js.
 const app = document.getElementById('app');
 const sheet = document.getElementById('sheet');
 const toastBox = document.getElementById('toast');
@@ -140,30 +140,36 @@ function explained(thing, name, lines, extra) {
 }
 
 const repsText = (n) => t('reps', { n });
-const ruleTips = (rule) => [t('startHeavier', { most: rule.aim + 2 }), t('heavyEffort', { minutes: HEAVY_REST / 60 })];
+const ruleTips = (rule) => [t('startHeavier', { most: rule.aim + START_SPARE }), t('heavyEffort', { minutes: HEAVY_REST / 60 })];
 
-function maintenanceWords(values = maintenanceNow()) {
+function shareWords(label, values = shareNow(label)) {
   return { reps: repsText(values.reps), percent: values.percent, spare: repsText(Math.round(repsLeft(values))) };
 }
-const maintenanceInfo = () => [t('infoMaintains', maintenanceWords()), t('infoMaintainsMax', { heavy: nameOf('labels', 'Heavy') })];
+const ruleNames = () => ({ muscle: nameOf('labels', 'Build muscle'), strength: nameOf('labels', 'Strength') });
+const otherRule = (label) => nameOf('labels', Object.keys(RULES).find((other) => other !== label));
+const shareInfo = (label) => [t('infoMaintains', shareWords(label)), t('infoMaintainsMax', ruleNames())];
+// What each built-in label is for.
+const purpose = (label) => t({ 'Build muscle': 'infoMuscle', Strength: 'infoStrength', Maintenance: 'infoMaintenance', Light: 'infoLight' }[label], { maintenance: nameOf('labels', 'Maintenance') });
 
-// What a label does, with this exercise's own numbers if there is one.
+// What a built-in label does, with this exercise's own numbers if there is one.
 function labelInfo(label, exercise = null) {
   const name = nameOf('labels', label);
   if (!suggestsFor(exercise || {}, label)) {
-    if (label === 'Maintenance') return [t('infoMaintenance'), ...maintenanceInfo(), t('infoMaintainsNone', { heavy: nameOf('labels', 'Heavy'), label: name }), t('infoMaintainsChange')];
-    return [label === 'Light' && t('infoLight', { heavy: nameOf('labels', 'Heavy') }),
-      t('infoRepeats', { label: name }), t(label === 'Heavy' ? 'infoSwitchedOff' : 'infoSwitch')];
+    if (hasShare(label)) return [purpose(label), ...shareInfo(label), t('infoMaintainsNone', { label: name }), t('infoMaintainsChange')];
+    return [purpose(label), t('infoRepeats', { label: name }), t('infoSwitchedOff')];
   }
-  const rule = ruleOf(exercise);
+  const rule = ruleOf(exercise, label);
   const step = exercise ? `${showNumber(stepOf(exercise))} ${unitName()}` : t('oneStep');
-  return [t('infoSuggests', { label: name }), t('infoRuleUp', { up: repsText(rule.upFrom), step }), t('infoRuleDown', { down: repsText(rule.downBelow), step }),
+  return [purpose(label), t('infoSuggests', { label: name }), t('infoRuleUp', { up: repsText(rule.upFrom), step }), t('infoRuleDown', { down: repsText(rule.downBelow), step }),
     t('infoRuleSame'), isHeavyRule(rule) ? t('heavyEffort', { minutes: HEAVY_REST / 60 }) : t('infoFullEffort'), t('infoChangeRule')];
 }
 
 const changeForExercise = (exercise) => button(t('changeForExercise'), () => { closeSheet(); go(`exercise/${exercise.id}`); }, 'wide');
-const showTargetInfo = (label, exercise, aim) => (aim === undefined ? infoSheet(t('targetsName'), [...maintenanceInfo(), t('infoTargetBoxes'), t('infoMaintainsChange')]) : infoSheet(t('targetsName'), [t('infoTargets', { label: nameOf('labels', label) }),
-  t('infoTargetReps', { early: repsText(ruleOf(exercise).early), aim: repsText(aim) }), t('infoTargetBoxes')], changeForExercise(exercise)));
+function showTargetInfo(label, exercise, advice) {
+  if (!advice) { infoSheet(t('targetsName'), [...shareInfo(label), t('infoTargetBoxes'), t('infoMaintainsChange')]); return; }
+  infoSheet(t('targetsName'), [t(advice.change === 'start' ? 'infoTargetsStart' : 'infoTargets', { label: nameOf('labels', label), other: otherRule(label) }),
+    t('infoTargetReps', { early: repsText(ruleOf(exercise, label).early), aim: repsText(advice.aim) }), t('infoTargetBoxes')], changeForExercise(exercise));
+}
 
 // ---------- Moving between screens ----------
 
@@ -396,7 +402,7 @@ function exerciseHead(exercise, item, onMenu, onLabel) {
     h('div', { class: 'grow head opens' },
       thumbnail(exercise),
       h('div', { class: 'grow' }, h('h2', {}, h('button', { type: 'button', onclick: () => showExercise(exercise), 'aria-label': t('aboutExercise', { name: exercise.name }) }, exercise.name)),
-        h('div', { class: 'meta' }, h('button', { type: 'button', class: `tag ${DEFAULT_LABELS.includes(item.label) ? item.label : ''}`, 'aria-label': t('changeLabelFrom', { name: label }), onclick: onLabel },
+        h('div', { class: 'meta' }, h('button', { type: 'button', class: `tag ${DEFAULT_LABELS.includes(item.label) ? item.label.replace(' ', '-') : ''}`, 'aria-label': t('changeLabelFrom', { name: label }), onclick: onLabel },
           h('span', {}, label), drawing(DRAWINGS.down)), h('span', {}, nameOf('equipment', exercise.equipment))))),
     h('button', { type: 'button', class: 'icon', 'aria-label': t('optionsFor', { name: exercise.name }), onclick: onMenu }, '⋯'));
 }
@@ -558,11 +564,12 @@ const suggestionSwitch = (exercise, label, redraw) => {
     switchSuggestions(exercise, label);
     save('exercises', exercise);
     redraw();
-    toast(t(!on ? 'nowSuggests' : label === 'Maintenance' ? 'nowMaintains' : 'nowRepeats', { label: nameOf('labels', label), heavy: nameOf('labels', 'Heavy') }));
+    toast(t(!on ? 'nowSuggests' : hasShare(label) ? 'nowMaintains' : 'nowRepeats', { label: nameOf('labels', label) }));
   }, 'wide');
 };
 
-function suggestionText({ change, reps, aim, position, weight }) {
+function suggestionText({ change, reps, aim, position, weight }, label) {
+  if (change === 'start') return t('suggestStart', { label: nameOf('labels', label), other: otherRule(label), weight: showWeight(weight), unit: unitName() });
   const key = { up: 'suggestUp', down: 'suggestDown', same: 'suggestSame', sameNoWeight: 'suggestSameNoWeight', beat: 'suggestBeat' }[change];
   return t(key, { n: reps, set: position + 1, weight: showWeight(weight), unit: unitName(), aim });
 }
@@ -664,68 +671,85 @@ function stepper(name, now, moved, change) {
   } };
 }
 
-// The presets and numbers behind the targets: for everything in Settings, or for one exercise, which follows
-// Settings until it gets its own. Nothing is redrawn but the words and buttons that change.
-function ruleEditor(exercise = null, changed = null) {
-  const rule = () => ruleOf(exercise);
-  const change = (next) => {
-    const session = activeSession();
-    changeRules(session, data.sessions, data.exercises, () => {
-      if (!exercise) useRule(next);
-      else if (next) exercise.rule = { ...next };
-      else delete exercise.rule;
-    });
-    if (exercise) changed(); else saveMeta('rule', { ...next });
-    if (session) save('sessions', session);
-    show();
-  };
-  const choices = [...(exercise ? [null] : []), ...Object.keys(PRESETS)].map((name) => ({
-    name, box: button(name ? nameOf('presets', name) : t('sameAsSettings'), () => change(name && PRESETS[name])),
-  }));
-  const summary = h('p', { class: 'hint' });
-  const tips = h('div', { class: 'tips' });
-  const numbers = [['aim', 'ruleAim'], ['early', 'ruleEarly'], ['upFrom', 'ruleUp'], ['downBelow', 'ruleDown']].map(([key, text]) => stepper(t(text), () => rule()[key], (by) => moveRule(rule(), key, by), change));
-  const all = h('div', { class: 'numbers', hidden: true }, numbers.map((n) => n.box), h('p', { class: 'hint' }, t('ruleMoves')));
+// The numbers behind one label's targets, folded away under a line that says what they do. `summary` and `tips` give the
+// words, and `back` is { text, when, run } for the button that undoes the changes. Only what changes is redrawn.
+function numbersEditor(label, { summary, tips = () => [], steppers, note = null, back }) {
+  const words = h('p', { class: 'hint' });
+  const advice = h('div', { class: 'tips' });
+  const all = h('div', { class: 'numbers', hidden: true }, advice, steppers.map((s) => s.box), note && h('p', { class: 'hint' }, note));
   const open = button('', () => { all.hidden = !all.hidden; show(); }, 'wide');
+  const undo = button(back.text, back.run, 'wide');
   function show() {
-    const now = rule();
-    const chosen = exercise && !exercise.rule ? null : presetOf(now);
-    choices.forEach(({ name, box }) => box.setAttribute('aria-pressed', String(name === chosen)));
-    summary.textContent = t('ruleSummary', { early: repsText(now.early), aim: repsText(now.aim), up: repsText(now.upFrom), down: repsText(now.downBelow) });
-    tips.replaceChildren(...(isHeavyRule(now) ? [...paragraphs(ruleTips(now)), ...(!exercise && restSettings().seconds < HEAVY_REST ? [button(t('setRest', { time: showClock(HEAVY_REST) }), () => {
-      saveMeta('rest', { ...restSettings(), seconds: HEAVY_REST });
-      show();
-      toast(t('restIsNow', { time: showClock(HEAVY_REST) }));
-    }, 'wide')] : [])] : []));
-    tips.hidden = !isHeavyRule(now);
-    numbers.forEach((n) => n.show());
+    words.textContent = summary();
+    advice.replaceChildren(...tips());
+    advice.hidden = !advice.children.length;
+    steppers.forEach((s) => s.show());
+    undo.hidden = !back.when();
     open.textContent = t(all.hidden ? 'changeNumbers' : 'hideNumbers');
     open.setAttribute('aria-expanded', String(!all.hidden));
   }
-  show();
-  return h('div', { class: 'rules', role: 'group', 'aria-label': t('rules') }, h('div', { class: exercise ? 'three' : 'pair' }, choices.map((c) => c.box)), summary, tips, open, all);
+  const name = nameOf('labels', label);
+  return { show, box: h('div', { class: 'rules', role: 'group', 'aria-label': name }, explained(h('h3', {}, name), name, [purpose(label)]), words, open, all, undo) };
 }
 
-// The numbers behind Maintenance, also moved during a workout.
-function maintenanceEditor() {
-  const summary = h('p', { class: 'hint' });
+// Changes the numbers, also for the workout in progress.
+function changeNumbers(change) {
+  const session = activeSession();
+  changeRules(session, data.sessions, data.exercises, change);
+  if (session) save('sessions', session);
+}
+
+// The rule of Build muscle or Strength: for everything in Settings, or for one exercise, which follows Settings until it
+// gets its own.
+function ruleEditor(label, exercise = null, changed = null) {
+  const rule = () => ruleOf(exercise, label);
   const change = (next) => {
-    const session = activeSession();
-    changeRules(session, data.sessions, data.exercises, () => useMaintenance(next));
-    saveMeta('maintenance', next);
-    if (session) save('sessions', session);
-    show();
+    changeNumbers(() => {
+      const rules = { ...(exercise ? exercise.rules : savedMeta('rules')) };
+      if (next) rules[label] = { ...next }; else delete rules[label];
+      if (!exercise) { useRules(rules); saveMeta('rules', rules); }
+      else if (Object.keys(rules).length) exercise.rules = rules;
+      else delete exercise.rules;
+    });
+    if (exercise) changed();
+    editor.show();
   };
-  const steppers = [['reps', 'maintainReps'], ['percent', 'maintainPercent']].map(([key, text]) => stepper(t(text), () => maintenanceNow()[key], (by) => moveMaintenance(maintenanceNow(), key, by), change));
-  function show() { summary.textContent = t('maintainSummary', maintenanceWords()); steppers.forEach((s) => s.show()); }
-  show();
-  return h('div', { class: 'numbers rules', role: 'group', 'aria-label': nameOf('labels', 'Maintenance') }, h('h3', {}, nameOf('labels', 'Maintenance')), summary, steppers.map((s) => s.box));
+  const restOffer = () => !exercise && restSettings().seconds < HEAVY_REST && button(t('setRest', { time: showClock(HEAVY_REST) }), () => {
+    saveMeta('rest', { ...restSettings(), seconds: HEAVY_REST });
+    editor.show();
+    toast(t('restIsNow', { time: showClock(HEAVY_REST) }));
+  }, 'wide');
+  const editor = numbersEditor(label, {
+    summary: () => t('ruleSummary', { early: repsText(rule().early), aim: repsText(rule().aim), up: repsText(rule().upFrom), down: repsText(rule().downBelow) }),
+    tips: () => (isHeavyRule(rule()) ? [...paragraphs(ruleTips(rule())), restOffer()].filter(Boolean) : []),
+    steppers: [['aim', 'ruleAim'], ['early', 'ruleEarly'], ['upFrom', 'ruleUp'], ['downBelow', 'ruleDown']].map(([key, text]) => stepper(t(text), () => rule()[key], (by) => moveRule(rule(), key, by), change)),
+    note: t('ruleMoves'),
+    back: {
+      text: t(exercise ? 'settingsNumbers' : 'usualNumbers'), run: () => change(null),
+      when: () => (exercise ? Boolean(ownRule(exercise, label)) : !sameRule(ruleNow(label), RULES[label])),
+    },
+  });
+  editor.show();
+  return editor.box;
 }
 
-const rulesInfo = () => {
-  const range = (name) => ({ name: nameOf('presets', name), down: PRESETS[name].downBelow, up: PRESETS[name].upFrom });
-  return [t('infoRules', { label: nameOf('labels', 'Heavy') }), t('infoPresetMuscle', range('buildMuscle')), t('infoPresetStrength', range('strength'))];
-};
+// The reps and the share of the max of Maintenance or Light.
+function shareEditor(label) {
+  const change = (next) => {
+    changeNumbers(() => useShare(label, next));
+    saveMeta(shareKey(label), next);
+    editor.show();
+  };
+  const editor = numbersEditor(label, {
+    summary: () => t('maintainSummary', shareWords(label)),
+    steppers: [['reps', 'maintainReps'], ['percent', 'maintainPercent']].map(([key, text]) => stepper(t(text), () => shareNow(label)[key], (by) => moveShare(label, shareNow(label), key, by), change)),
+    back: { text: t('usualNumbers'), run: () => change({ ...SHARES[label] }), when: () => ['reps', 'percent'].some((key) => shareNow(label)[key] !== SHARES[label][key]) },
+  });
+  editor.show();
+  return editor.box;
+}
+
+const rulesInfo = () => [t('infoRules'), t('infoRulesOthers', ruleNames()), t('infoRulesExercise'), t('infoMaintainsMax', ruleNames())];
 
 function pickLabel(current, onPick, exercise = null, { title = t('chooseLabel'), help = t('labelHelp'), extra = null } = {}) {
   const saved = data.meta.find((m) => m.key === 'labels');
@@ -933,7 +957,7 @@ function exerciseForm(existing) {
           changed();
         },
       }, nameOf('muscles', m))))),
-      h('div', { class: 'field' }, explained(h('h3', {}, t('rules')), t('rules'), rulesInfo()), ruleEditor(exercise, changed)),
+      h('div', { class: 'field' }, explained(h('h2', {}, t('rules')), t('rules'), [t('infoRulesOwn')]), Object.keys(RULES).map((label) => ruleEditor(label, exercise, changed))),
       h('div', { class: 'field' }, explained(h('span', {}, stepName), t('stepsName'), [t('infoStep')]), stepBox),
       text(t('pinnedNote'), 'pinned', { placeholder: t('pinnedExample'), rows: 2 }, 'textarea'),
       text(t('description'), 'description', { placeholder: t('descriptionExample'), rows: 3 }, 'textarea'),
@@ -1009,7 +1033,7 @@ function sessionCards(session, live) {
         button(t('removeExercise'), removeItem, 'danger wide')), relabel),
       permanentNotes(exercise),
       note && h('p', { class: 'last-note' }, h('b', {}, t('noteFrom', { date: showDate(note.date), label: nameOf('labels', note.label) })), note.note),
-      plan && h('p', { class: 'advice' }, advice ? suggestionText(advice) : t('maintain', maintenanceWords()), ' ', infoButton(t('targetsName'), () => showTargetInfo(item.label, exercise, advice?.aim))),
+      plan && h('p', { class: 'advice' }, advice ? suggestionText(advice, item.label) : t('maintain', shareWords(item.label)), ' ', infoButton(t('targetsName'), () => showTargetInfo(item.label, exercise, advice))),
       h('div', { class: live ? 'sets' : 'sets plain' }, setHeadings(), item.sets.map((set, index) => setRow({
         item, index, changed, redraw, autofill: live && autofillOn(), tick: live && ((s) => restAfter(session, s)), last, target: goals?.[normals.indexOf(set)],
       }))),
@@ -1296,7 +1320,7 @@ function backupScreen() {
     topBar(t('tabSettings')),
     h('main', {},
       h('section', { class: 'card' }, h('h2', {}, t('settingsWorkout')), unitChoice(), h('p', { class: 'hint' }, t('weightUnitHelp')), autofillSwitch()),
-      h('section', { class: 'card' }, h('div', { class: 'explained' }, h('h2', {}, t('rules')), infoButton(t('rules'), () => infoSheet(t('rules'), [...rulesInfo(), t('infoRulesExercise'), t('infoMaintenance'), ...maintenanceInfo()]))), ruleEditor(), maintenanceEditor()),
+      h('section', { class: 'card' }, h('div', { class: 'explained' }, h('h2', {}, t('rules')), infoButton(t('rules'), () => infoSheet(t('rules'), rulesInfo()))), DEFAULT_LABELS.map((label) => (hasRule(label) ? ruleEditor(label) : shareEditor(label)))),
       h('section', { class: 'card' }, recoveryHeading(), recoveryEditor()),
       h('section', { class: 'card' }, h('h2', {}, t('export')),
         h('p', { class: 'muted' }, t('exportHelp')),
@@ -1402,8 +1426,8 @@ async function setUpOffline() {
 // After loading what is saved, also from a backup. The warm-ups are added once, so one that is removed stays away.
 function prepare() {
   useUnit(savedMeta('unit'));
-  useRule(savedMeta('rule'));
-  useMaintenance(savedMeta('maintenance'));
+  useRules(savedMeta('rules'));
+  Object.keys(SHARES).forEach((label) => useShare(label, savedMeta(shareKey(label))));
   if (data.meta.some((m) => m.key === 'warmupsGiven')) return;
   const record = { key: 'warmupsGiven', value: true };
   data.meta.push(record);

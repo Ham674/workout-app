@@ -72,8 +72,9 @@ nav.tabs button[aria-current] { color: var(--ink); background: var(--chalk); }
 .meta { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; margin-top: 4px; color: var(--dust); font-size: 16px; }
 .tag { font-weight: 700; color: var(--chalk); display: inline-flex; align-items: center; gap: 6px; }
 .tag::before { content: ''; width: 7px; height: 18px; border-radius: 2px; background: var(--dust); }
-.tag.Heavy::before { background: var(--red); }
+.tag.Build-muscle::before { background: var(--red); }
 .tag.Light::before { background: var(--blue); }
+.tag.Strength::before { background: var(--green); }
 .tag.Maintenance::before { background: var(--yellow); }
 .thumb { width: 56px; height: 56px; border-radius: 10px; object-fit: cover; flex: none; background: var(--field); }
 .thumb-box { position: relative; flex: none; display: block; width: 56px; height: 56px; }

@@ -1,7 +1,7 @@
 // Which muscles are still recovering, worked out from the saved sets each time. Nothing of it is saved, so correcting
 // or deleting a session corrects it too. It is a guide: the scale, the fading and the days are estimates.
 import { isLogged, localDate } from './model.js';
-import { bestOf, shareOfBest } from './strength.js';
+import { bestOf, shareOfBest, spareReps } from './strength.js';
 
 const DAY = 24 * 60 * 60 * 1000;
 export const FULL = 12; // Hard sets that turn a muscle fully red. Ham's scale.
@@ -12,6 +12,9 @@ const BREAK = 21 * DAY; // Not trained for this long: recovering takes longer at
 const EASING = [1, 0.5, 0.25]; // How much of that extra time is left in the first sessions back: 7, 5 and 4 days, then 3.
 // From this share of the best, a set counts fully. It falls to the least at the lower share.
 const HARD = 0.9, EASY = 0.5, LEAST = 0.15;
+// Many reps with a light weight, as on a Light day, give a high share while stopping far from failure. So with more reps
+// to spare than this, a set counts for less: with twice as many, half.
+const NEAR = 5;
 
 // The simple muscle names, and the muscles on the body that each one means.
 export const PARTS = {
@@ -33,7 +36,8 @@ export function roughWorks(muscles) {
 function worth(set, exercise, best) {
   if (set.type === 'warmup' || set.reps < 1) return 0;
   const share = set.type === 'drop' || !best ? 1 : shareOfBest(set, exercise, best) ?? 1; // A drop set is light because it comes straight after a hard one.
-  return LEAST + (1 - LEAST) * Math.min(1, Math.max(0, (share - EASY) / (HARD - EASY)));
+  const spare = set.type === 'drop' || !best ? 0 : spareReps(set, exercise, best);
+  return LEAST + (1 - LEAST) * Math.min(1, Math.max(0, (share - EASY) / (HARD - EASY)), spare > NEAR ? NEAR / spare : 1);
 }
 
 // A session whose date was corrected counts from the middle of that day.

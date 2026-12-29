@@ -6,6 +6,9 @@ export const oneRepMax = (weight, reps) => (reps < 1 ? 0 : reps === 1 ? weight :
 // The other way round: the most reps this person could do with a weight.
 export const mostReps = (max, weight) => Math.round(30 * (max / weight - 1) * 1e6) / 1e6;
 
+// The share of the max that could be lifted this many times.
+export const shareFor = (reps) => 1 / oneRepMax(1, reps);
+
 // A long, light set would give too high a best, so a best counts no more than this many reps.
 const MOST_REPS = 15;
 // Bodyweight exercises save only the weight added, so a typical body is added to compare one set with another.
@@ -31,4 +34,10 @@ export function bestOf(sets, exercise) {
 export function shareOfBest(set, exercise, best) {
   const { kind, load } = measure(set, exercise);
   return best[kind] ? Math.min(1, oneRepMax(load, set.reps) / best[kind]) : null;
+}
+
+// How many more reps of this set the best says were possible. 0 without a weight to compare.
+export function spareReps(set, exercise, best) {
+  const { kind, load } = measure(set, exercise);
+  return kind === 'loaded' && best.loaded ? Math.max(0, mostReps(best.loaded, load) - set.reps) : 0;
 }
