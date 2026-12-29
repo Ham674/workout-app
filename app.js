@@ -14,7 +14,7 @@ import { LOCALE } from './text.js';
 import { keepScreenOn, readySound, ringAlarm, stopAlarm } from './device.js';
 import { AT_BOTTOM, LIBRARY, loadFigure, musclePicture, paintFigure, positionAt, readyMade, recoveryMap, shapeOf, showStill } from './library.js';
 
-const APP_VERSION = '1.27.0'; // Set by tests/stamp.js.
+const APP_VERSION = '1.27.1'; // Set by tests/stamp.js.
 const app = document.getElementById('app');
 const sheet = document.getElementById('sheet');
 const toastBox = document.getElementById('toast');
@@ -199,6 +199,7 @@ const SCREENS = {
 };
 
 function render() {
+  stopFlash();
   closeSheet();
   if (undoPlace !== null && undoPlace !== location.hash) hideToast();
   learnWeights(data.sessions, data.exercises);
@@ -435,18 +436,28 @@ const waitingList = (muscles, onPick) => h('dl', { class: 'waiting' }, [...new S
   h('dt', {}, daysText(days)), h('dd', {}, muscles.filter((m) => m.days === days).map((m, i, all) => h('span', {},
     h('button', { type: 'button', class: 'link', onclick: () => onPick(m.name) }, nameOf('muscles', m.name)), i < all.length - 1 && t('comma')))))));
 
-// Flashes a muscle on the map, front and back. With reduced motion it stays lit for the same time (style.css).
-const FLASHING = 3200; // As long as the animation in style.css.
-const EXPLAINED = 8000;
-let flashTimer;
-function flashMuscle(map, name) {
-  clearTimeout(flashTimer);
-  map.querySelectorAll('.flash').forEach((path) => path.classList.remove('flash'));
-  map.getBoundingClientRect(); // Starts the flashing again when the same name is tapped twice.
+// Flashes a muscle on the map, front and back, until something else is tapped. With reduced motion it stays lit (style.css).
+let stopFlash = () => {};
+function flashMuscle(map, name, onStop) {
+  stopFlash();
   const parts = [...map.querySelectorAll('[data-muscle]')].filter((path) => PARTS[name].includes(path.dataset.muscle));
   parts.forEach((path) => path.classList.add('flash'));
   map.scrollIntoView({ block: 'nearest' });
-  flashTimer = setTimeout(() => parts.forEach((path) => path.classList.remove('flash')), FLASHING);
+  // Taps are read from the finger itself, as an iPhone may send no click for empty space. A finger that scrolls is no tap.
+  let from = null;
+  const listening = new AbortController();
+  const listen = (type, act) => document.addEventListener(type, act, { capture: true, signal: listening.signal });
+  const tapped = (event) => { if (!event.target.closest?.('.waiting .link')) stopFlash(); }; // Another name moves the flash itself.
+  listen('pointerdown', (event) => { from = event; });
+  listen('pointercancel', () => { from = null; });
+  listen('pointerup', (event) => { if (from && Math.hypot(event.clientX - from.clientX, event.clientY - from.clientY) < 10) tapped(event); });
+  listen('click', tapped);
+  stopFlash = () => {
+    listening.abort();
+    parts.forEach((path) => path.classList.remove('flash'));
+    onStop();
+    stopFlash = () => {};
+  };
 }
 
 function recoveryPicture(levels) {
@@ -467,15 +478,12 @@ function recoveryCard() {
   const { levels, waiting } = recovering();
   const map = recoveryPicture(levels);
   const scale = h('div', { class: 'scale' }, h('span', {}, t('recoveryScale', { n: 1 })), h('span', { class: 'scale-bar', 'aria-hidden': 'true' }), h('span', {}, t('recoveryScale', { n: FULL })));
-  // The words take the scale's place for a while, so that nothing moves.
+  // The words take the scale's place while the muscle flashes, so that nothing moves.
   const words = h('p', { class: 'where', role: 'status' });
-  let wordsTimer;
   const show = (name) => {
-    flashMuscle(map, name);
+    flashMuscle(map, name, () => { words.textContent = ''; scale.classList.remove('away'); });
     words.textContent = t('muscleWhere', { name: nameOf('muscles', name), where: nameOf('muscleWhere', name) });
     scale.classList.add('away');
-    clearTimeout(wordsTimer);
-    wordsTimer = setTimeout(() => { words.textContent = ''; scale.classList.remove('away'); }, EXPLAINED);
   };
   return h('section', { class: 'card recovery' }, recoveryHeading(), map, h('div', { class: 'under-map' }, scale, words),
     waiting.length ? [h('h3', {}, t('stillTired')), waitingList(waiting, show)] : h('p', { class: 'muted' }, t('allFresh')));

@@ -1,13 +1,13 @@
 // Keeps a full copy of the app on the phone so it works in airplane mode.
 // Run tests/stamp.js whenever any file changes: it sets the version everywhere.
-const VERSION = '1.27.0';
+const VERSION = '1.27.1';
 const PREFIX = 'workout-app-';
 const CACHE = PREFIX + VERSION;
 // Every file with its fingerprint. tests/stamp.js fills this in. If GitHub hands out an older copy of any
 // file just after publishing, the update is not installed, and the phone tries again the next time it opens.
 const FILES = {
-  './': 'sha256-hJfL9ldOtj+p1dcZPKfIpaDTgEfaX2YWoQDOMNT2wdw=',
-  'app.js': 'sha256-Kr6ymlC2sVwAMU/coF72zYqX0BFy/mIRPdIXQX/YRoQ=',
+  './': 'sha256-g3phuFcg/qrTXixlZHxRkf+npb3zdgSseOylsdrP5w0=',
+  'app.js': 'sha256-hXmv8X1VfyvUjVv5hH0B6HUwsmab+/8AWv4lylZ9GWo=',
   'body3d.js': 'sha256-c8lumCqwKBIIKAK7NbT3oW+55h8nEwfIkJeHm/F3Rhc=',
   'device.js': 'sha256-JMkrUcVVmOxJGcqV/iNKTReKiLKkdec83X4m1aQDzJ8=',
   'exercises.js': 'sha256-BybA8lXbzhEf1ID/BAx6uWsG/5ZolicQYLflK85XCjg=',
@@ -15,7 +15,7 @@ const FILES = {
   'icon-180.png': 'sha256-oH1VqOCkS57cljQOL63rYbKL1HMUDroYzZLIwsphsSg=',
   'icon-192.png': 'sha256-x3sENJwDavpTHfvX4UbGgqnreIbMfuxhHZqluUZXZe4=',
   'icon-512.png': 'sha256-zyHdoHj/fseEfeecVFcnC8849ifFix1LR9gmMXDdA/U=',
-  'index.html': 'sha256-hJfL9ldOtj+p1dcZPKfIpaDTgEfaX2YWoQDOMNT2wdw=',
+  'index.html': 'sha256-g3phuFcg/qrTXixlZHxRkf+npb3zdgSseOylsdrP5w0=',
   'language.js': 'sha256-RA150AE/ruWpWciCNnX2l3w6V5sDIC0kb//dYn6knYU=',
   'library.js': 'sha256-zWYm9w2l0kO0n5GJ96saMGZ5RxL5TEknKt1FpjaIECo=',
   'manifest.webmanifest': 'sha256-Od1f1iYNqsdWfKoVp7pFOqmeW3kaK5+3QtxOHHdyP70=',
@@ -27,7 +27,7 @@ const FILES = {
   'recovery.js': 'sha256-lbGUstkobyW/QGKlwDrNElPVXe6cqUMhFFKp+Yhb9bs=',
   'storage.js': 'sha256-+R/8/+ESPXg0SGWsZvOvVyExlh5WKDvLNAHyLTTITnE=',
   'strength.js': 'sha256-v8S1hGQIBTSZPLX2dlb34dMMkh8sPhW4tpHoHy+we5Y=',
-  'style.css': 'sha256-b8ldZhrtrylp+WXh4UofZLq9qt/KW1G/Ro5ld6YNMK8=',
+  'style.css': 'sha256-do6GsJjYZ+w3jyL6TBQPk1odMTd/PgNvcZE3W5gtl8k=',
   'swipe.js': 'sha256-iwYU8sXlX+HkEOr3b7M/uKylsJQnq07bnTR+PdI+rbs=',
   'text.js': 'sha256-pSL5zQjFleUzhQ7Yg413PsusbJ3Z282QHwLBYfEvbmw=',
   'turntable.js': 'sha256-my5xCKlFMiq21eBMP8VOy2IirdCy5B6Ak/FNX1kKXNQ=',
