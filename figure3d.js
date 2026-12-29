@@ -160,6 +160,10 @@ const FLASH = rgb('#4d9dff');
 // How solid the part of a machine in front of him (side 1) or behind him (-1) is, by how far it has turned towards the viewer.
 const clear = (turn, side) => { const k = Math.max(0, Math.min(1, (-Math.sin(turn) * side - 0.35) / 0.45)); return 1 - 0.8 * k * k * (3 - 2 * k); };
 
+// How far a seat, back rest or bench has faded, from 0 to 1. "facing" points from it to him, and may say when it starts
+// and ends fading: seen from its other side, it is in front of him.
+const passing = ({ turn, tilt }, facing) => { if (!facing) return 0; const [x, y, z, from = 0.15, to = 0.55] = facing, seen = ((z * Math.cos(turn) - x * Math.sin(turn)) * Math.cos(tilt) + y * Math.sin(tilt)) / Math.hypot(x, y, z), k = Math.max(0, Math.min(1, (-seen - from) / (to - from))); return k * k * (3 - 2 * k); };
+
 // Draws one moment of a movement on "target". t runs from 0 (first position) to 1 (second position).
 // "movement.flash" ({ names, mix }) turns those muscles that far towards blue.
 // With "find.names" it draws nothing, and counts how many pixels of those muscles can be seen.
@@ -208,17 +212,22 @@ export function draw(target, movement, t, find = null) {
   }
   gl.useProgram(propProgram.p); gl.bindVertexArray(propShape);
   // A machine's tower or sled that stands between him and the viewer turns see-through, so it never hides him
-  const near = movement.machine && things.count ? clear(turn, movement.machine.behind ? -1 : 1) : 1, solid = near < 1 ? things.tower : things.count;
-  const thing = (from, to) => { gl.uniform1f(propProgram.at('edge'), 0); gl.cullFace(gl.BACK); gl.drawArrays(gl.TRIANGLES, from, to - from); from = Math.max(from, things.flat); gl.uniform1f(propProgram.at('edge'), OUTLINE); gl.cullFace(gl.FRONT); gl.drawArrays(gl.TRIANGLES, from, to - from); };
-  gl.uniform1f(propProgram.at('solid'), 1); if (things.count) thing(0, solid);
+  // and so does what he sits or lies on, which keeps clearer edges so that it can still be made out
+  const near = movement.machine && things.count ? clear(turn, movement.machine.behind ? -1 : 1) : 1, gone = things.count ? passing(movement.view, things.facing) : 0;
+  const see = (fill, line) => (part) => gl.uniform1f(propProgram.at('solid'), part ? line : fill);
+  const thing = (from, to, shade = see(1, 1)) => { if (to <= from) return; shade(0); gl.uniform1f(propProgram.at('edge'), 0); gl.cullFace(gl.BACK); gl.drawArrays(gl.TRIANGLES, from, to - from); from = Math.max(from, things.flat); shade(1); gl.uniform1f(propProgram.at('edge'), OUTLINE); gl.cullFace(gl.FRONT); gl.drawArrays(gl.TRIANGLES, from, to - from); };
+  if (things.count) { thing(0, things.rest); if (!gone) thing(things.rest, things.tower); if (near === 1) thing(things.tower, things.count); }
   gl.useProgram(bodyProgram.p); gl.bindVertexArray(bodyShape);
   gl.uniform1f(at('edge'), 0); gl.cullFace(gl.BACK); gl.drawElements(gl.TRIANGLES, count, gl.UNSIGNED_SHORT, 0);
   gl.uniform1f(at('edge'), OUTLINE); gl.cullFace(gl.FRONT); gl.drawElements(gl.TRIANGLES, count, gl.UNSIGNED_SHORT, 0);
-  if (solid < things.count) {
-    // First only how near it is, then its colour once, so its own parts don't show through each other
-    gl.useProgram(propProgram.p); gl.bindVertexArray(propShape); gl.colorMask(false, false, false, false); thing(solid, things.count); gl.colorMask(true, true, true, true);
-    gl.enable(gl.BLEND); gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.uniform1f(propProgram.at('solid'), near); thing(solid, things.count); gl.disable(gl.BLEND);
-  }
+  // What fades goes over him, the nearest last. First only how near it is, then its colour once, so its own parts don't show through each other
+  const fade = (from, to, fill, line) => {
+    if (to <= from) return;
+    gl.useProgram(propProgram.p); gl.bindVertexArray(propShape); gl.colorMask(false, false, false, false); thing(from, to); gl.colorMask(true, true, true, true);
+    gl.enable(gl.BLEND); gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA); thing(from, to, see(fill, line)); gl.disable(gl.BLEND);
+  };
+  if (gone) fade(things.rest, things.tower, 1 - 0.7 * gone, 1 - 0.35 * gone);
+  if (near < 1) fade(things.tower, things.count, near, near);
   const paper = target.getContext('2d');
   paper.clearRect(0, 0, width, height);
   paper.drawImage(canvas, 0, canvas.height - height, width, height, 0, 0, width, height);

@@ -31,9 +31,15 @@ function bar(out, middle, axis, from, to, r, side, face, dot) {
 
 // Benches. Boards are placed along the back: "u" runs from the hips towards the feet and "v" up out of the bench.
 const HALF = 14, SEAT = 45, STEEL = 3;
+// For a pad that slopes by "angle". The slope counts for more than it is, as even a low one hides him from its far side.
+const leaning = (angle) => [Math.sin(angle), 0.35 * Math.cos(angle), 0];
+// A seat without a back rest hides little, so it fades later, from "0.6" on: only close to straight behind him, never where the exercise starts
+const STOOL = [1, 0, 0, 0.6, 0.85];
 function bench(out, { angle = 0, pad = [-97, 8], standing, beside, under: lying, rest, across, prone, step }, { hips, hold }, C) {
   if (step) block(out, [(step[0] + step[1]) / 2, step[2] / 2, 0], [[1, 0, 0], [0, 1, 0], [0, 0, 1]], [(step[1] - step[0]) / 2, step[2] / 2, 36], C.pad, C.padSide);
   if (standing && !beside && !lying && !rest && !across && !prone) return;
+  // Which way he is from the bench: up from a flat one he lies on, forward from a seat or a back rest, and to his right from one beside him
+  out.facing = rest ? [-0.8, 0.65, 0, 0.35, 0.55] : lying ? leaning(-lying.slope) : beside && beside[2] ? [0, 0.4, 1] : beside ? STOOL : across ? leaning(1) : leaning(prone ? 0 : angle);
   const c = Math.cos(angle), s = Math.sin(angle), spot = (u, v) => [hips[0] + u * c + v * s, hips[1] - u * s + v * c];
   // A board between two points of its top edge, seen from the side
   const board = (a, b, thick, half, top, side) => {
@@ -128,6 +134,7 @@ function ezBar(out, { middle, axis, palm, wide, ez, plate }, C) {
 }
 
 // Machines, built from the same few parts. Every kind below draws one machine: "at" (on the movement) gives where its moving part is.
+// "rest" holds the seat and the pads he leans on, with rest.face(angle) for how far they lean back (below 0 for a pad in front of him, nothing for a seat alone). They turn see-through when seen from behind.
 // "tower" holds what stands in front of him or behind him and could hide him: figure3d.js makes that part see-through when it is on the viewer's side.
 const UPRIGHT = [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
 function parts(out, C) {
@@ -197,13 +204,13 @@ function cableTower(t, frame, end, start) {
 }
 const MACHINES = {
   // Lying back with the feet on a plate that slides up two rails, with round weights on both sides of it
-  legPress({ base, tower }, { at, hips, lean, slope }, body) {
+  legPress({ base, tower, rest }, { at, hips, lean, slope }, body) {
     const [way, up] = [[Math.cos(slope), Math.sin(slope)], [-Math.sin(slope), Math.cos(slope)]], ankle = at(body.t), spot = (p, along, above) => [p[0] + way[0] * along + up[0] * above, p[1] + way[1] * along + up[1] * above];
     const back = (u, v) => [hips[0] + u * Math.cos(lean) + v * Math.sin(lean), hips[1] - u * Math.sin(lean) + v * Math.cos(lean)];
     const sole = spot(ankle, 7.9, 5), RAIL = -27, low = spot(hips, 6, RAIL), high = spot(hips, 128, RAIL);
     // The seat, on a frame that stands on the floor
-    base.pad(back(-88, -8.8), back(-6, -8.8)); base.pad(back(-7, -10.5), back(15, -4));
-    base.beam([back(-60, -14)[0], 6], back(-60, -14), 5, 3); base.beam([back(-60, -14)[0], 6], [high[0], 6], 5, 3); base.beam([low[0] - 8, 6], back(4, -14), 5, 3); base.foot(back(-60, 0)[0]);
+    rest.face(lean); rest.pad(back(-88, -8.8), back(-6, -8.8)); rest.pad(back(-7, -10.5), back(15, -4));
+    rest.beam([back(-60, -14)[0], 6], back(-60, -14), 5, 3); base.beam([back(-60, -14)[0], 6], [high[0], 6], 5, 3); base.beam([low[0] - 8, 6], back(4, -14), 5, 3); base.foot(back(-60, 0)[0]);
     for (const z of [-24, 24]) base.beam([body.hands[0].middle[0] - 6, 6, z], [body.hands[0].middle[0] + 2, body.hands[0].middle[1] - 3.6, z], 3, 1.5);
     for (const { middle: [x, y, z] } of body.hands) base.rod([x - 7, y, z], [x + 7, y, z], 1.5);
     // The rails, and the posts under their far end
@@ -217,12 +224,12 @@ const MACHINES = {
     for (const s of [-1, 1]) bar(tower.out, middle, turn, Math.min(s * 32, s * 42), Math.max(s * 32, s * 42), 16, tower.C.plateSide, tower.C.plate, tower.C.plateSide);
   },
   // Sitting with a padded roller in front of the ankles, on an arm that turns level with the knees
-  legExtension({ base, tower }, { at, hips, lean, curl }, body) {
+  legExtension({ base, tower, rest }, { at, hips, lean, curl }, body) {
     const back = (u, v) => [hips[0] + u * Math.cos(lean) + v * Math.sin(lean), hips[1] - u * Math.sin(lean) + v * Math.cos(lean)], { knee } = body.hold, a = at(body.t), shin = [Math.sin(a), -Math.cos(a)], front = [Math.cos(a), Math.sin(a)];
     // For a leg curl the roller is behind the ankles instead, and a second one over the thighs holds them down
     const pad = [0, 1].map((k) => knee[k] + shin[k] * 38 + front[k] * (curl ? -9.8 : 7.9)), LEG = curl ? 36 : 21, SIDE = -28, side = curl ? -1 : 1, seat = hips[1] - 8.8;
-    base.pad(back(-62, -9), back(-7, -9)); base.pad([-17, seat], [knee[0] - 13, seat]);
-    base.beam([-52, 6], [Math.max(knee[0] - 6, knee[0] + side * CAM - 2), 6], 5, 3); base.post(knee[0] - LEG, seat - 7); base.foot(knee[0] - 10, 30); base.beam(back(-40, -17), [-26, 6], 5, 3); base.beam([-24, seat - 9], [knee[0] - 19, seat - 9], 4, 3);
+    rest.face(lean); rest.pad(back(-62, -9), back(-7, -9)); rest.pad([-17, seat], [knee[0] - 13, seat]);
+    base.beam([-52, 6], [Math.max(knee[0] - 6, knee[0] + side * CAM - 2), 6], 5, 3); base.post(knee[0] - LEG, seat - 7); base.foot(knee[0] - 10, 30); rest.beam(back(-40, -17), [-26, 6], 5, 3); base.beam([-24, seat - 9], [knee[0] - 19, seat - 9], 4, 3);
     base.box([knee[0] - LEG, seat - 9, SIDE / 2], [3, 2, -SIDE / 2]); base.beam([knee[0] - LEG, seat - 9, SIDE], [knee[0], knee[1], SIDE], 5, 2);
     base.wheel(knee, 8, SIDE - 1); base.beam([knee[0], knee[1], SIDE], [...pad, SIDE], 4.5, 1.8); base.rod([...pad, SIDE], [...pad, 24], 1.4); base.roller(pad, 11, 4.8, 12.6); base.roller(pad, 11, 4.8, -12.6);
     for (const z of [-24, 24]) { const [hx, hy] = body.hands[0].middle; base.rod([hx - 7, hy, z], [hx + 7, hy, z], 1.5); base.beam([hx, hy - 3.6, z], [hx, seat - 9, z], 2.5, 1.2); base.beam([hx, seat - 9, 0], [hx, seat - 9, z], 3, 1.5); }
@@ -230,9 +237,9 @@ const MACHINES = {
     if (curl) { const over = [knee[0] - 11, knee[1] + 13]; base.beam([knee[0], knee[1], SIDE], [...over, SIDE], 4, 1.8); base.rod([...over, SIDE], [...over, 22], 1.4); base.roller(over, 21); }
   },
   // A seat under the cable, with a roller over the thighs that keeps him down
-  pulldown({ base, tower }, { roller, close, ...frame }, body) {
+  pulldown({ base, tower, rest }, { roller, close, ...frame }, body) {
     const bar = (b) => [b[0], b[1] + (close ? 12 : 5)], [end, start] = [bar(body.barAt), bar(body.barStart)];
-    base.pad([-17, SEAT], [15, SEAT]); base.post(0, SEAT - 7); base.foot(0); base.beam([0, 6.5], [frame.x, 6.5], 5, 3);
+    rest.face(); rest.pad([-17, SEAT], [15, SEAT]); rest.post(0, SEAT - 7); rest.foot(0); base.beam([0, 6.5], [frame.x, 6.5], 5, 3);
     base.post(roller[0], roller[1]); base.roller(roller, 24, 5);
     cableTower(tower, frame, end, start); base.cable([frame.over, frame.high - 14], end);
     if (close) grips(base, body, end); else pulled(base, body.barAt, 48, 11);
@@ -244,7 +251,7 @@ const MACHINES = {
     if (frame.rope) rope(base, body, end); else if (frame.ez) { ezBar(base.out, { ...ezHeld(body.hands[0], frame.ez), middle: [...body.barAt, 0], axis: [0, 0, 1] }, base.C); base.rod([...body.barAt, 0], end, 1); } else pulled(base, body.barAt, 24, 0, end);
   },
   // Leaning back on a pad that slides up and down two rails with his shoulders under it, feet on a fixed sloping plate
-  hackSquat({ base, tower }, { at, lean, ankle, slope }, body) {
+  hackSquat({ base, tower, rest }, { at, lean, ankle, slope }, body) {
     const place = ([x, y]) => (u, v, z = 0) => [x + u * Math.cos(lean) + v * Math.sin(lean), y - u * Math.sin(lean) + v * Math.cos(lean), z], here = place(at(body.t)), fixed = place(at(0)), RAIL = -25;
     // The plate under his feet, and the frame on the floor
     const way = [Math.cos(slope), Math.sin(slope)], sole = [ankle[0] + way[1] * 7.7, ankle[1] - way[0] * 7.7], spot = (along) => [sole[0] + way[0] * along, sole[1] + way[1] * along], low = fixed(36, RAIL), high = fixed(-132, RAIL);
@@ -252,11 +259,11 @@ const MACHINES = {
     for (const z of [-27, 27]) { tower.beam([low[0], low[1], z], [high[0], high[1], z], 5, 2.5); tower.beam([high[0] + 2, 4, z], [high[0] + 2, high[1] - 2, z], 5, 2.5); tower.beam([low[0], 4, z], [low[0], low[1], z], 5, 2.5); }
     tower.beam([low[0], 6, -27], [low[0], 6, 27], 5, 2.5); tower.beam([high[0] + 2, 6, -30], [high[0] + 2, 6, 30], 5, 3); tower.beam([high[0] + 2, high[1] - 6, -27], [high[0] + 2, high[1] - 6, 27], 4, 2);
     // What slides: the pad behind him, the pads over his shoulders with their handles, and the weights
-    base.pad(here(-88, -8.8), here(12, -8.8));
+    rest.face(lean); rest.pad(here(-88, -8.8), here(12, -8.8));
     for (const z of [-27, 27]) tower.beam(here(-56, RAIL + 4, z), here(6, RAIL + 4, z), 5, 3.4);
     for (const u of [-48, -2]) { tower.beam(here(u, RAIL + 4, -27), here(u, RAIL + 4, 27), 4, 2); tower.beam(here(u, RAIL + 4), here(u, -15), 4, 3); }
     for (const [i, s] of [1, -1].entries()) {
-      base.pad(here(-64, -9, s * 16.5), here(-64, 11, s * 16.5), 6.5); const { middle, axis } = body.hands[i], end = (k) => middle.map((v, j) => v + axis[j] * k * 7);
+      rest.pad(here(-64, -9, s * 16.5), here(-64, 11, s * 16.5), 6.5); const { middle, axis } = body.hands[i], end = (k) => middle.map((v, j) => v + axis[j] * k * 7);
       const [a, b] = [end(1), end(-1)], back = a[0] < b[0] ? a : b; base.rod(a, b, 1.5); base.rod(back, here(-61, 6, s * 21), 1.5);
     }
     const [px, py] = here(-24, RAIL - 6), turn = [0, 0, 1];
@@ -275,9 +282,9 @@ const MACHINES = {
     camCable({ base, tower }, { pivot: knee, x, high: 118, side: -1, angle: a - at(0) });
   },
   // Sitting on a low bench, feet on two sloping plates, pulling a cable that runs level
-  cableRow({ base, tower }, { seat, sole, slope, ...frame }, body) {
+  cableRow({ base, tower, rest }, { seat, sole, slope, ...frame }, body) {
     const hook = (b) => [b[0] + 13, b[1]], [end, start] = [hook(body.barAt), hook(body.barStart)], way = [Math.cos(slope), Math.sin(slope)], spot = (k) => [sole[0] + way[0] * k, sole[1] + way[1] * k];
-    base.pad([-17, seat], [20, seat]); base.post(-6, seat - 7); base.foot(-6); base.beam([-6, 6.5], [frame.x, 6.5], 5, 3); base.post(16, seat - 7);
+    rest.face(); rest.pad([-17, seat], [20, seat]); rest.post(-6, seat - 7); rest.foot(-6); base.beam([-6, 6.5], [frame.x, 6.5], 5, 3); rest.post(16, seat - 7);
     for (const z of [-15, 15]) { base.beam([...spot(-12), z], [...spot(15), z], 3, 7, base.C.steel, base.C.steel, 1); base.beam([spot(4)[0] + 2, spot(4)[1] - 4, z], [frame.x - 26, 8, z], 4, 1.8); }
     base.beam([frame.x - 26, 6.5, -17], [frame.x - 26, 6.5, 17], 4, 2);
     cableTower(tower, frame, end, start); base.cable(leaving(frame, end), end);
@@ -285,12 +292,12 @@ const MACHINES = {
   },
   // Standing on one leg on a low platform, the other thigh against a pad, with a roller behind that ankle on an arm that turns level with the knee.
   // The round plate at the pivot sits between his knees, and the cable runs from under it straight to the weights in front.
-  standingLegCurl({ base, tower }, { at, platform, thighs, ...frame }, body) {
+  standingLegCurl({ base, tower, rest }, { at, platform, thighs, ...frame }, body) {
     const { knee } = body.hold, a = at(body.t), shin = [-Math.sin(a), -Math.cos(a)], behind = [-Math.cos(a), Math.sin(a)], pad = [0, 1].map((k) => knee[k] + shin[k] * 38 + behind[k] * 9.8), pivot = [knee[0], knee[1]], z = knee[2];
     base.box([(platform[0] + platform[1]) / 2, platform[2] / 2, -15], [(platform[1] - platform[0]) / 2, platform[2] / 2, 9]);
     base.wheel(pivot, CAM, -2); base.beam([...pivot, 1.6], [...pad, 1.6], 4.5, 1.2); base.rod([...pad, 1.6], [...pad, z + 9], 1.4); base.roller(pad, 7.5, 4.8, z + 0.5);
     base.beam([...pivot, -4.6], [frame.x - 28, 30, -4.6], 4, 0.9); base.beam([frame.x - 28, 31, -4.6], [frame.x, 31, 0], 5, 2.5); base.post(frame.x - 28, 30); base.beam([frame.x - 28, 6.5], [frame.x, 6.5], 5, 3); base.foot(frame.x - 28, 20);
-    base.beam(thighs[0], thighs[1], 7, 21, base.C.pad, base.C.padSide, -1); const back = [(thighs[0][0] + thighs[1][0]) / 2 + 8, (thighs[0][1] + thighs[1][1]) / 2]; base.beam(back, [frame.x, back[1]], 4, 2.5);
+    rest.face(-1.57); rest.beam(thighs[0], thighs[1], 7, 21, base.C.pad, base.C.padSide, -1); const back = [(thighs[0][0] + thighs[1][0]) / 2 + 8, (thighs[0][1] + thighs[1][1]) / 2]; base.beam(back, [frame.x, back[1]], 4, 2.5);
     const [hx, hy] = body.hands[0].middle; base.beam([hx + 8, hy, -24], [hx + 8, hy, 24], 3, 1.5); base.beam([hx + 8, hy], [frame.x, hy], 4, 2.5); for (const { middle: [x, y, s] } of body.hands) base.rod([x - 7, y, s], [x + 8, y, s], 1.5);
     lowPulley(tower, frame); tower.stack({ x: frame.x, high: frame.high, lift: (a - at(0)) * CAM }); base.cable([pivot[0], pivot[1] - CAM, -2], [cableFrom(frame)[0], frame.low - LOW_WHEEL, 0]);
   },
@@ -308,9 +315,9 @@ const MACHINES = {
     floorCable({ base: tower, tower }, { from: now, down: first[0], x, high: 118, lift: now[1] - first[1] });
   },
   // Sitting with a roller on the thighs, on an arm that turns on a post beyond the feet and carries round weights
-  seatedCalf({ base, tower }, { at, pivot, step, seat }, body) {
+  seatedCalf({ base, tower, rest }, { at, pivot, step, seat }, body) {
     const pad = at(body.t), way = unit([pad[0] - pivot[0], pad[1] - pivot[1], 0]), up = way[0] < 0 ? [way[1], -way[0]] : [-way[1], way[0]], spot = (k, v = 0) => [pivot[0] + way[0] * k + up[0] * v, pivot[1] + way[1] * k + up[1] * v], far = Math.hypot(pad[0] - pivot[0], pad[1] - pivot[1]);
-    base.pad([-18, seat], [16, seat]); base.post(-4, seat - 7); base.foot(-4); base.beam([-4, 6.5], [pivot[0], 6.5], 5, 3); base.box([(step[0] + step[1]) / 2, step[2] / 2, 0], [(step[1] - step[0]) / 2, step[2] / 2, 25], base.C.pad, base.C.padSide);
+    rest.face(); rest.pad([-18, seat], [16, seat]); rest.post(-4, seat - 7); rest.foot(-4); base.beam([-4, 6.5], [pivot[0], 6.5], 5, 3); base.box([(step[0] + step[1]) / 2, step[2] / 2, 0], [(step[1] - step[0]) / 2, step[2] / 2, 25], base.C.pad, base.C.padSide);
     base.roller(pad, 21, 5.5); tower.beam([...spot(-3), 0], [...spot(far - 9, 9), 0], 5, 2.5); tower.beam([...spot(far - 9, 9), 0], [...pad, 0], 5, 2.5);
     tower.post(pivot[0], pivot[1] + 3, 6); tower.post(pivot[0], pivot[1] + 3, -6); tower.foot(pivot[0], 26); tower.rod([...pivot, -10], [...pivot, 10], 2.4);
     const [hx, hy] = body.barAt; base.rod([hx, hy, -31], [hx, hy, 31], 1.5); tower.beam([...spot(far - 13, 8), 0], [hx, hy, 0], 4, 1.5);
@@ -319,9 +326,9 @@ const MACHINES = {
   },
   // Sitting against a back rest, pushing two handles on levers that turn together round one pivot: above and in front of him (chest press), above and
   // behind him (incline) or behind his shoulders (shoulder press). The cable winds onto a round plate at the pivot and runs level back to the weights.
-  swingPress({ base, tower }, { at, pivot, wide, lean, hips, cam, column, x }, body) {
+  swingPress({ base, tower, rest }, { at, pivot, wide, lean, hips, cam, column, x }, body) {
     const t = body.t, [hx, hy] = at(t), turned = (k) => { const p = at(k); return Math.atan2(p[1] - pivot[1], p[0] - pivot[0]); }, lift = (turned(t) - turned(0)) * cam, OUT = wide + 11, W = 25, level = pivot[1] - cam, high = level - 12;
-    seat(base, { hips, lean, column });
+    seat(rest, { hips, lean, column });
     for (const s of [-1, 1]) {
       base.beam([...pivot, s * OUT], [hx, hy, s * OUT], 5, 1.8); base.rod([hx, hy, s * (wide - 7)], [hx, hy, s * (OUT + 1.8)], 1.6); base.wheel(pivot, 5, s * (OUT + 2.4));
       tower.beam([column, 4, s * W], [column, pivot[1] + 2.5, s * W], 5, 2.5); if (pivot[0] - column > 4) tower.beam([column, pivot[1], s * W], [pivot[0] + 3, pivot[1], s * W], 5, 2.5);
@@ -333,11 +340,11 @@ const MACHINES = {
   },
   // Two arms that swing round upright pivots right above his shoulders, each with an upright handle hanging from its end. Facing the weights he opens
   // them (reverse), and with his back to them he closes them. Each arm winds a cable onto a round plate under its pivot.
-  pecDeck({ base, tower }, { at, pivot, lean, hips, column, x, reverse, chest }, body) {
+  pecDeck({ base, tower, rest }, { at, pivot, lean, hips, column, x, reverse, chest }, body) {
     const t = body.t, [hx, hy, hz] = at(t), way = reverse ? -1 : 1, [px, pz] = pivot, TOP = 157, ARM = 152, CAM_AT = 147.5, r = 10, high = 134;
     const turned = (k) => { const p = at(k); return Math.atan2(p[2] - pz, p[0] - px); }, lift = Math.abs(turned(t) - turned(0)) * r, wheel = [x + way * SMALL, 5];
-    if (reverse) { base.pad([-17, SEAT], [13, SEAT]); base.post(-4, SEAT - 7); base.foot(-4); base.beam([-4, 6.5], [column, 6.5], 5, 3); base.beam([chest[0], chest[1]], [chest[0], chest[2]], 7, 12, base.C.pad, base.C.padSide); base.beam([chest[0] + 3, (chest[1] + chest[2]) / 2], [chest[0] + 14, (chest[1] + chest[2]) / 2], 5, 2.5); base.beam([chest[0] + 14, 6], [chest[0] + 14, (chest[1] + chest[2]) / 2 + 2.5], 5, 2.5); }
-    else seat(base, { hips, lean, column });
+    if (reverse) { base.pad([-17, SEAT], [13, SEAT]); base.post(-4, SEAT - 7); base.foot(-4); base.beam([-4, 6.5], [column, 6.5], 5, 3); rest.face(-1.57); rest.beam([chest[0], chest[1]], [chest[0], chest[2]], 7, 12, base.C.pad, base.C.padSide); rest.beam([chest[0] + 3, (chest[1] + chest[2]) / 2], [chest[0] + 14, (chest[1] + chest[2]) / 2], 5, 2.5); rest.beam([chest[0] + 14, 6], [chest[0] + 14, (chest[1] + chest[2]) / 2 + 2.5], 5, 2.5); }
+    else seat(rest, { hips, lean, column });
     // Where the cable touches the round plate, on its outer side, seen from above
     const d = [wheel[0] - px, wheel[1] - pz], long = Math.hypot(...d), k = r * Math.sqrt(long * long - r * r) / long, touch = [-1, 1].map((s) => [px + d[0] * r * r / long / long - s * d[1] / long * k, pz + d[1] * r * r / long / long + s * d[0] / long * k]).sort((a, b) => b[1] - a[1])[0];
     for (const s of [-1, 1]) {
@@ -351,11 +358,11 @@ const MACHINES = {
   },
 };
 // A seat with a back rest, "lean" from lying flat, on a frame that joins the column behind it
-function seat(base, { hips, lean, column }) {
-  const back = (u, v) => [hips[0] + u * Math.cos(lean) + v * Math.sin(lean), hips[1] - u * Math.sin(lean) + v * Math.cos(lean)], high = hips[1] - 8.6, stay = back(-44, -15.6);
-  base.pad(back(-64, -8.6), back(-6, -8.6)); base.pad([-11, high], [21, high]); base.post(8, high - 7); base.foot(8); base.beam([8, 6.5], [column, 6.5], 5, 3);
-  base.beam([-6, high - 9], [10, high - 9], 4, 3); base.beam(back(-58, -17), back(-4, -17), 3, 3); if (stay[0] - column > 3) base.beam(stay, [column, stay[1]], 5, 2.5);
-  base.beam([column, 6, 0], [column, stay[1] + 2.5, 0], 5, 2.5);
+function seat(rest, { hips, lean, column }) {
+  const back = (u, v) => [hips[0] + u * Math.cos(lean) + v * Math.sin(lean), hips[1] - u * Math.sin(lean) + v * Math.cos(lean)], high = hips[1] - 8.6, stay = back(-44, -15.6); rest.face(lean);
+  rest.pad(back(-64, -8.6), back(-6, -8.6)); rest.pad([-11, high], [21, high]); rest.post(8, high - 7); rest.foot(8); rest.beam([8, 6.5], [column, 6.5], 5, 3);
+  rest.beam([-6, high - 9], [10, high - 9], 4, 3); rest.beam(back(-58, -17), back(-4, -17), 3, 3); if (stay[0] - column > 3) rest.beam(stay, [column, stay[1]], 5, 2.5);
+  rest.beam([column, 6, 0], [column, stay[1] + 2.5, 0], 5, 2.5);
 }
 // Cables that arrive level at the height "y", go over a wheel each and down to the weights at "x". "way" is the side they come from: 1 is forward
 function drop(tower, { x, y, high, lift, sides, way }) {
@@ -385,10 +392,10 @@ function pulled(base, [x, y], half, drop, hook = [x, y + 5]) {
 export function props(movement, body, C) {
   const out = [], [back, front] = movement.floor || [-108, 84], floor = rgb(C.floor);
   for (const [x, z] of [[back, -50], [back, 50], [front, 50], [back, -50], [front, 50], [front, -50]]) out.push(x, -0.3, z, 0, 1, 0, ...floor);
-  const flat = 6, tower = [];
-  if (movement.solids) out.solids = tower.solids = movement.solids;
-  bench(out, movement, body, C);
-  if (movement.machine) MACHINES[movement.machine.kind]({ base: { ...parts(out, C), out, C }, tower: { ...parts(tower, C), out: tower, C } }, movement.machine, body);
+  const flat = 6, rest = [], tower = [];
+  if (movement.solids) out.solids = rest.solids = tower.solids = movement.solids;
+  bench(rest, movement, body, C);
+  if (movement.machine) MACHINES[movement.machine.kind]({ base: { ...parts(out, C), out, C }, tower: { ...parts(tower, C), out: tower, C }, rest: { ...parts(rest, C), out: rest, C, face: (angle) => { rest.facing = angle ? leaning(angle) : STOOL; } } }, movement.machine, body);
   if (movement.stands) stands(out, movement.stands, C);
   if (body.barbell) barbell(out, body.barbell, C);
   for (const { middle, axis } of body.dumbbells) {
@@ -396,7 +403,8 @@ export function props(movement, body, C) {
     bar(out, middle, axis, -14, -7, 7.8, C.plateSide, C.plate, C.plateSide);
     bar(out, middle, axis, 7, 14, 7.8, C.plateSide, C.plate, C.plateSide);
   }
-  const count = (out.length + tower.length) / 9, all = new Float32Array(count * 9);
-  all.set(out); all.set(tower, out.length); // The part that can turn see-through comes last, from "tower" on
-  return { data: all, count, flat, tower: out.length / 9 };
+  const count = (out.length + rest.length + tower.length) / 9, all = new Float32Array(count * 9);
+  // The parts that can turn see-through come last: what he sits or lies on, from "rest" on, and what stands beside him, from "tower" on
+  all.set(out); all.set(rest, out.length); all.set(tower, out.length + rest.length);
+  return { data: all, count, flat, rest: out.length / 9, tower: (out.length + rest.length) / 9, facing: rest.facing };
 }
