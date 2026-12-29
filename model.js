@@ -1,5 +1,5 @@
 // Rules about the data itself: no screens and no storage in here.
-import { bestOf, mostReps, shareFor } from './strength.js';
+import { bestOf, mostReps, oneRepMax, shareFor } from './strength.js';
 import { showDay, showDecimal, nameOf, t } from './language.js';
 
 export const DATA_VERSION = 3;
@@ -109,7 +109,7 @@ export function lastTime(sessions, exerciseId, label) {
       if (item.exerciseId !== exerciseId || item.label !== label) continue;
       const sets = item.sets.filter(isLogged);
       // A session with only warm-ups ticked leaves the one before it as last time.
-      if (sets.some((s) => s.type !== 'warmup')) return { date: session.date, sets };
+      if (sets.some((s) => s.type !== 'warmup')) return { date: session.date, sets, ...(item.find && { find: item.find }) };
     }
   }
   return null;
@@ -190,35 +190,133 @@ export function switchSuggestions(exercise, label) {
 
 // What to do with today's sets, or null with nothing to go on. `position` counts normal sets from 0.
 // With no weight to change, or none left to take off, it only gives the reps to beat.
-export function suggest(last, sets, step, rule = ruleNow()) {
+export function suggest(last, sets, step, rule = ruleNow(), quick = false) {
   const before = last ? last.sets.filter((s) => s.type === 'normal') : [];
   if (!before.length) return null;
   const { reps } = before[before.length - 1];
   // More sets today than last time: the extra ones start at the last weight, as fillSets does.
-  const weights = Array.from({ length: sets.filter((s) => s.type === 'normal').length }, (_, i) => before[Math.min(i, before.length - 1)].weight);
+  // After finding a weight, every set takes the last one tried, as the sets before it were only on the way there.
+  const weights = Array.from({ length: sets.filter((s) => s.type === 'normal').length }, (_, i) => before[last.find ? before.length - 1 : Math.min(i, before.length - 1)].weight);
   // Someone who reached the target but not yet the point where the weight goes up aims for that point.
   const same = { change: 'same', reps, aim: reps < rule.aim ? rule.aim : rule.upFrom };
   if (!weights.length || weights.some((w) => !w)) return { ...same, aim: rule.aim, change: reps < rule.aim ? 'sameNoWeight' : 'beat' };
   const end = weights.length - 1;
   const to = (change, position, direction) => ({ change, reps, aim: rule.aim, position, from: weights[position], weight: moveWeight(weights[position], step, direction) });
+  if (last.find) {
+    const [weight] = weights;
+    if (reps < rule.downBelow && inUnit(weight).value > step) return { change: 'level', reps, aim: rule.aim, weights: weights.map((w) => moveWeight(w, step, -1)) };
+    const faster = quickWeights(weights, reps, step, rule);
+    if (faster?.change === 'every') return { ...faster, reps, aim: rule.aim };
+    if (before.some((s) => s.weight !== weight)) return { change: 'level', reps, aim: rule.aim, weights };
+  }
+  if (quick) {
+    const faster = quickWeights(weights, reps, step, rule);
+    if (faster) return { ...faster, reps, aim: rule.aim };
+  }
   if (reps < rule.downBelow) return inUnit(weights[end]).value > step ? to('down', end, -1) : same;
   if (reps < rule.upFrom) return same;
+  return to('up', nextUp(weights), 1);
+}
+
+// The set that goes up next: the last one lighter than the heaviest, or else the last one.
+function nextUp(weights) {
   const top = Math.max(...weights);
   const below = weights.findLastIndex((w) => w < top);
-  return to('up', below < 0 ? end : below, 1);
+  return below < 0 ? weights.length - 1 : below;
 }
 
 // Today's target for each normal set, in order, or null with nothing to go on. The weights are last time's with
 // the suggested step, and the reps to aim for come from the rule.
-export function targets(last, sets, step, rule = ruleNow()) {
-  const advice = suggest(last, sets, step, rule);
+export function targets(last, sets, step, rule = ruleNow(), quick = false) {
+  const advice = suggest(last, sets, step, rule, quick);
   if (!advice) return null;
   const before = last.sets.filter((s) => s.type === 'normal');
   return sets.filter((s) => s.type === 'normal').map((_, i, all) => ({
-    weight: advice.position === i ? advice.weight : before[Math.min(i, before.length - 1)].weight,
+    weight: advice.weights ? advice.weights[i] : advice.position === i ? advice.weight : before[Math.min(i, before.length - 1)].weight,
     reps: i === all.length - 1 ? advice.aim : rule.early,
   }));
 }
+
+// ---------- New lifters ----------
+
+// Beginner help: { on, since, done } in meta 'beginner'. `done` has the tips put away. `ask` is there until the question is answered.
+const BEGINNER_LABEL = 'Build muscle';
+let beginner = null;
+export const TIPS = ['breathing', 'form', 'gains', 'settled'];
+export const isBeginner = (value) => Boolean(value) && (value.ask === true || (typeof value.on === 'boolean' && !Number.isNaN(Date.parse(value.since)) && Array.isArray(value.done) && value.done.every((tip) => TIPS.includes(tip))));
+export function useBeginner(value) { beginner = isBeginner(value) && value.on ? value : null; }
+export const beginnerNow = () => beginner;
+const sinceBeginner = (sessions) => sessions.filter((s) => s.finishedAt && s.startedAt >= beginner.since);
+export const beginnerSessions = (sessions) => sinceBeginner(sessions).length;
+
+// How far past the point where the weight goes up the last set got: from `two` reps over, two sets go up, and from `every` they
+// all do, by up to `most` of the weight. Sources: the note on 1.22.0 in tests/README.md.
+const QUICK = { two: 2, every: 5, most: 0.15, slow: 4 };
+
+// More than one set going up at once, or null where the usual one is enough. One step can be a big jump for light dumbbells, so
+// more sets only go up if the estimate says that they stay above the point where the weight would come down again.
+function quickWeights(weights, reps, step, rule) {
+  const over = reps - rule.upFrom;
+  if (over < QUICK.two || weights.length < 2) return null;
+  const now = inUnit(weights.at(-1)).value;
+  const max = oneRepMax(now, Math.min(reps, rule.upFrom + 8)); // The estimate is too rough beyond that.
+  const holds = (steps) => mostReps(max, now + steps * step) >= rule.downBelow;
+  if (!holds(1)) return null;
+  if (over < QUICK.every) {
+    const next = [...weights];
+    for (let i = 0; i < 2; i++) { const at = nextUp(next); next[at] = moveWeight(next[at], step, 1); }
+    return { change: 'two', weights: next };
+  }
+  const room = Math.min(max * shareFor(rule.aim + START_SPARE), now * (1 + QUICK.most)) - now;
+  const steps = Math.max(1, Math.floor(room / step + 1e-6));
+  return { change: 'every', weights: weights.map((w) => raise(w, step, holds(steps) ? steps : 1)) };
+}
+function raise(kg, step, steps) {
+  let weight = kg;
+  for (let i = 0; i < steps; i++) weight = moveWeight(weight, step, 1);
+  return weight;
+}
+
+// Whether an exercise has moved to the usual rule: a few sessions in a row where one set at most would have gone up anyway.
+// 'now' is the first session after that, for telling them.
+export function settled(sessions, exercise) {
+  if (!beginner) return false;
+  const { upFrom } = ruleOf(exercise, BEGINNER_LABEL);
+  const slow = newestFirst(sinceBeginner(sessions)).reverse().flatMap((s) => s.items)
+    .filter((i) => i.exerciseId === exercise.id && i.label === BEGINNER_LABEL && !i.find)
+    .map((i) => i.sets.filter((s) => isLogged(s) && s.type === 'normal').at(-1)).filter(Boolean).map((s) => s.reps < upFrom + QUICK.two);
+  const at = slow.findIndex((_, i) => i >= QUICK.slow - 1 && slow.slice(i - QUICK.slow + 1, i + 1).every(Boolean));
+  if (at < 0) return false;
+  return at === slow.length - 1 ? 'now' : true;
+}
+
+// What to do after a set while finding a weight, going by how it felt (set.feel: easy, right or hard). `sets` are the finished
+// main sets in order. It never goes back to a weight that was too hard, and copes with no weight, or nothing heavier or lighter.
+export function nextTry(sets, step) {
+  const set = sets.at(-1);
+  const { weight, reps, feel } = set;
+  const more = { change: 'more', weight, reps: Math.min(MOST_REPS, reps + 3) }, fewer = { change: 'fewer', weight, reps: Math.max(1, reps - 3) };
+  if (!feel || feel === 'right') return { change: 'right', weight };
+  const now = weight ? inUnit(weight).value : 0;
+  const others = sets.slice(0, -1).filter((s) => s.weight);
+  if (feel === 'easy') {
+    // Still easy, at a weight no heavier than one that was easy before: there was nothing heavier to pick up.
+    if (!now || others.at(-1)?.feel === 'easy' && others.at(-1).weight >= weight) return more;
+    const tooHard = Math.min(...others.filter((s) => s.feel === 'hard').map((s) => s.weight));
+    const next = [Math.max(1, Math.round(now * 0.2 / step)), 1].map((steps) => raise(weight, step, steps)).find((w) => w < tooHard - 1e-6);
+    return next ? { change: 'up', weight: next } : more;
+  }
+  if (now <= step) return fewer;
+  const easy = Math.max(0, ...others.filter((s) => s.feel === 'easy' && s.weight < weight).map((s) => s.weight));
+  let next = weight;
+  for (let i = Math.max(1, Math.round(now * 0.15 / step)); i > 0 && inUnit(next).value > step; i--) next = moveWeight(next, step, -1);
+  return { change: 'down', weight: Math.max(easy, next) };
+}
+
+// Exercises that are safe to fail on alone. Any other with a weight could trap or drop it, also ones people make themselves.
+const SAFE_EQUIPMENT = ['Machine', 'Cable', 'Bodyweight'];
+const SAFE = ['lateral-raise', 'front-raise', 'rear-delt-raise', 'upright-row', '-row', 'shrug', 'curl', 'kickback', 'calf-raise', 'side-bend', 'russian-twist'];
+export const safeToFail = ({ equipment, drawing = '' }) => SAFE_EQUIPMENT.includes(equipment) || (equipment === 'Dumbbell' && SAFE.some((end) => drawing.endsWith(end)));
 
 // Maintenance and Light: the same reps in every set, at a share of the estimated one-rep max. `spare` is how many reps must
 // be left at the end of a set. Light keeps more, as the estimate is rough for many reps and the set has to stay easy.
@@ -286,19 +384,32 @@ export function planFor(sessions, exercise, label, sets) {
   if (suggestsFor(exercise, label)) {
     const last = lastTime(sessions, exercise.id, label);
     const rule = ruleOf(exercise, label);
-    const advice = suggest(last, sets, stepOf(exercise), rule);
-    if (advice) return { advice, goals: targets(last, sets, stepOf(exercise), rule) };
+    const help = beginner && label === BEGINNER_LABEL;
+    const reps = (i) => (i === normal.length - 1 ? rule.aim : rule.early);
+    if (help && last?.find === 'part') {
+      const next = nextTry(last.sets.filter((s) => s.type === 'normal'), stepOf(exercise));
+      return { advice: { change: 'find', aim: rule.aim, weight: next.weight, again: true }, goals: normal.map((_, i) => ({ weight: next.weight, reps: next.reps || reps(i) })) };
+    }
+    const quick = Boolean(help) && !settled(sessions, exercise);
+    const advice = suggest(last, sets, stepOf(exercise), rule, quick);
+    if (advice) return { advice, goals: targets(last, sets, stepOf(exercise), rule, quick) };
     const start = hasRule(label) ? startAdvice(sessions, exercise, rule) : null;
+    if (!start && help) return { advice: { change: 'find', aim: rule.aim, weight: null }, goals: normal.map((_, i) => ({ weight: null, reps: reps(i) })) };
     return start && { advice: start, goals: normal.map((_, i) => ({ weight: start.weight, reps: i === normal.length - 1 ? rule.aim : rule.early })) };
   }
   const target = hasShare(label) ? shareTarget(sessions, exercise, label) : null;
   return target && { advice: null, goals: normal.map(() => ({ ...target })) };
 }
 
+const FIND_WARMUP = 10;
+// While finding a weight there may be none to aim for yet, and one from the routine stays.
+export const takeGoal = (set, { weight, reps }) => Object.assign(set, { weight: weight ?? set.weight, reps });
+
 // Where there are targets, the unticked normal sets start with them.
 export function fillTargets(sets, sessions, exercise, label) {
-  const found = planFor(sessions, exercise, label, sets)?.goals;
-  if (found) sets.filter((s) => s.type === 'normal').forEach((set, i) => { if (!set.done) Object.assign(set, found[i]); });
+  const plan = planFor(sessions, exercise, label, sets);
+  if (plan) sets.filter((s) => s.type === 'normal').forEach((set, i) => { if (!set.done) takeGoal(set, plan.goals[i]); });
+  if (plan?.advice?.change === 'find') sets.forEach((set) => { if (set.type === 'warmup' && !set.done) set.reps ??= FIND_WARMUP; });
   return sets;
 }
 
@@ -500,6 +611,9 @@ export function countSets(session) {
 
 export function finishSession(session, countEverything) {
   for (const item of session.items) {
+    const left = item.sets.some((s) => s.type === 'normal' && !s.done && !(countEverything && s.reps !== null));
+    if (item.find) item.find = left ? 'part' : 'done';
+    delete item.looked;
     if (countEverything) item.sets.forEach((s) => { if (s.reps !== null) s.done = true; });
     item.sets = item.sets.filter(isLogged);
     delete item.was;
@@ -624,6 +738,7 @@ function checkData(data) {
     for (const item of items) {
       if (!item || !isText(item.id) || !isText(item.label) || !known.has(item.exerciseId) || !Array.isArray(item.sets)) bad(where);
       if (logged && !isText(item.note)) bad(where);
+      if (item.find !== undefined && !['on', 'part', 'done'].includes(item.find)) bad(where);
       for (const set of item.sets) {
         if (!set || !SET_TYPES.includes(set.type) || !isAmount(set.weight) || !isAmount(set.reps)) bad(where);
         if (logged && (!isText(set.id) || typeof set.done !== 'boolean')) bad(where);
@@ -668,6 +783,8 @@ function checkData(data) {
     const share = data.meta.find((m) => m.key === shareKey(label));
     if (share && !isShare(label, share.value)) bad(shareKey(label));
   }
+  const help = data.meta.find((m) => m.key === 'beginner');
+  if (help && !isBeginner(help.value)) bad('beginner');
   const recovery = data.meta.find((m) => m.key === 'recovery');
   if (recovery && !isRecovery(recovery.value)) bad('recovery');
   if (rest && !(rest.value && Number.isInteger(rest.value.seconds) && rest.value.seconds > 0)) bad('rest timer');

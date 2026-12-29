@@ -276,3 +276,9 @@ main, .sheet { overflow-x: clip; }
 .waiting dd { margin: 0; }
 .scale { display: flex; align-items: center; gap: 12px; color: var(--dust); font-size: 16px; }
 .scale-bar { flex: 1; height: 12px; border-radius: 6px; background: linear-gradient(90deg, #f7c3bd, #f0181f); } /* The same colours as in muscle-map.js */
+
+/* Help for new lifters: one line at a time, on the card or under the set it is about. */
+.coach { display: grid; gap: 10px; padding: 12px; border-radius: 12px; background: #1d3040; font-size: 17px; font-weight: 600; }
+.set .coach { grid-column: 1 / -1; }
+.feels { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; }
+.feels .button { min-height: 50px; padding: 6px 4px; font-size: 16px; }

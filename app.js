@@ -5,6 +5,7 @@ import {
   localDate, makeBackup, matchingSet, fillTargets, newId, newSessionItem, newSet, newestFirst, filler, parseClock, parseReps, parseWeight, readFile, sectionOf,
   showClock, showDate, showNumber, showSet, showWeight, startSession, stepField, stepOf, suggestsFor, swapExercise, switchLabel, switchSuggestions, toKg, UNITS, unitNow, usualStep, useUnit,
   RULES, SHARES, hasRule, hasShare, moveShare, ownRule, planFor, repsLeft, sameRule, shareKey, shareNow, START_SPARE, useRules, useShare, RECOVERY, isRecovery, moveRecovery, HEAVY_REST, changeRules, isHeavyRule, moveRule, ruleNow, ruleOf,
+  beginnerNow, beginnerSessions, nextTry, safeToFail, settled, takeGoal, useBeginner,
 } from './model.js';
 import { compareNames, listOf, nameOf, t } from './language.js';
 import { FULL, recoveryNow, roughWorks } from './recovery.js';
@@ -13,7 +14,7 @@ import { LOCALE } from './text.js';
 import { keepScreenOn, readySound, ringAlarm, stopAlarm } from './device.js';
 import { AT_BOTTOM, LIBRARY, loadFigure, musclePicture, paintFigure, positionAt, readyMade, recoveryMap, shapeOf, showStill } from './library.js';
 
-const APP_VERSION = '1.21.0'; // Set by tests/stamp.js.
+const APP_VERSION = '1.22.0'; // Set by tests/stamp.js.
 const app = document.getElementById('app');
 const sheet = document.getElementById('sheet');
 const toastBox = document.getElementById('toast');
@@ -133,10 +134,16 @@ const infoSheet = (name, lines, ...extra) => openSheet(name, paragraphs(lines), 
 // In a sheet or a form, it unfolds under the thing it explains, so nothing open is lost.
 function explained(thing, name, lines, extra) {
   const words = h('div', { class: 'info-words', hidden: true }, paragraphs(lines), extra);
-  return h('div', { class: 'explained' }, thing, infoButton(name, (e) => {
+  const info = infoButton(name, () => {
+    const top = info.getBoundingClientRect().top;
+    // Opening one closes the one that was open.
+    if (words.hidden) for (const open of document.querySelectorAll('.info[aria-expanded=true]')) open.click();
     words.hidden = !words.hidden;
-    e.currentTarget.setAttribute('aria-expanded', String(!words.hidden));
-  }, { 'aria-expanded': 'false' }), words);
+    info.setAttribute('aria-expanded', String(!words.hidden));
+    // The button stays under the finger when words above it close.
+    (info.closest('dialog') || window).scrollBy(0, info.getBoundingClientRect().top - top);
+  }, { 'aria-expanded': 'false' });
+  return h('div', { class: 'explained' }, thing, info, words);
 }
 
 const repsText = (n) => t('reps', { n });
@@ -165,7 +172,12 @@ function labelInfo(label, exercise = null) {
 }
 
 const changeForExercise = (exercise) => button(t('changeForExercise'), () => { closeSheet(); go(`exercise/${exercise.id}`); }, 'wide');
-function showTargetInfo(label, exercise, advice) {
+function showTargetInfo(label, exercise, advice, count) {
+  if (advice?.change === 'find') {
+    infoSheet(t('beginner'), [t('infoFind', { n: count }), t('infoFindHow'), t('infoBeginnerForm'), t('infoBeginnerHeavier')],
+      button(t('beginnerTurnOff'), () => { closeSheet(); setBeginner(false); refresh(); toast(t('beginnerIsOff')); }, 'wide'));
+    return;
+  }
   if (!advice) { infoSheet(t('targetsName'), [...shareInfo(label), t('infoTargetBoxes'), t('infoMaintainsChange')]); return; }
   infoSheet(t('targetsName'), [t(advice.change === 'start' ? 'infoTargetsStart' : 'infoTargets', { label: nameOf('labels', label), other: otherRule(label) }),
     t('infoTargetReps', { early: repsText(ruleOf(exercise, label).early), aim: repsText(advice.aim) }), t('infoTargetBoxes')], changeForExercise(exercise));
@@ -227,6 +239,7 @@ function homeScreen() {
     h('main', {},
       onIphone() && !fromHomeScreen() && h('section', { class: 'card' }, h('h2', {}, t('installTitle')),
         h('p', {}, t('installHelp'))),
+      beginnerQuestion(),
       waitingUpdate && !active && h('section', { class: 'card' }, h('h2', {}, t('updateReady')),
         h('p', {}, t('updateHelp')), button(t('updateNow'), useUpdate, 'main')),
       active && h('section', { class: 'card live' },
@@ -240,6 +253,93 @@ function homeScreen() {
       h('p', { class: 'hint' }, t('versionLine', { version: APP_VERSION }))),
     tabs('home'),
   ];
+}
+
+// ---------- Help for new lifters ----------
+
+// Turning it on starts afresh, with every tip. Boxes in the workout in progress follow (see changeRules).
+function setBeginner(on) {
+  const value = { on, since: new Date().toISOString(), done: [] };
+  changeNumbers(() => useBeginner(value));
+  saveMeta('beginner', value);
+}
+
+// Asked once, on a phone with nothing saved (see prepare), until it's answered or a workout is finished.
+function beginnerQuestion() {
+  if (!savedMeta('beginner')?.ask || data.sessions.some((s) => s.finishedAt)) return null;
+  const answer = (on) => { setBeginner(on); refresh(); toast(t(on ? 'beginnerIsOn' : 'beginnerIsOff')); };
+  return h('section', { class: 'card' }, h('h2', {}, t('beginnerAsk')), h('p', {}, t('beginnerOffer')),
+    h('div', { class: 'pair' }, button(t('beginnerNo'), () => answer(false)), button(t('beginnerYes'), () => answer(true), 'main')));
+}
+
+function beginnerSwitch() {
+  const on = Boolean(beginnerNow());
+  const lines = () => [t('infoBeginnerLabel', { label: nameOf('labels', 'Build muscle') }), t('infoBeginnerQuick', { reps: repsText(ruleNow('Build muscle').upFrom) }),
+    t('infoBeginnerSettles'), t('infoBeginnerHeavier'), t('infoBeginnerForm')];
+  return h('div', { class: 'explained' }, h('button', { type: 'button', class: 'button wide switch', role: 'switch', 'aria-checked': String(on), onclick: () => { setBeginner(!on); refresh(); } },
+    h('span', {}, t('beginner')), h('span', {}, t(on ? 'on' : 'off'))), infoButton(t('beginner'), () => infoSheet(t('beginner'), lines())));
+}
+
+const coachBox = (text, ...buttons) => h('div', { class: 'coach', role: 'status' }, h('p', {}, text), buttons.length > 0 && h('div', { class: 'feels' }, buttons));
+const TIP_SESSIONS = 3; // Tips that aren't put away stop after this many workouts.
+const TIP_WORDS = { breathing: 'tipBreathing', gains: 'tipGains', settled: 'tipSettled' };
+
+// The one thing to say on this exercise now: { box, at }, where `at` is the set it belongs under, or null for the top of the card.
+function coach(session, item, exercise, advice) {
+  const help = beginnerNow();
+  if (!help) return null;
+  const normals = item.sets.filter((s) => s.type === 'normal');
+  const done = normals.filter((s) => s.done), left = normals.filter((s) => !s.done);
+  const redraw = () => { save('sessions', session); refresh(); };
+  const current = session.items.find((i) => i.sets.some((s) => s.type === 'normal' && !s.done)) === item || (done.length > 0 && left.length > 0);
+  const fresh = (tip) => current && !help.done.includes(tip) && beginnerSessions(data.sessions) < TIP_SESSIONS;
+  const tip = (name, words = TIP_WORDS[name]) => coachBox(t(words), button(t('gotIt'), () => {
+    const value = { ...help, done: [...help.done, name] };
+    useBeginner(value);
+    saveMeta('beginner', value);
+    refresh();
+  }));
+  const careful = !safeToFail(exercise);
+  if (advice?.change !== 'find') {
+    if (!left.length) return null;
+    if (!done.length) {
+      const name = current && item.label === 'Build muscle' && settled(data.sessions, exercise) === 'now' && !help.done.includes('settled') ? 'settled'
+        : ['two', 'every'].includes(advice?.change) && fresh('gains') ? 'gains' : fresh('breathing') ? 'breathing' : null;
+      return name && { box: tip(name), at: null };
+    }
+    return left.length === 1 && item.label === 'Build muscle' && fresh('form') ? { box: tip('form', careful ? 'tipFormCareful' : 'tipForm'), at: left[0] } : null;
+  }
+  if (!done.length) {
+    const shown = readyMade(exercise.drawing) || exercise.description || imagesOf(exercise.id).length;
+    const warming = item.sets.some((s) => s.type === 'warmup' && !s.done) && !item.sets.some((s) => s.type === 'warmup' && s.done);
+    if (shown && !item.looked && !advice.again && (warming || !item.sets.some((s) => s.type === 'warmup'))) {
+      const looked = () => { item.looked = true; redraw(); };
+      return { box: coachBox(t('findLook'), button(t('notNow'), looked), button(t('findShow'), () => { looked(); showExercise(exercise); }, 'main')), at: null };
+    }
+    if (warming && fresh('breathing')) return { box: tip('breathing'), at: null };
+    const bare = exercise.equipment === 'Bodyweight';
+    const text = advice.weight ? t('findAgain', { weight: showWeight(advice.weight), unit: unitName() })
+      : warming && !bare ? t('findWarmup') : t(bare ? 'findStartBare' : 'findStart', { reps: repsText(ruleOf(exercise, item.label).early), n: normals.length });
+    return { box: coachBox(text), at: null };
+  }
+  const last = done.at(-1);
+  if (!left.length) return { box: coachBox(t('findDone')), at: last };
+  if (!last.feel) {
+    const feel = (value) => () => {
+      last.feel = value;
+      const next = nextTry(done, stepOf(exercise));
+      const rule = ruleOf(exercise, item.label);
+      left.forEach((set, i) => {
+        Object.assign(set, { weight: next.weight, reps: next.reps || (i === left.length - 1 ? rule.aim : rule.early) });
+        delete set.typed;
+      });
+      redraw();
+    };
+    return { box: coachBox(t('findFeel'), button(t('feelEasy'), feel('easy')), button(t('feelRight'), feel('right')), button(t('feelHard'), feel('hard'))), at: last };
+  }
+  const { change, weight, reps } = nextTry(done, stepOf(exercise));
+  const words = t({ up: 'findUp', down: 'findDown', more: 'findMore', fewer: 'findFewer', right: 'findRight' }[change], { weight: showWeight(weight), unit: unitName(), reps: repsText(reps) });
+  return { box: coachBox(left.length === 1 && !['more', 'fewer'].includes(change) ? `${change === 'right' ? '' : `${words} `}${t(careful ? 'findLastCareful' : 'findLast')}` : words), at: left[0] };
 }
 
 // ---------- Recovery map ----------
@@ -568,9 +668,10 @@ const suggestionSwitch = (exercise, label, redraw) => {
   }, 'wide');
 };
 
-function suggestionText({ change, reps, aim, position, weight }, label) {
+function suggestionText({ change, reps, aim, position, weight, weights }, label) {
   if (change === 'start') return t('suggestStart', { label: nameOf('labels', label), other: otherRule(label), weight: showWeight(weight), unit: unitName() });
-  const key = { up: 'suggestUp', down: 'suggestDown', same: 'suggestSame', sameNoWeight: 'suggestSameNoWeight', beat: 'suggestBeat' }[change];
+  if (change === 'level') return t('suggestLevel', { weight: showWeight(weights[0]), unit: unitName(), aim });
+  const key = { up: 'suggestUp', two: 'suggestTwo', every: 'suggestEvery', down: 'suggestDown', same: 'suggestSame', sameNoWeight: 'suggestSameNoWeight', beat: 'suggestBeat' }[change];
   return t(key, { n: reps, set: position + 1, weight: showWeight(weight), unit: unitName(), aim });
 }
 
@@ -590,7 +691,7 @@ const addSetButtons = (warmup, main) => h('div', { class: 'add-sets' }, button(t
 
 // One set. During a workout `tick` is called when a set is ticked or unticked, `last` shows last session's
 // numbers and `target` is what to aim for today.
-function setRow({ item, index, changed, redraw, tick, last, target, autofill }) {
+function setRow({ item, index, changed, redraw, tick, last, target, autofill, guide }) {
   const { sets } = item;
   const set = sets[index];
   const number = sets.slice(0, index + 1).filter((s) => s.type === set.type).length;
@@ -626,7 +727,7 @@ function setRow({ item, index, changed, redraw, tick, last, target, autofill }) 
     } }, drawing(DRAWINGS.tick)),
     tick && h('div', { class: 'previous' },
       target && targetButton(set, target, name, () => { row.show('weight'); row.show('reps'); changed(); }),
-      h('span', {}, match ? t('lastTime', { set: showSet(match) }) : t(last ? 'notLastTime' : 'noEarlier'))));
+      h('span', {}, match ? t('lastTime', { set: showSet(match) }) : t(last ? 'notLastTime' : 'noEarlier'))), guide);
   // Puts a number filled in from above into this row's box.
   row.show = (key) => {
     const box = row.querySelectorAll('input')[key === 'weight' ? 0 : 1];
@@ -1001,11 +1102,20 @@ function exerciseScreen(id) {
 function sessionCards(session, live) {
   const changed = () => { save('sessions', session); if (live) showCount(session); };
   const redraw = () => { changed(); refresh(); };
+  const ticked = (item, finding, set) => {
+    restAfter(session, set);
+    if (!beginnerNow()) return;
+    if (!set.done) delete set.feel;
+    if (finding && set.type === 'normal') item.find = 'on';
+    redraw();
+  };
   return session.items.map((item) => {
     const exercise = exerciseOf(item);
     const last = live ? lastTime(data.sessions, item.exerciseId, item.label) : null;
     const plan = live ? planFor(data.sessions, exercise, item.label, item.sets) : null;
     const { advice, goals } = plan || {};
+    const finding = advice?.change === 'find';
+    const guide = live ? coach(session, item, exercise, advice) : null;
     const normals = item.sets.filter((s) => s.type === 'normal');
     const note = live ? lastNote(data.sessions, item.exerciseId) : null;
     const removeItem = () => {
@@ -1033,9 +1143,12 @@ function sessionCards(session, live) {
         button(t('removeExercise'), removeItem, 'danger wide')), relabel),
       permanentNotes(exercise),
       note && h('p', { class: 'last-note' }, h('b', {}, t('noteFrom', { date: showDate(note.date), label: nameOf('labels', note.label) })), note.note),
-      plan && h('p', { class: 'advice' }, advice ? suggestionText(advice, item.label) : t('maintain', shareWords(item.label)), ' ', infoButton(t('targetsName'), () => showTargetInfo(item.label, exercise, advice))),
+      finding ? !guide?.at && guide && h('div', { class: 'explained' }, guide.box, infoButton(t('beginner'), () => showTargetInfo(item.label, exercise, advice, normals.length)))
+        : plan && h('p', { class: 'advice' }, advice ? suggestionText(advice, item.label) : t('maintain', shareWords(item.label)), ' ', infoButton(t('targetsName'), () => showTargetInfo(item.label, exercise, advice))),
+      !finding && guide && !guide.at && guide.box,
       h('div', { class: live ? 'sets' : 'sets plain' }, setHeadings(), item.sets.map((set, index) => setRow({
-        item, index, changed, redraw, autofill: live && autofillOn(), tick: live && ((s) => restAfter(session, s)), last, target: goals?.[normals.indexOf(set)],
+        item, index, changed, redraw, autofill: live && autofillOn(), tick: live && ((s) => ticked(item, finding, s)), last,
+        target: finding ? null : goals?.[normals.indexOf(set)], guide: guide?.at === set && guide.box,
       }))),
       addSetButtons(() => {
         const previous = item.sets.filter((s) => s.type === 'warmup').pop();
@@ -1054,7 +1167,7 @@ function sessionCards(session, live) {
           const match = matchingSet(last, item.sets, item.sets.length - 1) || previous;
           if (match) { set.weight = match.weight; set.reps = match.reps; }
           const goal = planFor(data.sessions, exercise, item.label, item.sets)?.goals.at(-1);
-          if (goal) Object.assign(set, goal);
+          if (goal) takeGoal(set, goal);
         } else set.done = true;
         redraw();
       }),
@@ -1319,7 +1432,7 @@ function backupScreen() {
   return [
     topBar(t('tabSettings')),
     h('main', {},
-      h('section', { class: 'card' }, h('h2', {}, t('settingsWorkout')), unitChoice(), h('p', { class: 'hint' }, t('weightUnitHelp')), autofillSwitch()),
+      h('section', { class: 'card' }, h('h2', {}, t('settingsWorkout')), unitChoice(), h('p', { class: 'hint' }, t('weightUnitHelp')), autofillSwitch(), beginnerSwitch()),
       h('section', { class: 'card' }, h('div', { class: 'explained' }, h('h2', {}, t('rules')), infoButton(t('rules'), () => infoSheet(t('rules'), rulesInfo()))), DEFAULT_LABELS.map((label) => (hasRule(label) ? ruleEditor(label) : shareEditor(label)))),
       h('section', { class: 'card' }, recoveryHeading(), recoveryEditor()),
       h('section', { class: 'card' }, h('h2', {}, t('export')),
@@ -1428,6 +1541,8 @@ function prepare() {
   useUnit(savedMeta('unit'));
   useRules(savedMeta('rules'));
   Object.keys(SHARES).forEach((label) => useShare(label, savedMeta(shareKey(label))));
+  if (!data.meta.length && ['exercises', 'templates', 'sessions'].every((kind) => !data[kind].length)) saveMeta('beginner', { ask: true });
+  useBeginner(savedMeta('beginner'));
   if (data.meta.some((m) => m.key === 'warmupsGiven')) return;
   const record = { key: 'warmupsGiven', value: true };
   data.meta.push(record);
