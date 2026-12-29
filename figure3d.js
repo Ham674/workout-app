@@ -154,7 +154,12 @@ export function load() {
   return ready;
 }
 
+// The blue a muscle flashes when its name is tapped, as on the recovery map (style.css).
+const FLASH = rgb('#4d9dff');
+
 // Draws one moment of a movement on "target". t runs from 0 (first position) to 1 (second position).
+// "movement.flash" ({ names, mix }) turns those muscles that far towards blue.
+// With "find.names" it draws nothing, and counts how many pixels of those muscles can be seen.
 // With "find" (a spot on "target" and how far around it to look, in its pixels) it draws nothing, and gives the name of the muscle there or null.
 export function draw(target, movement, t, find = null) {
   const { width, height } = target, { turn, tilt, box } = movement.view;
@@ -170,6 +175,8 @@ export function draw(target, movement, t, find = null) {
   for (const { p, at } of [propProgram, bodyProgram]) { gl.useProgram(p); gl.uniform4f(at('turn'), Math.cos(turn), Math.sin(turn), Math.cos(tilt), Math.sin(tilt)); gl.uniform4f(at('box'), ...area); gl.uniform3f(at('line'), ...rgb(COLOURS.edge)); }
   gl.bindBuffer(gl.ARRAY_BUFFER, propBuffer); gl.bufferData(gl.ARRAY_BUFFER, things.data, gl.DYNAMIC_DRAW);
   const { at } = bodyProgram, now = effort(movement, t), plain = [...rgb(COLOURS.muscle), 0], paint = [false, true].flatMap((left) => MALE.names.flatMap((name) => { const work = movement.works[name]; if (movement.paint?.[name]) return [...movement.paint[name], 0]; return work && !(left && movement.oneSided && !movement.oneSided.includes(name)) ? working(work, now) : plain; }));
+  const { flash } = movement;
+  if (flash) paint.forEach((value, i) => { if (i % 4 === 3 || !flash.names.includes(MALE.names[Math.floor(i / 4) % MALE.names.length])) return; const c = i % 4; paint[i] = value + (FLASH[c] - value) * flash.mix; });
   gl.uniform4fv(at('bones'), body.matrices); gl.uniform4fv(at('spins'), body.spins); gl.uniform4f(at('tense'), ...body.tense); gl.uniform2f(at('up'), ...body.up); gl.uniform4f(at('blades'), ...body.blades, ...body.bends); gl.uniform4fv(at('flex'), body.flex); gl.uniform4fv(at('paint'), paint);
   gl.uniform3f(at('body'), ...rgb(COLOURS.body));
   // The light comes from above, a little to the viewer's left
@@ -180,6 +187,13 @@ export function draw(target, movement, t, find = null) {
   if (find) {
     gl.useProgram(bodyProgram.p); gl.bindVertexArray(bodyShape); gl.cullFace(gl.BACK);
     gl.uniform1f(at('edge'), 0); gl.uniform1f(at('find'), 1); gl.drawElements(gl.TRIANGLES, count, gl.UNSIGNED_SHORT, 0); gl.uniform1f(at('find'), 0);
+    if (find.names) {
+      const all = new Uint8Array(width * height * 4);
+      gl.readPixels(0, 0, width, height, gl.RGBA, gl.UNSIGNED_BYTE, all);
+      let pixels = 0;
+      for (let i = 0; i < all.length; i += 4) { const m = all[i]; if (all[i + 2] === 255 && all[i + 3] === 255 && all[i + 1] === (m * 97) % 251 && find.names.includes(MALE.names[m])) pixels++; }
+      return pixels;
+    }
     const r = Math.round(find.reach), size = 2 * r + 1, seen = new Uint8Array(size * size * 4);
     gl.readPixels(Math.round(find.x) - r, height - Math.round(find.y) - r, size, size, gl.RGBA, gl.UNSIGNED_BYTE, seen);
     let [name, nearest] = [null, r * r + 1];

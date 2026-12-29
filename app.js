@@ -13,9 +13,9 @@ import { swipeToRemove } from './swipe.js';
 import { BODY_PARTS, LOCALE } from './text.js';
 import { bodyView } from './body-view.js';
 import { keepScreenOn, readySound, ringAlarm, stopAlarm } from './device.js';
-import { AT_BOTTOM, LIBRARY, loadFigure, musclePicture, paintFigure, positionAt, readyMade, recoveryMap, tiredness, shapeOf, showStill } from './library.js';
+import { AT_BOTTOM, LIBRARY, loadFigure, musclePicture, paintFigure, spinToSee, positionAt, readyMade, recoveryMap, tiredness, shapeOf, showStill } from './library.js';
 
-const APP_VERSION = '1.34.0'; // Set by tests/stamp.js.
+const APP_VERSION = '1.35.0'; // Set by tests/stamp.js.
 const app = document.getElementById('app');
 const sheet = document.getElementById('sheet');
 const toastBox = document.getElementById('toast');
@@ -461,34 +461,39 @@ function coach(session, item, exercise, plan, asks) {
 const recoveryDays = () => { const saved = savedMeta('recovery'); return isRecovery(saved) ? saved : RECOVERY; };
 const recovering = () => recoveryNow(data.sessions, data.exercises, (e) => readyMade(e.drawing)?.movement.works || roughWorks(e.muscles), recoveryDays());
 const daysText = (n) => t('days', { n });
+const muscleLink = (name, onPick) => h('button', { type: 'button', class: 'link muscle', onclick: () => onPick(name) }, nameOf('muscles', name));
+const whereText = (name) => t('muscleWhere', { name: nameOf('muscleFull', name), where: nameOf('muscleWhere', name) });
 // The muscles that are fresh on the same day share a line, so that the list stays short beside the map.
 // Each name is a link that shows where the muscle is.
 const waitingList = (muscles, onPick) => h('dl', { class: 'waiting' }, [...new Set(muscles.map((m) => m.days))].sort((a, b) => a - b).map((days) => h('div', {},
   h('dt', {}, daysText(days)), h('dd', {}, muscles.filter((m) => m.days === days).map((m, i, all) => h('span', {},
-    h('button', { type: 'button', class: 'link', onclick: () => onPick(m.name) }, nameOf('muscles', m.name)), i < all.length - 1 && t('comma')))))));
+    muscleLink(m.name, onPick), i < all.length - 1 && t('comma')))))));
 
-// Flashes a muscle on the map, front and back, until something else is tapped. With reduced motion it stays lit (style.css).
+// Flashes a muscle on the maps inside "root", front and back, until something else is tapped. With reduced motion it stays
+// lit (style.css). "view" is what gets scrolled into sight.
 let stopFlash = () => {};
 let justStopped = false;
-function flashMuscle(map, name, onStop) {
+function flashMuscle(root, name, onStop, view = root) {
   stopFlash();
-  const parts = [...map.querySelectorAll('[data-muscle]')].filter((path) => PARTS[name].includes(path.dataset.muscle));
+  const parts = [...root.querySelectorAll('[data-muscle]')].filter((path) => PARTS[name].includes(path.dataset.muscle));
   parts.forEach((path) => path.classList.add('flash'));
-  map.scrollIntoView({ block: 'nearest' });
+  view.scrollIntoView({ block: 'nearest' });
   // Taps are read from the finger itself, as an iPhone may send no click for empty space. A finger that scrolls is no tap.
   let from = null;
+  let dragged = false; // A finger that turned the figure may still send a click when it lifts.
+  const moved = (event) => Math.hypot(event.clientX - from.clientX, event.clientY - from.clientY) >= 10;
   const listening = new AbortController();
   const listen = (type, act) => document.addEventListener(type, act, { capture: true, signal: listening.signal });
   const tapped = (event) => {
-    if (event.target.closest?.('.waiting .link')) return;
+    if (event.target.closest?.('.link.muscle')) return;
     justStopped = true; // This tap only ends the flash, so on the body it doesn't also open the big one.
     setTimeout(() => { justStopped = false; }, 400);
     stopFlash();
   }; // Another name moves the flash itself.
-  listen('pointerdown', (event) => { from = event; });
+  listen('pointerdown', (event) => { from = event; dragged = false; });
   listen('pointercancel', () => { from = null; });
-  listen('pointerup', (event) => { if (from && Math.hypot(event.clientX - from.clientX, event.clientY - from.clientY) < 10) tapped(event); });
-  listen('click', tapped);
+  listen('pointerup', (event) => { if (!from) return; dragged = moved(event); if (!dragged) tapped(event); });
+  listen('click', (event) => { if (!dragged) tapped(event); dragged = false; });
   stopFlash = () => {
     listening.abort();
     parts.forEach((path) => path.classList.remove('flash'));
@@ -551,7 +556,7 @@ function recoveryCard() {
   const words = h('p', { class: 'where', role: 'status' });
   const show = (name) => {
     flashMuscle(map, name, () => { words.textContent = ''; scale.classList.remove('away'); });
-    words.textContent = t('muscleWhere', { name: nameOf('muscleFull', name), where: nameOf('muscleWhere', name) });
+    words.textContent = whereText(name);
     scale.classList.add('away');
   };
   return h('section', { class: 'card recovery' }, recoveryHeading(), map, h('div', { class: 'under-map' }, scale, words),
@@ -735,11 +740,14 @@ function turnArrow() {
   return svgBox('turn-arrow', '<svg viewBox="0 0 140 34" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 9C34 31 106 31 128 9M24 8.500 12 9l-.500 12M116 8.500 128 9l.500 12"/></svg>');
 }
 
+// The pulse of a flashing muscle, matching the one on the map (style.css): 0 is its own colour and 1 is blue.
+const pulse = (time) => { const k = Math.min(1, Math.min(time % 1600, 1600 - (time % 1600)) / 480); return k * k * (3 - 2 * k); };
+
 function movingFigure(entry) {
   const { alt } = entry.movement;
   const canvas = h('canvas', { role: 'img', style: `aspect-ratio: ${shapeOf(entry)}` });
   const hint = h('p', { class: 'turn-hint', 'aria-hidden': 'true', hidden: true }, t('dragToTurn'));
-  const back = h('button', { type: 'button', class: 'back-view', hidden: true, onclick: () => { spin = 0; back.hidden = true; repaint(); } }, t('resetView'));
+  const back = h('button', { type: 'button', class: 'back-view', hidden: true, onclick: () => { spin = 0; back.hidden = true; if (lit) lit.turn = null; repaint(); } }, t('resetView'));
   const stage = h('div', { class: 'figure turns', 'aria-busy': 'true' }, canvas, turnArrow(), hint, back);
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   let playing = !calm;
@@ -750,9 +758,10 @@ function movingFigure(entry) {
   let drag = null;
   let waiting = false;
   let drawer = null; // Ready a moment after the sheet opens.
+  let lit = null; // The muscles flashing blue, since when, and any turn that is bringing them into view.
   const paint = () => {
     canvas.setAttribute('aria-label', alt[Math.round(position)]);
-    if (drawer) paintFigure(drawer, canvas, entry, position, spin);
+    if (drawer) paintFigure(drawer, canvas, entry, position, spin, lit && { names: lit.names, mix: calm ? 1 : pulse(performance.now() - lit.since) });
   };
   // Moving and turning at the same time still draws only one picture for each screen refresh.
   const repaint = () => {
@@ -772,6 +781,33 @@ function movingFigure(entry) {
     position = next;
     repaint();
   };
+  // Turns him, if need be, to show the muscles that have started to flash.
+  const reveal = () => {
+    const to = spinToSee(drawer, entry, position, spin, lit.names);
+    if (to === spin) return;
+    lit.turn = { from: spin, to, since: performance.now() };
+    back.hidden = false;
+  };
+  const glow = (names) => {
+    const mine = { names, since: performance.now(), drawn: 0 };
+    lit = mine;
+    const step = (now) => {
+      if (lit !== mine || !sheet.open || !stage.isConnected) return;
+      if (!calm || mine.turn) requestAnimationFrame(step);
+      if (now - mine.drawn < 30) return;
+      mine.drawn = now;
+      if (mine.turn) {
+        const { from, to, since } = mine.turn;
+        const k = calm ? 1 : Math.min(1, (performance.now() - since) / 500);
+        spin = from + (to - from) * k * k * (3 - 2 * k);
+        if (k === 1) mine.turn = null;
+      }
+      repaint();
+    };
+    if (drawer) reveal();
+    requestAnimationFrame(step);
+    return () => { if (lit === mine) { lit = null; repaint(); } };
+  };
   // Sideways drags turn the figure. Up and down still scrolls: the browser then takes over and cancels the drag.
   stage.addEventListener('pointerdown', (e) => { if (drawer && e.isPrimary && e.button === 0) drag = { x: e.clientX, y: e.clientY, spin, turning: false }; });
   stage.addEventListener('pointermove', (e) => {
@@ -779,7 +815,8 @@ function movingFigure(entry) {
     const across = e.clientX - drag.x;
     if (!drag.turning) {
       if (Math.abs(across) < 6 || Math.abs(across) < Math.abs(e.clientY - drag.y)) return;
-      drag = { ...drag, x: e.clientX, turning: true };
+      drag = { ...drag, x: e.clientX, spin, turning: true };
+      if (lit) lit.turn = null; // The finger takes over.
       stage.setPointerCapture(e.pointerId);
       stage.classList.add('turning');
       hint.hidden = true;
@@ -803,13 +840,14 @@ function movingFigure(entry) {
   const box = h('div', { class: 'moving-figure' }, stage, h('div', { class: 'three' }, play, ends));
   loadFigure().then((module) => {
     drawer = module;
+    if (lit) reveal();
     paint();
     hint.hidden = knowsTurning();
     if (playing) requestAnimationFrame(frame);
   }).catch(() => {
     box.replaceChildren(h('p', { class: 'muted' }, t('noPicture', { start: alt[0], end: alt[1] })));
   }).finally(() => stage.removeAttribute('aria-busy'));
-  return box;
+  return { box, stage, glow };
 }
 
 function howTo(entry) {
@@ -828,10 +866,23 @@ function howTo(entry) {
 function showExercise(exercise) {
   const images = imagesOf(exercise.id);
   const moving = readyMade(exercise.drawing);
+  const figure = moving && movingFigure(moving);
+  // Each muscle's name flashes it on the figure and the map, with its full name underneath.
+  const where = h('p', { class: 'where', role: 'status' });
+  const show = (name) => {
+    let fade = () => {};
+    flashMuscle(sheet, name, () => { fade(); where.textContent = ''; }, figure.stage);
+    fade = figure.glow(PARTS[name]);
+    where.textContent = whereText(name);
+  };
+  const muscles = moving && exercise.muscles.filter((name) => PARTS[name]);
+  const names = muscles?.length
+    ? [h('p', { class: 'muted names' }, nameOf('equipment', exercise.equipment), muscles.map((name) => [t('comma'), muscleLink(name, show)])), where]
+    : h('p', { class: 'muted' }, detailsOf(exercise));
   openSheet(exercise.name,
-    h('p', { class: 'muted' }, detailsOf(exercise)),
+    names,
     exercise.pinned && h('p', { class: 'pinned' }, exercise.pinned),
-    moving && movingFigure(moving),
+    figure?.box,
     exercise.description && h('p', { class: 'words' }, exercise.description),
     images.map((image, i) => h('img', { class: 'full', src: image.data, alt: t('imageOf', { name: exercise.name, n: i + 1 }) })),
     moving && howTo(moving),

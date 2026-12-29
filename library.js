@@ -31,13 +31,25 @@ export const shapeOf = (entry) => { const [, , width, height] = entry.movement.v
 
 // Draws one moment on a canvas that is already on screen, as sharp as the screen allows.
 // "spin" is how far the person has turned the figure from its starting view, in radians.
-export function paintFigure({ draw, turned }, canvas, entry, position, spin) {
+export function paintFigure({ draw, turned }, canvas, entry, position, spin, flash) {
   const { width, height } = canvas.getBoundingClientRect();
   const sharp = Math.min(devicePixelRatio || 1, 3);
   const [w, h] = [Math.round(width * sharp), Math.round(height * sharp)];
   if (!w || !h) return;
   if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
-  draw(canvas, turned(entry.movement, spin), position);
+  draw(canvas, flash ? { ...turned(entry.movement, spin), flash } : turned(entry.movement, spin), position);
+}
+
+// How far to turn him so that these muscles can be seen: not at all if a good part of them already shows, and otherwise
+// the shortest way to a view that shows nearly the most of them.
+export function spinToSee({ draw, turned }, entry, position, spin, names) {
+  const [, , width, height] = entry.movement.view.box;
+  const small = document.createElement('canvas');
+  [small.width, small.height] = [160, Math.max(1, Math.round((160 * height) / width))];
+  const views = [0, 1, -1, 2, -2, 3, -3, 4].map((step) => spin + (step * Math.PI) / 4);
+  const seen = views.map((view) => draw(small, turned(entry.movement, view), position, { names }) || 0);
+  const most = Math.max(...seen);
+  return seen[0] >= most * 0.45 ? spin : views[seen.findIndex((pixels) => pixels >= most * 0.8)];
 }
 
 // A small picture for lists, kept as an image so that a long list stays light.
