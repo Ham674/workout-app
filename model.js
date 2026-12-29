@@ -448,6 +448,7 @@ export const WARMUP_WEIGHTS = {
   'machine-leg-press': 10, 'machine-leg-extension': 5, 'cable-lat-pulldown': 10, 'cable-triceps-pushdown': 5,
   'machine-hack-squat': 5, 'machine-seated-leg-curl': 5, 'machine-lying-leg-curl': 5, 'cable-close-grip-pulldown': 10, 'cable-straight-arm-pulldown': 5, 'cable-overhead-triceps-extension': 5,
   'cable-biceps-curl': 5, 'cable-rope-hammer-curl': 5, 'cable-seated-row': 10, 'machine-standing-leg-curl': 5, 'machine-standing-calf-raise': 10, 'machine-seated-calf-raise': 5,
+  'machine-chest-press': 5, 'machine-incline-chest-press': 5, 'machine-pec-deck': 5, 'machine-shoulder-press': 5, 'machine-reverse-pec-deck': 5,
 };
 const OWN_WARMUPS = { Dumbbell: 2, Barbell: 10, Kettlebell: 4, Machine: 5, Cable: 5 }; // For exercises people make themselves.
 // Where the light bar above says too much about how strong the exercise is next to the others.

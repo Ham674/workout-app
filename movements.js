@@ -219,6 +219,21 @@ const calfRoller = (t) => {
   return at(low);
 };
 
+// Machines with handles on levers. "swung" turns the hands from one spot to another round a pivot "far" away: on the upper side of that line, or the lower if "far" is below 0.
+const swung = (from, to, far, along) => {
+  const line = [to[0] - from[0], to[1] - from[1]], half = Math.hypot(...line) / 2, k = Math.sign(far) * Math.sqrt(far * far - half * half) / half / 2, pivot = [(from[0] + to[0]) / 2 - line[1] * k, (from[1] + to[1]) / 2 + line[0] * k];
+  const a = Math.atan2(from[1] - pivot[1], from[0] - pivot[0]), b = Math.atan2(to[1] - pivot[1], to[0] - pivot[0]), r = Math.abs(far);
+  return { pivot, at: (t) => { const c = a + (b - a) * along(t); return [pivot[0] + r * Math.cos(c), pivot[1] + r * Math.sin(c)]; } };
+};
+const PRESS_SEAT = [1.5, 53.6], LEVERS = 34, PRESS_LEGS = { ankle: [44, 7.7, 18] };
+const CHEST_PATH = swung([10, 92], [55.5, 96], 78, pace(1.1, 0.55)), INCLINE_PATH = swung([-16, 91], [14.5, 130], 78, pace(1.1, 0.55)), OVERHEAD_PATH = swung([5, 118], [1, 163], 68, pace(1.1, 0.55));
+const levers = (path, low, high) => { const elbow = turn(low, high); return (t) => ({ bar: path.at(t), wide: LEVERS, grip: [0, 0, 1], elbow: elbow(SWEEP(t)) }); };
+// A pec deck: the arms swing level round upright pivots right above the shoulders, with the elbows a little bent. The angle is 0 straight ahead and 90 out to the side.
+const DECK = [-4, 19.4], DECK_BACK = [4.5, 19.4], DECK_ARM = 63;
+const deckHand = ([x, z], from, to, high) => (t) => { const a = degrees(from + (to - from) * t); return [x + DECK_ARM * Math.cos(a), high, z + DECK_ARM * Math.sin(a)]; };
+const deckArms = (hand, pivot) => (t) => { const [x, y, z] = hand(t), a = Math.atan2(z - pivot[1], x - pivot[0]); return { bar: [x, y], wide: z, grip: [0, 1, 0], elbow: [-Math.sin(a), -0.35, Math.cos(a)] }; };
+const DECK_IN = deckHand(DECK, 97, -12, 96), DECK_OUT = deckHand(DECK_BACK, 0, 93, 96);
+
 export const MOVEMENTS = {
   'dumbbell-bench-press': {
     alt: ['Dumbbells beside the chest, elbows bent', 'Arms straight, dumbbells above the shoulders'],
@@ -836,6 +851,42 @@ export const MOVEMENTS = {
     works: { Soleus: main(), 'Outer calves': help(0.6), 'Inner calves': help(0.6) },
     body: (t) => { const [x, y, lift] = sitFoot(t); return { angle: degrees(96), round: 0, hips: SIT_HIPS, look: degrees(4), legs: { ankle: [x, y, 15], heel: lift } }; },
     arms: (t) => { const [x, y] = calfRoller(t); return { bar: [x + 11, y + 15], wide: 24, grip: [0, 0, 1], elbow: [-0.6, -0.8, 0.7] }; },
+  },
+  // Machines with handles on levers
+  'machine-chest-press': {
+    ...STANDING, view: { turn: -1.12, tilt: 0.24, box: [-104.6, -185.8, 219.6, 205.8] }, alt: ['Sitting in a chest press machine, handles beside the chest, elbows bent', 'Arms almost straight, handles pushed forward'],
+    floor: [-104, 78], effort: PRESSING, machine: { kind: 'swingPress', behind: true, ...CHEST_PATH, wide: LEVERS, lean: degrees(80), hips: PRESS_SEAT, cam: 16, column: -54, x: -74 },
+    works: { ...CHEST, 'Front shoulders': help(0.85), ...triceps(0.7) },
+    body: () => ({ angle: degrees(80), round: 0, hips: PRESS_SEAT, look: degrees(6), legs: PRESS_LEGS }),
+    arms: levers(CHEST_PATH, [-0.4, -0.12, 0.13], [0.16, -0.3, 0.95]),
+  },
+  'machine-incline-chest-press': {
+    ...STANDING, view: { turn: -1.08, tilt: 0.24, box: [-121.6, -185, 218.6, 204.9] }, alt: ['Leaning back in an incline chest press machine, handles beside the upper chest, elbows bent', 'Arms almost straight, handles pushed up and forward'],
+    floor: [-124, 78], effort: PRESSING, machine: { kind: 'swingPress', behind: true, ...INCLINE_PATH, wide: LEVERS, lean: degrees(50), hips: PRESS_SEAT, cam: 16, column: -72, x: -92 },
+    works: { ...UPPER_CHEST, 'Front shoulders': help(1), ...triceps(0.5) },
+    body: () => ({ angle: degrees(50), round: 0, hips: PRESS_SEAT, look: degrees(8), legs: PRESS_LEGS }),
+    arms: levers(INCLINE_PATH, [-0.25, -0.35, 0.13], [0.2, -0.2, 0.95]),
+  },
+  'machine-shoulder-press': {
+    ...STANDING, view: { turn: -0.95, tilt: 0.24, box: [-114.3, -172, 204.1, 191.3] }, alt: ['Sitting in a shoulder press machine, handles just above the shoulders, elbows bent', 'Arms almost straight overhead'],
+    floor: [-124, 78], effort: PRESSING, machine: { kind: 'swingPress', behind: true, ...OVERHEAD_PATH, wide: LEVERS, lean: degrees(80), hips: PRESS_SEAT, cam: 14, column: -62, x: -84 },
+    works: OVERHEAD,
+    body: () => ({ angle: degrees(80), round: 0, hips: PRESS_SEAT, look: degrees(6), legs: PRESS_LEGS }),
+    arms: levers(OVERHEAD_PATH, [0.25, -1, 0.75], [0.3, 0.1, 1]),
+  },
+  'machine-pec-deck': {
+    ...STANDING, view: { turn: -0.8, tilt: 0.34, box: [-103.5, -174.6, 211.9, 198.6] }, alt: ['Sitting in a pec deck, arms open wide and elbows slightly bent, an upright handle in each hand', 'Handles together in front of the chest'],
+    floor: [-104, 78], effort: { peak: 0.85, start: 0.25, end: 0.95 }, machine: { kind: 'pecDeck', behind: true, at: DECK_IN, pivot: DECK, lean: degrees(80), hips: PRESS_SEAT, column: -54, x: -74 },
+    works: { ...CHEST, 'Front shoulders': help(0.8), ...biceps(0.5) },
+    body: () => ({ angle: degrees(80), round: 0, hips: PRESS_SEAT, look: degrees(6), legs: PRESS_LEGS }),
+    arms: deckArms(DECK_IN, DECK),
+  },
+  'machine-reverse-pec-deck': {
+    ...STANDING, view: { turn: 0.8, tilt: 0.34, box: [-86.7, -183.2, 208.5, 195.4] }, alt: ['Sitting with the chest against the pad of a pec deck, arms straight ahead, an upright handle in each hand', 'Arms opened out to the sides, level with the back'],
+    floor: [-60, 132], effort: RAISING, machine: { kind: 'pecDeck', reverse: true, at: DECK_OUT, pivot: DECK_BACK, column: 90, x: 110, chest: [22.5, 70, 100] },
+    works: { 'Rear shoulders': main(), 'Side shoulders': help(0.5), Infraspinatus: help(0.8), 'Middle traps': help(0.8), 'Lower traps': help(0.5) },
+    body: () => ({ angle: degrees(94), round: 0, hips: [0, 53.6], look: degrees(-4), legs: { ankle: [34, 7.7, 26], knee: [1, 0.6, 0.6] } }),
+    arms: deckArms(DECK_OUT, DECK_BACK),
   },
 };
 

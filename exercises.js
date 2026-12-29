@@ -960,4 +960,59 @@ export const EXERCISES = {
       'After the last rep, put the safety lever back while your heels are up.',
     ],
   },
+  'machine-chest-press': {
+    name: 'Chest press machine', equipment: 'Machine', muscles: ['Chest', 'Shoulders', 'Triceps'],
+    main: 'pecs', helping: 'front delts, triceps', ends: ['In', 'Out'],
+    steps: [
+      'Set the seat so the handles are level with the middle of your chest. Sit with your back and head against the pad and your feet flat on the floor.',
+      'Hold the handles with your palms facing down and your shoulder blades pulled back and down.',
+      'Breathe out and push the handles forward until your arms are almost straight. Don’t snap your elbows.',
+      'Breathe in and let the handles come back slowly until they’re beside your chest and you feel a stretch.',
+      'Keep your back on the pad and your shoulders down. If they roll forward, use less weight.',
+    ],
+  },
+  'machine-incline-chest-press': {
+    name: 'Incline chest press machine', equipment: 'Machine', muscles: ['Chest', 'Shoulders', 'Triceps'],
+    main: 'pecs, mostly the upper part', helping: 'front delts, triceps', ends: ['Down', 'Up'],
+    steps: [
+      'Set the seat so the handles are level with your upper chest. Lean back against the pad with your feet flat on the floor.',
+      'Hold the handles with your palms facing forward and your shoulder blades pulled back and down.',
+      'Breathe out and push up and forward until your arms are almost straight. Don’t snap your elbows.',
+      'Breathe in and lower slowly until the handles are beside your upper chest and you feel a stretch.',
+      'Keep your lower back and bottom on the pads. If they lift, use less weight.',
+    ],
+  },
+  'machine-pec-deck': {
+    name: 'Pec deck', equipment: 'Machine', muscles: ['Chest', 'Shoulders', 'Biceps'],
+    main: 'pecs', helping: 'front delts, biceps', ends: ['Open', 'Closed'],
+    steps: [
+      'Set the seat so the handles are just below shoulder height. Sit with your back flat against the pad and your feet on the floor.',
+      'Hold the handles with your palms facing forward, arms open and elbows slightly bent. Keep that bend the whole time.',
+      'Breathe out and bring your hands together in a wide arc, as if hugging a tree. Squeeze your chest for a moment.',
+      'Breathe in and open slowly until your hands are level with your chest and you feel a stretch. Don’t force it further.',
+      'If your elbows bend more or your shoulders roll forward, use less weight.',
+    ],
+  },
+  'machine-shoulder-press': {
+    name: 'Shoulder press machine', equipment: 'Machine', muscles: ['Shoulders', 'Triceps'],
+    main: 'front and side delts', helping: 'triceps, upper traps, upper pecs', ends: ['Down', 'Up'],
+    steps: [
+      'Set the seat so the handles are just above your shoulders. Sit with your back against the pad and your feet flat on the floor.',
+      'Hold the handles with your palms facing forward and your elbows slightly in front of your body.',
+      'Breathe out and push up until your arms are almost straight. Keep your shoulders away from your ears.',
+      'Breathe in and lower slowly until the handles are just above your shoulders again.',
+      'If your lower back arches off the pad, use less weight.',
+    ],
+  },
+  'machine-reverse-pec-deck': {
+    name: 'Reverse pec deck', equipment: 'Machine', muscles: ['Shoulders', 'Upper back', 'Traps'],
+    main: 'rear delts', helping: 'side delts, infraspinatus, middle and lower traps', ends: ['In', 'Out'],
+    steps: [
+      'Set the arms of the machine to their reverse position. Sit facing the pad with your chest against it, handles just below shoulder height.',
+      'Hold the handles with your palms facing each other, arms in front of you and elbows slightly bent.',
+      'Breathe out and open your arms in a wide arc until they’re level with your back. Lead with your elbows.',
+      'Breathe in and let your arms come forward slowly. Stop just before the weights touch down.',
+      'Keep your chest on the pad and your shoulders down. If you have to swing or shrug, use less weight.',
+    ],
+  },
 };
