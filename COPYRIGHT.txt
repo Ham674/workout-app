@@ -1,0 +1,16 @@
+Copyright (c) 2026 Ham674. All rights reserved.
+
+The code, drawings, animations and written instructions in this repository are
+not offered under any licence. You may look at them here and use the web app,
+but you may not copy, change, share, publish or sell them, in whole or in part,
+without written permission from Ham674.
+
+What this notice does not cover
+- The base shape and bone weights of the 3D body began from asset files of
+  MakeHuman (http://www.makehumancommunity.org), released into the public domain
+  under CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/). No rights
+  are claimed in those original files. The muscles drawn on the body, the changes
+  to it and the movements are this project's own work.
+- The names of exercises and muscles are common words, and nobody's property.
+- GitHub's Terms of Service let other GitHub users view this repository and make
+  a copy of it within GitHub (a fork). This notice doesn't change that.
