@@ -36,7 +36,7 @@ function bend(root, end, a, b, towards) {
 
 const known = new WeakMap();
 export function skeleton(body) {
-  if (!known.has(body)) known.set(body, { list: body.bones.map(([name, parent, ...p]) => ({ name, parent, head: p.slice(0, 3) })), index: Object.fromEntries(body.bones.map(([name], i) => [name, i])), grip: body.grip, delts: body.delts });
+  if (!known.has(body)) known.set(body, { list: body.bones.map(([name, parent, ...p]) => ({ name, parent, head: p.slice(0, 3) })), index: Object.fromEntries(body.bones.map(([name], i) => [name, i])), grip: body.grip, delts: body.delts, fingers: body.fingers });
   return known.get(body);
 }
 
@@ -203,10 +203,11 @@ export function pose(skeleton, movement, t, way = heldWay(skeleton, movement)) {
     const wrist = add(elbow, apply(lower, foreRest));
     // The hand closes round the handle, and the forearm twists only as far as it needs to
     const held = arm.chest ? alongChest(unit(mirror(arm.grip))) : unit(mirror(arm.grip));
-    const holding = back(frame(handle, handRest)), straight = times(frame(held.map((v) => v * way), fore), holding), turned = twist(lower, straight, fore);
+    const holding = back(frame(handle, handRest)), flat = back(frame(handle, skeleton.fingers[side])), straight = times(frame(held.map((v) => v * way), fore), holding), turned = twist(lower, straight, fore);
     // An open hand bends at the wrist, so that the palm lies flat: "palm" is the way the fingers point
+    // ("flat" goes by the line of the fingers; the middle of a grip lies off the palm, which tipped the fingers up by 20 degrees)
     // With the hand closed round a handle, "bent" is the way the hand points when the wrist bends
-    const points = arm.palm || arm.bent, hand = points ? times(frame(held.map((v) => v * way), arm.chest ? alongChest(mirror(points)) : mirror(points)), holding) : straight;
+    const points = arm.palm || arm.bent, hand = points ? times(frame(held.map((v) => v * way), arm.chest ? alongChest(mirror(points)) : mirror(points)), arm.palm ? flat : holding) : straight;
     strain += Math.abs(turned);
     set('lowerarm01' + s, lower, elbow);
     const half = times(about(fore, turned * 0.85), lower);

@@ -280,7 +280,7 @@ export const EXERCISES = {
     steps: [
       'Stand with your feet hip-width apart, dumbbells in front of your thighs, palms facing you and knees slightly bent.',
       'Breathe in and push your hips straight back. Keep your back flat and the dumbbells close to your legs.',
-      'Keep the same small knee bend. Stop when your hamstrings feel a strong stretch, usually just below the knees.',
+      'Keep the same small knee bend. Stop at a strong hamstring stretch, with the dumbbells between just below the knees and mid-shin.',
       'Breathe out and drive your hips forward to stand tall. Don’t lean back at the top.',
     ],
   },

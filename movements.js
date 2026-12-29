@@ -280,7 +280,7 @@ export const MOVEMENTS = {
   // Triceps. Only the elbows move. Colours: the long head is "Triceps, inner" and the lateral head "Triceps, outer".
   'overhead-dumbbell-triceps-extension': {
     ahead: true,
-    ...STANDING, view: { turn: -0.6, tilt: 0.2, box: [-90, -176, 204, 190.7] }, alt: ['Sitting upright, one dumbbell held in both hands behind the head, elbows bent and pointing up', 'Arms straight overhead, both hands under the top plate of the dumbbell'],
+    ...STANDING, view: { turn: -0.6, tilt: 0.2, box: [-91, -178.5, 206, 192.6] }, alt: ['Sitting upright, one dumbbell held in both hands behind the head, elbows bent and pointing up', 'Arms straight overhead, both hands under the top plate of the dumbbell'],
     beside: [-30, 44, 0], floor: [-56, 84], effort: EXTENDING, held: 1, cup: [1, 0.6],
     body: () => ({ angle: degrees(90), hips: [1.5, 53.6], look: degrees(0), legs: { ankle: [48, 7.7, 20], out: 14 } }),
     works: { 'Triceps, inner': main(), 'Triceps, outer': main(0.9), 'Side shoulders': help(0.4), 'Front shoulders': help(0.4) },
@@ -321,7 +321,7 @@ export const MOVEMENTS = {
     effort: { peak: 0.2, start: 0.9, end: 0.1 }, floor: [-56, 74],
     works: { 'Outer hamstrings': main(), 'Inner hamstrings': main(), Glutes: main(0.85), 'Lower back': help(0.8), Adductors: help(0.5), 'Inner forearm': help(0.3), 'Outer forearm': help(0.3) },
     // The knees keep the same soft bend while the hips travel straight back; the dumbbells stay close to the legs
-    body: (t) => { const k = 1 - t, back = degrees(17 * k), leg = 92.75 - 1 * SWEEP(Math.min(1, k * 2)); return { angle: degrees(90 + 68 * k), hips: [1.5 - Math.sin(back) * leg, 7.7 + Math.cos(back) * leg], look: degrees(-14 * k), legs: { ankle: [0, 7.7, 13] } }; },
+    body: (t) => { const k = 1 - t, back = degrees(18 * k), leg = 92.75 - 2 * SWEEP(Math.min(1, k * 2)); return { angle: degrees(90 + 84 * k), hips: [1.5 - Math.sin(back) * leg, 7.7 + Math.cos(back) * leg], look: degrees(-14 * k), legs: { ankle: [0, 7.7, 13] } }; },
     arms: (t) => ({ hang: [blend(12, 23.5, smooth(0.08, 1)(t)), 17], grip: [0, 0, 1] }),
   },
   'dumbbell-bulgarian-split-squat': {
