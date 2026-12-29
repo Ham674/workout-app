@@ -5,7 +5,7 @@ import {
   localDate, makeBackup, matchingSet, fillTargets, newId, newSessionItem, newSet, newestFirst, filler, parseClock, parseReps, parseWeight, readFile, sectionOf,
   showClock, showDate, showNumber, showSet, showWeight, startSession, stepField, stepOf, suggestsFor, swapExercise, switchLabel, switchSuggestions, toKg, UNITS, unitNow, usualStep, useUnit,
   RULES, SHARES, hasRule, hasShare, moveShare, ownRule, planFor, repsLeft, sameRule, shareKey, shareNow, START_SPARE, useRules, useShare, RECOVERY, isRecovery, moveRecovery, HEAVY_REST, changeRules, isHeavyRule, moveRule, ruleNow, ruleOf,
-  beginnerNow, beginnerSessions, nextTry, safeToFail, settled, takeGoal, useBeginner, fillUsual, followWarmup, moreWarmup, addHeavier, learnWeights, spreadWeights,
+  beginnerNow, beginnerSessions, nextTry, safeToFail, settled, takeGoal, useBeginner, fillUsual, followWarmup, judge, moreWarmup, addHeavier, learnWeights, spreadWeights,
 } from './model.js';
 import { compareNames, listOf, nameOf, t } from './language.js';
 import { FULL, recoveryNow, roughWorks } from './recovery.js';
@@ -282,11 +282,12 @@ function beginnerSwitch() {
     h('span', {}, t('beginner')), h('span', {}, t(on ? 'on' : 'off'))), infoButton(t('beginner'), () => infoSheet(t('beginner'), lines())));
 }
 
-const coachBox = (text, ...buttons) => h('div', { class: 'coach', role: 'status' }, h('p', {}, text), buttons.length > 0 && h('div', { class: 'feels' }, buttons));
+const coachBox = (text, ...buttons) => h('div', { class: 'coach', role: 'status' }, h('p', {}, text), buttons.some(Boolean) && h('div', { class: 'feels' }, buttons));
+const noWeight = (onclick) => button(t('findNone'), onclick);
 const feelBox = (question, onFeel) => coachBox(t(question), [['feelEasy', 'easy'], ['feelRight', 'right'], ['feelHard', 'hard']].map(([text, feel]) => button(t(text), () => onFeel(feel))));
 const FULL_BAR = 20; // kg
 const TIP_SESSIONS = 3; // Tips that aren't put away stop after this many workouts.
-const TIP_WORDS = { breathing: 'tipBreathing', gains: 'tipGains', settled: 'tipSettled' };
+const TIP_WORDS = { words: 'tipWords', breathing: 'tipBreathing', gains: 'tipGains', settled: 'tipSettled' };
 
 // Scrolls down just enough where the line after a set is hidden behind the buttons at the bottom.
 let spoken = null; // The exercise last ticked or answered.
@@ -294,6 +295,37 @@ function showCoach() {
   const box = [...app.querySelectorAll('.card')].find((card) => card.dataset.item === spoken)?.querySelector('.set .coach');
   const bar = app.querySelector('.actions');
   if (box && bar) window.scrollBy(0, Math.max(0, box.getBoundingClientRect().bottom + 12 - bar.getBoundingClientRect().top));
+}
+
+// Puts what follows from the last set in the boxes that are still to do.
+function followSet(item, exercise) {
+  const normals = item.sets.filter((s) => s.type === 'normal');
+  const left = normals.filter((s) => !s.done);
+  const rule = ruleOf(exercise, item.label);
+  const next = nextTry(normals.filter((s) => s.done), stepOf(exercise), rule.early);
+  left.forEach((set, i) => {
+    takeGoal(set, { weight: next.weight, reps: next.reps || (i === left.length - 1 ? rule.aim : rule.early) });
+    delete set.typed;
+  });
+}
+
+// After a set is ticked, or its reps corrected: where the reps say enough, there is no question. The first two times that
+// a weight was too heavy, it also says not to worry.
+const CALM_TIMES = 2;
+function judgeSet(item, set) {
+  const exercise = exerciseOf(item);
+  const same = item.sets.filter((s) => s.type === set.type && s.done);
+  if (same.at(-1) !== set || (set.type === 'normal' && !item.sets.some((s) => s.type === 'normal' && !s.done))) return;
+  if (set.type === 'warmup' && item.sets.some((s) => s.type === 'normal' && s.done)) return;
+  delete set.feel;
+  delete set.none;
+  delete set.calm;
+  judge(same, ruleOf(exercise, item.label).early);
+  if (!set.judged) return;
+  if (set.type === 'warmup') { followWarmup(item, exercise); return; }
+  const calmed = data.sessions.filter((s) => s.startedAt >= beginnerNow().since).flatMap((s) => s.items).flatMap((i) => i.sets).filter((s) => s.calm).length;
+  if (set.feel === 'hard' && calmed < CALM_TIMES) set.calm = true;
+  followSet(item, exercise);
 }
 
 // The one thing to say on this exercise now: { box, at }, where `at` is the set it belongs under, or null for the top of the card.
@@ -325,49 +357,58 @@ function coach(session, item, exercise, advice) {
     const shown = readyMade(exercise.drawing) || exercise.description || imagesOf(exercise.id).length;
     const warmups = item.sets.filter((s) => s.type === 'warmup');
     const warm = warmups.filter((s) => s.done).length;
+    if (!warm && fresh('words')) return { box: tip('words'), at: null };
     if (shown && !item.looked && !advice.again && !warm) {
       const looked = () => { item.looked = true; redraw(); };
       return { box: coachBox(t('findLook'), button(t('notNow'), looked), button(t('findShow'), () => { looked(); showExercise(exercise); }, 'main')), at: null };
     }
-    const step = { reps: repsText(ruleOf(exercise, item.label).early), n: normals.length, set: 1, unit: unitName() };
+    if (advice.weight) {
+      const before = lastTime(data.sessions, exercise.id, item.label).sets.filter((s) => s.type === 'normal');
+      const stay = nextTry([{ ...before.at(-1), none: true }], stepOf(exercise), ruleOf(exercise, item.label).early);
+      const same = before.at(-1).weight === advice.weight;
+      if (item.stay && !same) return { box: coachBox(t(stay.change === 'more' ? 'findMore' : 'findFewer', { reps: repsText(stay.reps) })), at: null };
+      const none = !same && noWeight(() => { item.stay = true; left.forEach((set) => { takeGoal(set, stay); delete set.typed; }); redraw(); });
+      return { box: coachBox(t('findAgain', { weight: showWeight(advice.weight), unit: unitName() }), none), at: null };
+    }
+    const step = { reps: repsText(ruleOf(exercise, item.label).early), n: normals.length, unit: unitName() };
     if (!warm && warmups.length) {
       const bar = exercise.equipment === 'Barbell' && !(warmups[0].weight >= FULL_BAR);
-      return { box: coachBox(t(advice.weight ? 'findAgain' : bar ? 'findWarmupBar' : 'findWarmup', { ...step, weight: showWeight(advice.weight) })), at: null };
+      return { box: coachBox(t(bar ? 'findWarmupBar' : 'findWarmup')), at: null };
     }
     const last = warmups.filter((s) => s.done).at(-1);
-    if (last && !last.feel && !advice.weight) {
+    if (last && !last.feel) {
       return { box: feelBox('findWarmupFeel', (value) => { last.feel = value; followWarmup(item, exercise); redraw(); }), at: last };
     }
     const more = moreWarmup(item, exercise);
-    if (more && !advice.weight) {
+    if (more) {
       return { box: coachBox(t('findHeavier', { weight: showWeight(more.weight), unit: unitName() }), button(t('notNow'), () => { item.warmEnough = true; redraw(); }),
         button(t('findHeavierYes'), () => { addHeavier(item, exercise); redraw(); }, 'main')), at: last };
     }
     const next = warmups.find((s) => !s.done);
     if (next && fresh('breathing')) return { box: tip('breathing'), at: next };
     const { weight } = next || left[0];
-    const words = next ? t(weight && !advice.weight ? 'findWarmupNext' : 'findWarmupMore', { ...step, weight: showWeight(weight) })
-      : t(advice.weight ? 'findAgain' : weight ? 'findFirst' : exercise.equipment === 'Bodyweight' ? 'findStartBare' : 'findStart', { ...step, weight: showWeight(weight) });
-    return { box: coachBox(last?.feel === 'hard' && exercise.equipment === 'Barbell' ? `${words} ${t('findLighterBar')}` : words), at: next || (last ? left[0] : null) };
+    const words = next ? t(weight ? 'findWarmupNext' : 'findWarmupMore', { ...step, weight: showWeight(weight) })
+      : t(weight ? 'findFirst' : exercise.equipment === 'Bodyweight' ? 'findStartBare' : 'findStart', { ...step, weight: showWeight(weight) });
+    // Without that weight, it stays on the one they just had.
+    const none = last?.feel && weight && weight !== last.weight && noWeight(() => { last.none = true; followWarmup(item, exercise); redraw(); });
+    return { box: coachBox(last?.feel === 'hard' && exercise.equipment === 'Barbell' ? `${words} ${t('findLighterBar')}` : words, none), at: next || (last ? left[0] : null) };
   }
   const last = done.at(-1);
-  if (!left.length) return { box: coachBox(t('findDone')), at: last };
-  if (!last.feel) {
-    const feel = (value) => {
-      last.feel = value;
-      const next = nextTry(done, stepOf(exercise));
-      const rule = ruleOf(exercise, item.label);
-      left.forEach((set, i) => {
-        takeGoal(set, { weight: next.weight, reps: next.reps || (i === left.length - 1 ? rule.aim : rule.early) });
-        delete set.typed;
-      });
-      redraw();
-    };
-    return { box: feelBox('findFeel', feel), at: last };
-  }
-  const { change, weight, reps } = nextTry(done, stepOf(exercise));
-  const words = t({ up: 'findUp', down: 'findDown', more: 'findMore', fewer: 'findFewer', right: 'findRight' }[change], { weight: showWeight(weight), unit: unitName(), reps: repsText(reps) });
-  return { box: coachBox(left.length === 1 && !['more', 'fewer'].includes(change) ? `${change === 'right' ? '' : `${words} `}${t(careful ? 'findLastCareful' : 'findLast')}` : words), at: left[0] };
+  const { downBelow, early } = ruleOf(exercise, item.label);
+  // The next session starts a step lighter after this (see suggest), unless there is nothing lighter.
+  const tired = done.length > 1 && last.weight && last.reps < downBelow && planFor([{ ...session, finishedAt: session.startedAt, items: [{ ...item, find: 'done' }] }], exercise, item.label, item.sets)?.goals[0].weight < last.weight;
+  if (!left.length) return { box: coachBox(t(tired ? 'findDoneTired' : 'findDone')), at: last };
+  const answer = (value) => { Object.assign(last, value); followSet(item, exercise); redraw(); };
+  if (!last.feel) return { box: feelBox(done.length > 1 ? 'findFeel' : 'findFeelFirst', (feel) => answer({ feel })), at: last };
+  const { change, weight, reps } = nextTry(done, stepOf(exercise), early);
+  const before = done.at(-2);
+  const down = done.length > 2 ? 'findDownTired' : !last.judged ? 'findDown' : before?.feel === 'easy' && before.weight < last.weight ? 'judgedJump' : 'judgedHeavy';
+  const line = t({ up: last.judged ? 'judgedLight' : 'findUp', down, more: 'findMore', fewer: 'findFewer', right: 'findRight' }[change],
+    { weight: showWeight(weight), unit: unitName(), reps: repsText(reps), aim: repsText(early), done: repsText(last.reps) });
+  const words = last.calm ? `${line} ${t('judgedCalm')}` : line;
+  const ending = left.length === 1 && change !== 'fewer' && t(careful ? 'findLastCareful' : 'findLast');
+  const opening = !ending ? words : change === 'right' ? null : change === 'more' ? t('findSame') : line;
+  return { box: coachBox([opening, ending].filter(Boolean).join(' '), ['up', 'down'].includes(change) && noWeight(() => answer({ none: true }))), at: left[0] };
 }
 
 // ---------- Recovery map ----------
@@ -680,7 +721,7 @@ function showExercise(exercise) {
 // In a workout, a number someone typed stays when the label changes. Sets in routines have no `done`.
 const markTyped = (set, key, typed) => { if (set.done !== undefined) { set.typed = { ...set.typed, [key]: typed }; if (key === 'reps') delete set.usual; } };
 
-function amountBox(set, key, name, onChange, fill) {
+function amountBox(set, key, name, onChange, fill, onLeave) {
   let spread = fill?.();
   const isWeight = key === 'weight';
   const parse = isWeight ? (text) => toKg(parseWeight(text)) : parseReps;
@@ -702,6 +743,7 @@ function amountBox(set, key, name, onChange, fill) {
       spread = fill?.();
       if (e.target.value.trim() && set[key] === null) toast(t(isWeight ? 'useNumber' : 'useWholeNumber'));
       else e.target.value = show(set[key]);
+      if (onLeave) onLeave();
     },
   }));
 }
@@ -741,7 +783,7 @@ const addSetButtons = (warmup, main) => h('div', { class: 'add-sets' }, button(t
 
 // One set. During a workout `tick` is called when a set is ticked or unticked, `last` shows last session's
 // numbers and `target` is what to aim for today.
-function setRow({ item, index, changed, redraw, tick, last, target, autofill, guide }) {
+function setRow({ item, index, changed, redraw, tick, last, target, autofill, guide, corrected }) {
   const { sets } = item;
   const set = sets[index];
   const number = sets.slice(0, index + 1).filter((s) => s.type === set.type).length;
@@ -757,6 +799,7 @@ function setRow({ item, index, changed, redraw, tick, last, target, autofill, gu
   } : null);
   const removeSet = () => removeFrom(sets, set, name, redraw);
   let asked = false;
+  let repsBefore = set.reps;
   const weightBox = amountBox(set, 'weight', name, changed, fill('weight'));
   const row = h('div', { class: `set ${set.type}`, role: 'group', 'aria-label': name },
     h('button', { type: 'button', class: `kind ${set.type}`, 'aria-label': t('changeSet', { name }), onclick: () => openSheet(name,
@@ -767,7 +810,7 @@ function setRow({ item, index, changed, redraw, tick, last, target, autofill, gu
     amountBox(set, 'reps', name, () => {
       if (tick && set.done && set.reps === null) { set.done = false; row.querySelector('.tick').setAttribute('aria-pressed', 'false'); tick(set); }
       changed();
-    }, fill('reps')),
+    }, fill('reps'), corrected && (() => { if (set.done && set.reps !== repsBefore) { repsBefore = set.reps; corrected(set); } })),
     tick && h('button', { type: 'button', class: 'tick', 'aria-pressed': String(set.done), 'aria-label': t('setDone', { name }), onclick: (e) => {
       if (!set.done && set.reps === null) { toast(t('repsFirst')); row.querySelectorAll('input')[1].focus(); return; }
       if (!set.done && set.usual && set.type !== 'warmup' && set.weight === null && !asked) { asked = true; toast(t('weightFirst')); row.querySelectorAll('input')[0].focus(); return; }
@@ -1168,10 +1211,11 @@ function sessionCards(session, live) {
     restAfter(session, set);
     if (!beginnerNow()) return;
     spoken = item.id;
-    if (!set.done) delete set.feel;
+    if (!set.done) for (const key of ['feel', 'none', 'judged', 'calm']) delete set[key];
     if (finding && set.type === 'normal') item.find = 'on';
     // What follows goes by the weight that was really used.
     if (finding && set.type === 'warmup' && set.done && set.typed?.weight && !item.sets.some((s) => s.type === 'normal' && (s.done || s.typed?.weight))) followWarmup(item, exerciseOf(item));
+    if (finding && set.done && set.type !== 'drop') judgeSet(item, set);
     if (set.done && item.sets.every((s) => s.done || s.type !== 'normal')) {
       learnWeights(data.sessions, data.exercises);
       spreadWeights(session, data.exercises);
@@ -1188,6 +1232,9 @@ function sessionCards(session, live) {
     const guide = live ? coach(session, item, exercise, advice) : null;
     const normals = item.sets.filter((s) => s.type === 'normal');
     const note = live ? lastNote(data.sessions, item.exerciseId) : null;
+    let adders;
+    // Once the main sets have begun, there is no more warming up to do.
+    const hideWarmup = () => { if (live) adders.firstChild.hidden = normals.some((s) => s.done); };
     const removeItem = () => {
       const remove = () => removeFrom(session.items, item, exercise.name, redraw);
       if (item.sets.some((s) => s.done) || item.note.trim()) askFirst(t('removeExerciseAsk', { name: exercise.name }), t('removeExerciseHelp'), t('removeExercise'), remove);
@@ -1200,7 +1247,7 @@ function sessionCards(session, live) {
       redraw();
       toast(t('labelIsNow', { label: nameOf('labels', label) }));
     }, exercise, live ? { help: t('labelNowHelp') } : {});
-    return swipeAway(h('section', { class: 'card', 'aria-label': exercise.name, 'data-item': item.id },
+    const card = swipeAway(h('section', { class: 'card', 'aria-label': exercise.name, 'data-item': item.id },
       exerciseHead(exercise, item, () => openSheet(exercise.name,
         button(t('swapExercise'), () => pickExercise(t('swapFor'), (e) => {
           if (live) swapExercise(session, item.id, e, data.sessions);
@@ -1217,10 +1264,14 @@ function sessionCards(session, live) {
         : plan && h('p', { class: 'advice' }, advice ? suggestionText(advice, item.label) : t('maintain', shareWords(item.label)), ' ', infoButton(t('targetsName'), () => showTargetInfo(item.label, exercise, advice))),
       !finding && guide && !guide.at && guide.box,
       h('div', { class: live ? 'sets' : 'sets plain' }, setHeadings(), item.sets.map((set, index) => setRow({
-        item, index, changed, redraw, autofill: live && autofillOn(), tick: live && ((s) => ticked(item, finding, s)), last,
-        target: finding ? null : goals?.[normals.indexOf(set)], guide: guide?.at === set && guide.box,
+        item, index, changed, redraw, autofill: live && autofillOn(), tick: live && ((s) => { hideWarmup(); ticked(item, finding, s); }), last,
+        target: finding ? null : goals?.[normals.indexOf(set)], guide: guide?.at === set && guide.box, corrected: live && finding && beginnerNow() && ((s) => {
+          judgeSet(item, s);
+          // Not under a finger or a keyboard that is on its way to something else.
+          setTimeout(() => { if (!document.activeElement?.matches('input, textarea') && !sheet.open && location.hash === '#workout') redraw(); }, 300);
+        }),
       }))),
-      addSetButtons(() => {
+      adders = addSetButtons(() => {
         const previous = item.sets.filter((s) => s.type === 'warmup').pop();
         const set = newSet('warmup', previous?.weight ?? null, previous?.reps ?? null);
         const at = addWarmup(item.sets, set);
@@ -1245,6 +1296,8 @@ function sessionCards(session, live) {
       }),
       h('label', { class: 'field' }, h('span', {}, t('sessionNote')),
         h('textarea', { rows: 2, value: item.note, placeholder: live ? t('sessionNoteHelp') : '', oninput: (e) => { item.note = e.target.value; changed(); } }))), exercise.name, removeItem, CARD_ROWS);
+    hideWarmup();
+    return card;
   });
 }
 

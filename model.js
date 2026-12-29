@@ -243,7 +243,7 @@ export function targets(last, sets, step, rule = ruleNow(), quick = false) {
 // Beginner help: { on, since, done } in meta 'beginner'. `done` has the tips put away. `ask` is there until the question is answered.
 const BEGINNER_LABEL = 'Build muscle';
 let beginner = null;
-export const TIPS = ['breathing', 'form', 'gains', 'settled'];
+export const TIPS = ['words', 'breathing', 'form', 'gains', 'settled'];
 export const isBeginner = (value) => Boolean(value) && (value.ask === true || (typeof value.on === 'boolean' && !Number.isNaN(Date.parse(value.since)) && Array.isArray(value.done) && value.done.every((tip) => TIPS.includes(tip))));
 export function useBeginner(value) { beginner = isBeginner(value) && value.on ? value : null; }
 export const beginnerNow = () => beginner;
@@ -291,27 +291,45 @@ export function settled(sessions, exercise) {
   return at === slow.length - 1 ? 'now' : true;
 }
 
-// What to do after a set while finding a weight, going by how it felt (set.feel: easy, right or hard). `sets` are the finished
+// What to do after a set while finding a weight, going by how it felt (set.feel: easy, right or hard). `set.none` is there when
+// the gym doesn't have the weight that came next, so the reps change instead. `sets` are the finished
 // main sets in order. It never goes back to a weight that was too hard, and copes with no weight, or nothing heavier or lighter.
-export function nextTry(sets, step) {
+export function nextTry(sets, step, aim = RULES[BEGINNER_LABEL].early) {
   const set = sets.at(-1);
-  const { weight, reps, feel } = set;
-  const more = { change: 'more', weight, reps: Math.min(MOST_REPS, reps + 3) }, fewer = { change: 'fewer', weight, reps: Math.max(1, reps - 3) };
+  const { weight, reps, feel, judged } = set;
+  const more = { change: 'more', weight, reps: Math.min(MOST_REPS, reps + 3) }, fewer = { change: 'fewer', weight, reps: judged ? reps : Math.max(1, reps - 3) };
   if (!feel || feel === 'right') return { change: 'right', weight };
   const now = weight ? inUnit(weight).value : 0;
+  // Where the reps gave the answer, they also say how far to go.
+  const fits = judged && oneRepMax(now, Math.min(reps, aim * 2.5)) * shareFor(aim + START_SPARE);
   const others = sets.slice(0, -1).filter((s) => s.weight);
   if (feel === 'easy') {
     // Still easy, at a weight no heavier than one that was easy before: there was nothing heavier to pick up.
-    if (!now || others.at(-1)?.feel === 'easy' && others.at(-1).weight >= weight) return more;
+    if (!now || set.none || others.at(-1)?.feel === 'easy' && others.at(-1).weight >= weight) return more;
     const tooHard = Math.min(...others.filter((s) => s.feel === 'hard').map((s) => s.weight));
-    const next = [Math.max(1, Math.round(now * 0.3 / step)), 1].map((steps) => raise(weight, step, steps)).find((w) => w < tooHard - 1e-6);
+    // The first set nearly always feels easy, as nobody is tired yet, so it only moves a little.
+    // A usual step can be half as much again for light dumbbells, and most gyms have those in single kilos.
+    const small = unit === 'kg' && step === STEPS.kg.Dumbbell && step > now * 0.3 ? 1 : step;
+    const next = [Math.max(1, judged ? Math.round((fits - now) / small) : sets.length > 1 ? Math.round(now * 0.3 / small) : Math.floor(now * 0.1 / small + 1e-6)), 1].map((steps) => raise(weight, small, steps)).find((w) => w < tooHard - 1e-6);
     return next ? { change: 'up', weight: next } : more;
   }
-  if (now <= step) return fewer;
-  const easy = Math.max(0, ...others.filter((s) => s.feel === 'easy' && s.weight < weight).map((s) => s.weight));
+  if (now <= step || set.none) return fewer;
+  const easy = judged ? 0 : Math.max(0, ...others.filter((s) => s.feel === 'easy' && s.weight < weight).map((s) => s.weight));
   let next = weight;
-  for (let i = Math.max(1, Math.round(now * 0.15 / step)); i > 0 && inUnit(next).value > step; i--) next = moveWeight(next, step, -1);
+  for (let i = Math.max(1, Math.round((judged ? now - fits : now * 0.15) / step)); i > 0 && inUnit(next).value > step; i--) next = moveWeight(next, step, -1);
   return { change: 'down', weight: Math.max(easy, next) };
+}
+
+// Answers for them where the reps already say it. Only for reps that were typed, as the ones filled in may not be what was done,
+// and only with a weight to change. Later sets may fall a little shorter, as people tire. `sets` as above, or the warm-ups.
+const JUDGED = { short: 0.3, over: 1.5, warmup: 0.5 };
+export function judge(sets, aim) {
+  const set = sets.at(-1);
+  delete set.judged;
+  if (!set.typed?.reps || !set.weight) return;
+  const short = set.type === 'warmup' ? Math.floor(WARMUP_REPS.beginner * JUDGED.warmup) : aim - Math.max(1, Math.round(aim * JUDGED.short)) - (sets.length > 2 ? 1 : 0);
+  const feel = set.reps <= short ? 'hard' : set.type !== 'warmup' && set.reps >= aim * JUDGED.over ? 'easy' : null;
+  if (feel) Object.assign(set, { feel, judged: true });
 }
 
 // Exercises that are safe to fail on alone. Any other with a weight could trap or drop it, also ones people make themselves.
@@ -379,18 +397,19 @@ export function warmupWeight(exercise) {
   const times = WARMUP_WEIGHTS[drawing] ? strengthFor(exercise) : 1;
   let kg = times === 1 ? usual : compared(drawing) * times;
   if (equipment === 'Barbell') kg = Math.max(usual, kg);
-  if (unit === 'kg') return kg === usual ? kg : Math.max(1, kg < 10 ? Math.floor(kg) : Math.floor(kg / usualStep(equipment)) * usualStep(equipment));
+  if (unit === 'kg') return kg === usual ? kg : Math.max(1, kg < 10 ? Math.floor(kg + 0.25) : Math.floor(kg / usualStep(equipment)) * usualStep(equipment));
   return toKg(Math.max(kg < 2 ? 2 : 5, Math.floor(kg / KG_IN.lb / 5 + 1e-6) * 5));
 }
-// The first main set after it: one step up, or the same weight where a step would be a big jump.
-export const firstWeight = (warmup, step) => (inUnit(warmup).value * 0.5 >= step ? moveWeight(warmup, step, 1) : warmup);
+// The first main set after a warm-up that felt right: up by a fifth at most, as it has to last for every set. Often that's the same weight.
+export const firstWeight = (warmup, step) => raise(warmup, step, Math.floor((inUnit(warmup).value * 0.2) / step + 1e-6));
 const WARMUP_REPS = { usual: 10, beginner: 15 };
 
 // What follows a warm-up, going by how it felt: the next warm-up and the first main set. `sets` are the finished warm-ups.
 // Too easy about doubles the next warm-up, or less from the second one on, with fewer reps, but takes the main set up by half at most.
 export function afterWarmup(sets, step) {
-  const { weight, feel } = sets.at(-1);
+  const { weight, feel, none } = sets.at(-1);
   if (!weight) return null;
+  if (none) return { weight, reps: feel === 'hard' ? WARMUP_REPS.usual : WARMUP_REPS.beginner, main: weight };
   const now = inUnit(weight).value;
   const steps = (share) => Math.max(1, Math.floor((now * share) / step + 1e-6));
   if (feel === 'easy') return { weight: raise(weight, step, steps(sets.length > 1 ? 0.6 : 1)), reps: WARMUP_REPS.usual, main: now * 0.5 >= step ? raise(weight, step, steps(0.5)) : raise(weight, step, 1) };
@@ -405,7 +424,7 @@ export function afterWarmup(sets, step) {
 const MOST_WARMUPS = 5;
 export function moreWarmup(item, exercise) {
   const done = item.sets.filter((s) => s.type === 'warmup');
-  if (item.warmEnough || done.length >= MOST_WARMUPS || !done.length || done.some((s) => !s.done) || done.at(-1).feel !== 'easy') return null;
+  if (item.warmEnough || done.length >= MOST_WARMUPS || !done.length || done.some((s) => !s.done) || done.at(-1).feel !== 'easy' || done.at(-1).none) return null;
   return afterWarmup(done, stepOf(exercise));
 }
 export function addHeavier(item, exercise) {
@@ -508,7 +527,7 @@ export function planFor(sessions, exercise, label, sets) {
     const help = beginner && label === BEGINNER_LABEL;
     const reps = (i) => (i === normal.length - 1 ? rule.aim : rule.early);
     if (help && last?.find === 'part') {
-      const next = nextTry(last.sets.filter((s) => s.type === 'normal'), stepOf(exercise));
+      const next = nextTry(last.sets.filter((s) => s.type === 'normal'), stepOf(exercise), rule.early);
       return { advice: { change: 'find', aim: rule.aim, weight: next.weight, again: true }, goals: normal.map((_, i) => ({ weight: next.weight, reps: next.reps || reps(i) })) };
     }
     const quick = Boolean(help) && !settled(sessions, exercise);
@@ -552,7 +571,8 @@ export function fillTargets(sets, sessions, exercise, label) {
     if (main) {
       const step = stepOf(exercise);
       const half = toKg(Math.floor(inUnit(main).value / 2 / step) * step);
-      for (const set of sets) if (set.type === 'warmup' && !set.done && half > set.weight) set.weight = half;
+      const lightest = half || Math.min(main, warmupWeight(exercise) || main); // Half of a very light weight is no weight at all.
+      for (const set of sets) if (set.type === 'warmup' && !set.done && lightest > set.weight) set.weight = half || (set.weight ?? lightest);
     } else if (plan?.advice.change === 'find') fillFirst(sets, exercise);
   }
   return fillUsual(sets, exercise, label);
@@ -742,8 +762,8 @@ function takeNumbers(item, moving, sessions, exercise) {
   item.sets.forEach((set, i) => {
     if (set.done || !moving.includes(set)) return;
     const spare = set.kept?.[item.label] || (set.type === 'warmup' ? [set.weight, set.reps] : [null, null]);
-    const { weight, reps, usual } = copies[i]; // The label's usual reps give way to numbers the set had before.
-    if (!set.typed?.weight) set.weight = weight ?? spare[0];
+    const { weight, reps, usual, first } = copies[i]; // The label's usual reps and first weights give way to numbers the set had before.
+    if (!set.typed?.weight) set.weight = (first ? spare[0] : null) ?? weight ?? spare[0];
     if (set.typed?.reps) return;
     if (!usual || spare[1] === null) { set.reps = reps ?? spare[1]; if (usual) set.usual = true; else delete set.usual; } else {
       if (set.type !== 'warmup') delete set.usual;
@@ -771,6 +791,7 @@ export function finishSession(session, countEverything) {
     if (item.find) item.find = left ? 'part' : 'done';
     delete item.looked;
     delete item.warmEnough;
+    delete item.stay;
     if (countEverything) item.sets.forEach((s) => { if (isFilled(s)) s.done = true; });
     item.sets = item.sets.filter(isLogged);
     delete item.was;
