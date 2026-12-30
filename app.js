@@ -15,7 +15,7 @@ import { bodyView } from './body-view.js';
 import { keepScreenOn, readySound, ringAlarm, stopAlarm } from './device.js';
 import { AT_BOTTOM, LIBRARY, loadFigure, musclePicture, paintFigure, spinToSee, positionAt, readyMade, recoveryMap, tiredness, shapeOf, showStill } from './library.js';
 
-const APP_VERSION = '1.48.4'; // Set by tests/stamp.js.
+const APP_VERSION = '1.48.5'; // Set by tests/stamp.js.
 const app = document.getElementById('app');
 const sheet = document.getElementById('sheet');
 const toastBox = document.getElementById('toast');
@@ -69,26 +69,27 @@ function muscleGroups(exercise) {
   const isMain = (name, i) => (works ? Boolean(PARTS[name]?.some((part) => works[part]?.[0] === 'main')) : i === 0);
   return [['mainMuscles', muscles.filter(isMain)], ['helpingMuscles', muscles.filter((name, i) => !isMain(name, i))]].filter(([, names]) => names.length);
 }
-// On an exercise's screen a muscle is named by the part its moving picture works: front delts, upper pecs and so on.
-// A part much less worked than another of the same muscle isn't named. Heads such as those of the triceps never are.
+// On an exercise's screen a muscle is named by the parts its moving picture works: front delts, upper pecs and so on. Every coloured part is
+// named (Ham's rule), by the muscle's usual name if that covers them all. Heads such as those of the triceps never are.
 const NAMED_APART = {
   Chest: [['Upper chest'], ['Lower chest']], Shoulders: [['Front shoulders'], ['Side shoulders'], ['Rear shoulders']],
   Traps: [['Upper traps'], ['Middle traps'], ['Lower traps']], 'Upper back': [['Infraspinatus'], ['Teres major']],
   Core: [['Upper abs', 'Lower abs'], ['Obliques']], Forearms: [['Outer forearm'], ['Inner forearm']], Glutes: [['Glutes'], ['Side glutes']],
   Biceps: [['Biceps, outer', 'Biceps, inner'], ['Brachialis']], Calves: [['Outer calves', 'Inner calves'], ['Soleus']],
 };
+// Coloured parts that belong to none of the muscles above, such as the serratus.
+const looseParts = (works, role) => Object.keys(works).filter((part) => works[part][0] === role && !Object.values(PARTS).flat().includes(part))
+  .map((part) => ({ label: BODY_PARTS[part].name, where: t('muscleWhere', { name: BODY_PARTS[part].full, where: BODY_PARTS[part].where }), parts: [part] }));
 function namedParts(name, works, role) {
   const worked = (PARTS[name] || []).filter((part) => works[part]?.[0] === role);
   if (!worked.length) return [];
-  const most = Math.max(...worked.map((part) => works[part][1]));
   // The chest always has both parts named as main muscles, as one of them is hardly ever left out, with the one that works clearly more first and marked
   if (name === 'Chest' && role === 'main' && worked.length > 1) return worked.map((part) => ({ part, much: works[part][1] })).sort((a, b) => b.much - a.much)
     .map(({ part, much }, i, all) => ({ label: BODY_PARTS[part].name, where: t('muscleWhere', { name: BODY_PARTS[part].full, where: BODY_PARTS[part].where }), parts: [part], most: !i && all[1].much < much * 0.8 }));
-  const clear = worked.filter((part) => works[part][1] >= most * 0.8);
-  const apart = (NAMED_APART[name] || []).filter((some) => some.some((part) => clear.includes(part)));
+  const apart = (NAMED_APART[name] || []).filter((some) => some.some((part) => worked.includes(part)));
   const whole = { label: nameOf('muscles', name), where: whereText(name), parts: PARTS[name] };
-  // All of them, or for the biceps and calves the big muscle itself, go by the muscle's usual name.
-  const usual = !apart.length || apart.length === NAMED_APART[name].length || (['Biceps', 'Calves'].includes(name) && apart[0] === NAMED_APART[name][0]);
+  // All of them, or for the biceps and calves the big muscle itself, go by the muscle's usual name. The upper back's is one of its parts, so there each is named.
+  const usual = !apart.length || (apart.length === NAMED_APART[name].length && name !== 'Upper back') || (['Biceps', 'Calves'].includes(name) && apart[0] === NAMED_APART[name][0]);
   if (usual) return [whole];
   return apart.map((some) => {
     if (some.length > 1) return { ...whole, parts: some };
@@ -986,7 +987,7 @@ function showExercise(exercise, choice = exercise.choice || '', onChoice = (to) 
   };
   // Main muscles and helping ones on a line each. With a moving picture, each name is a link that shows where it is.
   const lines = moving
-    ? [['mainMuscles', 'main'], ['helpingMuscles', 'help']].map(([label, role]) => [label, shownMuscles(exercise).flatMap((name) => namedParts(name, moving.movement.works, role))
+    ? [['mainMuscles', 'main'], ['helpingMuscles', 'help']].map(([label, role]) => [label, [...shownMuscles(exercise).flatMap((name) => namedParts(name, moving.movement.works, role)), ...looseParts(moving.movement.works, role)]
       .map((muscle) => h('button', { type: 'button', class: 'link muscle', onclick: () => show(muscle) }, muscle.label, muscle.most && h('span', { class: 'most' }, t('worksMost'))))]).filter(([, links]) => links.length)
     : muscleGroups(exercise).map(([label, muscles]) => [label, muscles.map((name) => nameOf('muscles', name))]);
   const groups = lines.map(([label, muscles]) => h('p', {}, h('b', {}, t(label)), muscles.map((muscle, i) => [i > 0 && t('comma'), muscle])));

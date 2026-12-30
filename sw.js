@@ -1,27 +1,27 @@
 // Keeps a full copy of the app on the phone so it works in airplane mode.
 // Run tests/stamp.js whenever any file changes: it sets the version everywhere.
-const VERSION = '1.48.4';
+const VERSION = '1.48.5';
 const PREFIX = 'workout-app-';
 const CACHE = PREFIX + VERSION;
 // Every file with its fingerprint. tests/stamp.js fills this in. If GitHub hands out an older copy of any
 // file just after publishing, the update is not installed, and the phone tries again the next time it opens.
 const FILES = {
-  './': 'sha256-jWm60fRUGXFAF1ZWdUfIcsPf3Gda3Hg6BgKVofY8bQ8=',
-  'app.js': 'sha256-PW6uro7wSJFGFeAfnTVF5TdM/Yc/eX2/xO/ENUoggs4=',
+  './': 'sha256-fevMVDVpi59feh5kWZRy5CsKy/8jux1H0B1UHHYxJnc=',
+  'app.js': 'sha256-+egdlrfL8FBU2RGlP+K/kq+hbjVlyeVjRkPzhDyWHpw=',
   'body-view.js': 'sha256-j7V6Kock8nt7HF5Aaa9dAzDLufIPh/8w4KIxXC1ndPQ=',
   'body3d.js': 'sha256-c8lumCqwKBIIKAK7NbT3oW+55h8nEwfIkJeHm/F3Rhc=',
   'device.js': 'sha256-IQeyN64nKXdvVduw05+b09rcqLzCPmlfLYW+lh7v7PQ=',
-  'exercises.js': 'sha256-nEg5SNoWxnsnuPdyx9ndYUhawikjYU6zkYiDwhEZTuI=',
+  'exercises.js': 'sha256-OVYs8+wcngwnEPcDabNyR+A+uqAFNt870oQ2oQVok0I=',
   'figure3d.js': 'sha256-WwGKXrltx0VSToBNtHJeLorlKTn43pLH0tFHYGFoiPo=',
   'icon-180.png': 'sha256-oH1VqOCkS57cljQOL63rYbKL1HMUDroYzZLIwsphsSg=',
   'icon-192.png': 'sha256-x3sENJwDavpTHfvX4UbGgqnreIbMfuxhHZqluUZXZe4=',
   'icon-512.png': 'sha256-zyHdoHj/fseEfeecVFcnC8849ifFix1LR9gmMXDdA/U=',
-  'index.html': 'sha256-jWm60fRUGXFAF1ZWdUfIcsPf3Gda3Hg6BgKVofY8bQ8=',
+  'index.html': 'sha256-fevMVDVpi59feh5kWZRy5CsKy/8jux1H0B1UHHYxJnc=',
   'language.js': 'sha256-RA150AE/ruWpWciCNnX2l3w6V5sDIC0kb//dYn6knYU=',
   'library.js': 'sha256-eGwBX7ixcbtfbReMg3woZe8Xl99KFmKrYJTALOxA0cs=',
   'manifest.webmanifest': 'sha256-Od1f1iYNqsdWfKoVp7pFOqmeW3kaK5+3QtxOHHdyP70=',
   'model.js': 'sha256-Lq+/soPn20lJH1LC3VmA+wqLr96pDdVrL107KYvJWLk=',
-  'movements.js': 'sha256-a27VfkspZuU91sGCgDhzq4WuKA9l+y50tkWbfOHvTks=',
+  'movements.js': 'sha256-Y3pRd6Gyg1Qmpjvt+JK/rdilSNTND5lEEEBvgfLf9MY=',
   'muscle-map.js': 'sha256-VAJU7eUgKbaT24sFLyP4XI+SdxPnajhGh4kJhgYohbE=',
   'pose.js': 'sha256-mg0kNTqhWTjxxPURmLqKr2Bm42/p4/J961gfm2q8+Jk=',
   'props.js': 'sha256-y5822R2INFe2wR7d+ThvuBeQ+8Li5C8Na7h1hirXh0s=',
