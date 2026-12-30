@@ -77,8 +77,10 @@ export function showWeight(kg) {
 }
 
 // One step up or down. From a converted weight it goes to a whole number of steps, as 142.8 lb can't be loaded.
-function moveWeight(kg, step, direction) {
-  const { value, typed } = inUnit(kg);
+// `steps` is one number, or a rack with smaller steps for its light weights (see stepsOf).
+const gapAt = (steps, value, direction = 1) => (!steps.light ? steps : value < steps.light.to - 1e-6 || (direction < 0 && value <= steps.light.to) ? steps.light.by : steps.by);
+function moveWeight(kg, steps, direction) {
+  const { value, typed } = inUnit(kg), step = gapAt(steps, value, direction);
   const moved = value + direction * step;
   return toKg(round(typed ? moved : Math.max(1, Math.round(moved / step)) * step, 3));
 }
@@ -199,16 +201,26 @@ export function moveRule(rule, key, by) {
 // Sets this heavy are better not taken to failure, and need a longer rest. Sources: the note on 1.18.0 in tests/README.md.
 export const isHeavyRule = (rule) => rule.aim <= 6;
 export const HEAVY_REST = 180;
-// Steps are in today's unit. Each unit has its own, because gyms with pounds have different weights.
+// Steps are in today's unit. Each unit has its own, because gyms with pounds have different weights. What makers sell, with sources:
+// weights-in-gyms.md, next to the tests.
 const STEPS = {
   kg: { Barbell: 2.5, 'Smith machine': 2.5, Dumbbell: 2, Kettlebell: 4, Machine: 5, Cable: 5, usual: 2.5 },
-  lb: { Barbell: 5, 'Smith machine': 5, Dumbbell: 5, Kettlebell: 10, Machine: 10, Cable: 10, usual: 5 },
+  lb: { Barbell: 5, 'Smith machine': 5, Dumbbell: 5, Kettlebell: 5, Machine: 10, Cable: 10, usual: 5 },
 };
 export const usualStep = (equipment) => (Object.hasOwn(STEPS[unit], equipment) ? STEPS[unit][equipment] : STEPS[unit].usual);
 export const stepField = () => (unit === 'lb' ? 'stepLb' : 'step'); // Where an exercise keeps its own step.
 export const stepOf = (exercise) => exercise[stepField()] || usualStep(exercise.equipment);
-// A usual step can be half as much again for light dumbbells, and most gyms have those in single kilos.
-const fineStep = (now, step) => (unit === 'kg' && step === STEPS.kg.Dumbbell && step > now * 0.3 ? 1 : step);
+// Light weights come in smaller steps, `by` this much up `to` that weight. Someone's own step is used as it is.
+const LIGHT = { kg: { Dumbbell: { to: 10, by: 1 }, Kettlebell: { to: 8, by: 2 } }, lb: { Dumbbell: { to: 20, by: 2.5 } } };
+export function stepsOf(exercise) {
+  const light = !exercise[stepField()] && Object.hasOwn(LIGHT[unit], exercise.equipment) && LIGHT[unit][exercise.equipment];
+  return light ? { by: stepOf(exercise), light } : stepOf(exercise);
+}
+// The nearest weight there is to a number in today's unit, or the one below it.
+function onRack(steps, value, how = Math.floor) {
+  const step = gapAt(steps, value);
+  return Math.max(step, how(value / step + (how === Math.floor ? 1e-6 : 0)) * step);
+}
 
 // Labels with a rule get suggestions and the others don't, until switched for one exercise.
 export const suggestsFor = (exercise, label) => hasRule(label) !== (exercise.switched || []).includes(label);
@@ -233,8 +245,7 @@ export function suggest(last, sets, step, rule = ruleNow(), quick = false) {
   const to = (change, position, direction) => ({ change, reps, aim: rule.aim, position, from: weights[position], weight: moveWeight(weights[position], step, direction) });
   if (last.find) {
     const [weight] = weights;
-    const fine = fineStep(inUnit(weight).value, step);
-    if (reps < rule.downBelow && inUnit(weight).value > fine) return { change: 'level', reps, aim: rule.aim, weights: weights.map((w) => moveWeight(w, fine, -1)) };
+    if (reps < rule.downBelow && goesLower(weight, step)) return { change: 'level', reps, aim: rule.aim, weights: weights.map((w) => moveWeight(w, step, -1)) };
     // The first weights are cautious, so a lot of reps may move them further than usual.
     const faster = quickWeights(weights, reps, step, rule, { most: 0.25, over: 13 });
     if (faster?.change === 'every') return { ...faster, reps, aim: rule.aim };
@@ -244,11 +255,13 @@ export function suggest(last, sets, step, rule = ruleNow(), quick = false) {
     const faster = quickWeights(weights, reps, step, rule);
     if (faster) return { ...faster, reps, aim: rule.aim };
   }
-  const fine = fineStep(inUnit(weights[end]).value, step);
-  if (reps < rule.downBelow) return inUnit(weights[end]).value > fine ? { ...to('down', end, -1), weight: moveWeight(weights[end], fine, -1) } : same;
+  if (reps < rule.downBelow) return goesLower(weights[end], step) ? to('down', end, -1) : same;
   if (reps < rule.upFrom) return same;
   return to('up', nextUp(weights), 1);
 }
+
+// Whether there is anything lighter: the lightest weight is one step.
+const goesLower = (kg, steps) => { const { value } = inUnit(kg); return value > gapAt(steps, value, -1); };
 
 // The set that goes up next: the last one lighter than the heaviest, or else the last one.
 function nextUp(weights) {
@@ -296,20 +309,25 @@ function quickWeights(weights, reps, step, rule, { most, over: counted } = { mos
   if (over < QUICK.two || weights.length < 2) return null;
   const now = inUnit(weights.at(-1)).value;
   const max = oneRepMax(now, Math.min(reps, rule.upFrom + counted)); // The estimate is too rough beyond that.
-  const holds = (steps) => mostReps(max, now + steps * step) >= rule.downBelow;
-  if (!holds(1)) return null;
+  const holds = (weight) => mostReps(max, inUnit(weight).value) >= rule.downBelow;
+  if (!holds(moveWeight(weights.at(-1), step, 1))) return null;
   if (over < QUICK.every) {
     const next = [...weights];
     for (let i = 0; i < 2; i++) { const at = nextUp(next); next[at] = moveWeight(next[at], step, 1); }
     return { change: 'two', weights: next };
   }
   const room = Math.min(max * shareFor(rule.aim + START_SPARE), now * (1 + most)) - now;
-  const steps = Math.max(1, Math.floor(room / step + 1e-6));
-  return { change: 'every', weights: weights.map((w) => raise(w, step, holds(steps) ? steps : 1)) };
+  return { change: 'every', weights: weights.map((w) => raise(w, step, holds(raise(weights.at(-1), step, room)) ? room : 0)) };
 }
-function raise(kg, step, steps) {
+// As many steps up as fit in `by`, or down where that is negative, but one at least. It never goes under the lightest there is.
+function raise(kg, steps, by, least = 1) {
+  const end = inUnit(kg).value + by, way = by < 0 ? -1 : 1;
   let weight = kg;
-  for (let i = 0; i < steps; i++) weight = moveWeight(weight, step, 1);
+  for (let i = 0; way > 0 || goesLower(weight, steps); i++) {
+    const next = moveWeight(weight, steps, way);
+    if (i >= least && way * (inUnit(next).value - end) > 1e-3) break;
+    weight = next;
+  }
   return weight;
 }
 
@@ -334,7 +352,7 @@ export function nextTry(sets, step, aim = RULES[BEGINNER_LABEL].early) {
   const { weight, reps, feel, judged } = set;
   const more = { change: 'more', weight, reps: Math.min(MOST_REPS, reps + 3) }, fewer = { change: 'fewer', weight, reps: Math.max(1, judged ? reps : reps - 3) };
   if (!feel || feel === 'right') return { change: 'right', weight };
-  const now = weight ? inUnit(weight).value : 0, small = fineStep(now, step);
+  const now = weight ? inUnit(weight).value : 0, half = gapAt(step, now) / 2; // Half a step more, to go to the nearest.
   // Where the reps gave the answer, they also say how far to go.
   const fits = judged && oneRepMax(now, Math.min(reps, aim * 2.5)) * shareFor(aim + START_SPARE);
   const others = sets.slice(0, -1).filter((s) => s.weight);
@@ -343,25 +361,23 @@ export function nextTry(sets, step, aim = RULES[BEGINNER_LABEL].early) {
     if (!now || set.none || others.at(-1)?.feel === 'easy' && others.at(-1).weight >= weight) return more;
     const tooHard = Math.min(...others.filter((s) => s.feel === 'hard').map((s) => s.weight));
     // The first set nearly always feels easy, as nobody is tired yet, so it only moves a little.
-    const next = [Math.max(1, judged ? Math.round((fits - now) / small) : sets.length > 1 ? Math.round(now * 0.3 / small) : Math.floor(now * 0.1 / small + 1e-6)), 1].map((steps) => raise(weight, small, steps)).find((w) => w < tooHard - 1e-6);
+    const next = [Math.max(0, judged ? fits - now + half : sets.length > 1 ? now * 0.3 + half : now * 0.1), 0].map((by) => raise(weight, step, by)).find((w) => w < tooHard - 1e-6);
     return next ? { change: 'up', weight: next } : more;
   }
-  if (now <= small || set.none) return fewer;
+  if (!goesLower(weight, step) || set.none) return fewer;
   const easy = judged ? 0 : Math.max(0, ...others.filter((s) => s.feel === 'easy' && s.weight < weight).map((s) => s.weight));
-  let next = weight;
-  for (let i = Math.max(1, Math.round((judged ? now - fits : now * 0.15) / small)); i > 0 && inUnit(next).value > small; i--) next = moveWeight(next, small, -1);
-  return { change: 'down', weight: Math.max(easy, next) };
+  return { change: 'down', weight: Math.max(easy, raise(weight, step, Math.min(-1e-6, (judged ? fits - now : now * -0.15) - half))) };
 }
 
 // The same, going by the weights this gym has: one they picked instead (set.chose), or else not one they said isn't there.
 export function nextStep(sets, exercise, aim) {
-  const set = sets.at(-1), next = nextTry(sets, stepOf(exercise), aim);
+  const set = sets.at(-1), next = nextTry(sets, stepsOf(exercise), aim);
   // They may also have found something lighter where the app knew of nothing.
   const change = next.change === 'fewer' && set.chose ? 'down' : next.change;
   if (!['up', 'down'].includes(change)) return next;
   if (set.chose) return { change, weight: set.chose, over: set.over, ...(change === 'down' && set.over && { reps: Math.max(1, aim - 3) }) };
   const weight = instead(exercise, next.weight, set.weight);
-  return weight === set.weight ? { ...nextTry([...sets.slice(0, -1), { ...set, none: true }], stepOf(exercise), aim), none: true } : { change: next.change, weight };
+  return weight === set.weight ? { ...nextTry([...sets.slice(0, -1), { ...set, none: true }], stepsOf(exercise), aim), none: true } : { change: next.change, weight };
 }
 
 // Weights the gym doesn't have, as they said: exercise.missing is a list of { weight, use }, with the closest one there is.
@@ -396,7 +412,7 @@ function instead(exercise, weight, from = null) {
   const find = (w) => (exercise.missing || []).find((m) => isSame(m.weight, w));
   const entry = weight && find(weight);
   if (!entry || (from && isSame(weight, from))) return weight;
-  const step = stepOf(exercise), up = from && weight > from;
+  const step = stepsOf(exercise), up = from && weight > from;
   if (up ? entry.use > from + 1e-6 : entry.use < (from || Infinity) - 1e-6 && entry.use <= weight * MOST_OVER) return entry.use;
   for (let next = moveWeight(weight, step, up ? 1 : -1); up ? next <= from * (1 + QUICK.most) + 1e-6 : next > 0; next = moveWeight(next, step, up ? 1 : -1)) if (!find(next)) return next;
   return from || weight;
@@ -527,33 +543,32 @@ export function warmupWeight(exercise) {
     return toKg(Math.max(step, Math.floor(inUnit(kg).value / step + 1e-6) * step));
   }
   if (unit === 'kg') return kg === usual ? kg : Math.max(1, kg < 10 ? Math.floor(kg + 0.25) : Math.floor(kg / usualStep(equipment)) * usualStep(equipment));
-  return toKg(Math.max(kg < 2 ? 2 : 5, Math.floor(kg / KG_IN.lb / 5 + 1e-6) * 5));
+  return toKg(Math.max(kg < 2 ? 2.5 : 5, Math.floor(kg / KG_IN.lb / 5 + 1e-6) * 5));
 }
-// The first main set after a warm-up that felt right: up by a fifth at most, as it has to last for every set. Often that's the same weight,
-// but light dumbbells go up by a kilo, or the main sets would be less work than the warm-up.
-export function firstWeight(warmup, step) {
-  const now = inUnit(warmup).value, steps = Math.floor((now * 0.2) / step + 1e-6);
-  if (!steps && unit === 'kg' && step === STEPS.kg.Dumbbell && now >= 2) return raise(warmup, 1, 1);
-  return raise(warmup, step, steps);
+// The first main set after a warm-up that felt right: up by a fifth at most, as it has to last for every set. Light dumbbells may go up by
+// half, or the main sets would be less work than the warm-up. Where even one step is more than that, warmReps does it with reps.
+export function firstWeight(warmup, exercise) {
+  const now = inUnit(warmup).value, steps = stepsOf(exercise);
+  return raise(warmup, steps, now * 0.2, steps.light && gapAt(steps, now) <= now * 0.5 ? 1 : 0);
 }
 const WARMUP_REPS = { usual: 10, beginner: 15 };
 
 // What follows a warm-up, going by how it felt: the next warm-up and the first main set. `sets` are the finished warm-ups.
 // Too easy about doubles the next warm-up, or less from the second one on, with fewer reps, but takes the main set up by half at most.
-export function afterWarmup(sets, step, bar = null) {
+export function afterWarmup(sets, exercise) {
+  const step = stepsOf(exercise), bar = emptyBar(exercise);
   const { weight, feel, none } = sets.at(-1);
   if (!weight) return null;
   if (none) return { weight, reps: feel === 'hard' ? WARMUP_REPS.usual : WARMUP_REPS.beginner, main: weight };
   const now = inUnit(weight).value;
   // An empty bar is no light start for everyone, so what follows it goes up by half as much.
   const gentle = bar && weight <= bar + 1e-6 ? 0.5 : 1;
-  const steps = (share) => Math.max(1, Math.floor((now * share) / step + 1e-6));
-  if (feel === 'easy') return { weight: raise(weight, step, steps((sets.length > 1 ? 0.6 : 1) * gentle)), reps: WARMUP_REPS.usual, main: now * 0.5 >= step ? raise(weight, step, steps(0.5 * gentle)) : raise(weight, step, 1) };
+  if (feel === 'easy') return { weight: raise(weight, step, now * (sets.length > 1 ? 0.6 : 1) * gentle), reps: WARMUP_REPS.usual, main: raise(weight, step, now * 0.5 * gentle) };
   if (feel === 'hard') {
     const { weight: less } = nextTry([{ weight, reps: 1, feel }], step);
     return { weight: less, reps: WARMUP_REPS.usual, main: less };
   }
-  return { weight, reps: WARMUP_REPS.beginner, main: firstWeight(weight, step) };
+  return { weight, reps: WARMUP_REPS.beginner, main: firstWeight(weight, exercise) };
 }
 
 // Whether to offer one more, heavier warm-up: the last one was barely felt, and there is still a point to it.
@@ -561,7 +576,7 @@ const MOST_WARMUPS = 5;
 export function moreWarmup(item, exercise) {
   const done = item.sets.filter((s) => s.type === 'warmup');
   if (item.warmEnough || done.length >= MOST_WARMUPS || !done.length || done.some((s) => !s.done) || done.at(-1).feel !== 'easy' || done.at(-1).none) return null;
-  const next = afterWarmup(done, stepOf(exercise), emptyBar(exercise)), weight = instead(exercise, next.weight, done.at(-1).weight);
+  const next = afterWarmup(done, exercise), weight = instead(exercise, next.weight, done.at(-1).weight);
   return weight > done.at(-1).weight ? { ...next, weight } : null;
 }
 export function addHeavier(item, exercise) {
@@ -572,8 +587,8 @@ export function addHeavier(item, exercise) {
 // Warm-ups are worked out from today's main weight, whatever last time's were, unless that is switched off (meta 'warmups').
 // They climb evenly between these shares of it. Sources: the note on 1.30.0 in tests/README.md.
 const WARMUP_SHARES = { only: 0.55, first: 0.4, second: 0.6, last: 0.75 };
-// Under this many kilos a dumbbell's shares round to weights too light to warm anything up, so they start at half and round to the nearest.
-const LIGHT_DUMBBELL = 10, LIGHT_SHARES = { first: 0.5, second: 0.7 };
+// A light dumbbell's shares round to weights too light to warm anything up, so they start at half and round to the nearest.
+const LIGHT_SHARES = { first: 0.5, second: 0.7 };
 let moves = true;
 export function useWarmups(on) { moves = on !== false; }
 export const warmupsMove = () => moves;
@@ -586,8 +601,9 @@ export function fillWarmups(sets, exercise, main, only = null) {
   sets.filter((s) => s.type === 'warmup').forEach((set, i, all) => {
     if (set.done || (only && set !== only)) return;
     const share = all.length === 1 ? single : first + ((all.length === 2 ? second : last) - first) * (i / (all.length - 1));
-    const light = unit === 'kg' && exercise.equipment === 'Dumbbell' && inUnit(main).value <= LIGHT_DUMBBELL && all.length === 2;
-    const part = light ? toKg(Math.max(1, Math.round(inUnit(main).value * (i ? LIGHT_SHARES.second : LIGHT_SHARES.first)))) : lighter(main, share, exercise);
+    const steps = { by: usualStep('Dumbbell'), light: LIGHT[unit].Dumbbell }, whole = inUnit(main).value;
+    const light = exercise.equipment === 'Dumbbell' && whole <= steps.light.to && all.length === 2;
+    const part = light ? toKg(onRack(steps, whole * (i ? LIGHT_SHARES.second : LIGHT_SHARES.first), Math.round)) : lighter(main, share, exercise);
     if (!set.typed?.weight) Object.assign(set, { weight: Math.min(main, instead(exercise, part)), worked: true });
     if (!beginner || set.typed?.reps) return;
     // The lightest there is may be the main weight itself, and then a long warm-up would be harder than the sets.
@@ -595,18 +611,19 @@ export function fillWarmups(sets, exercise, main, only = null) {
     delete set.usual;
   });
 }
+const FIXED_BAR = { kg: 10, lb: 20 }; // The short bars with the weight fixed on start at about this.
 // About that share of a weight, in kg: down to one that gyms have, and never above the weight itself.
 function lighter(main, share, exercise) {
   const { equipment } = exercise;
   const whole = inUnit(main).value, part = whole * share, step = stepOf(exercise);
   const down = (by) => Math.max(by, Math.floor(part / by + 1e-6) * by);
   let value = down(step);
-  if (equipment === 'Dumbbell' && part < 10) value = unit === 'kg' ? Math.max(1, Math.floor(part + 0.25)) : part < 5 ? 2 : 5;
+  if (equipment === 'Dumbbell' && part < 10) value = unit === 'kg' ? Math.max(1, Math.floor(part + 0.25)) : part < 5 ? 2.5 : 5;
   if (equipment === 'Barbell') {
     // The long bar where it isn't much more than the share, and otherwise a short one with a fixed weight.
     const bar = LONG_BAR[unit];
     if (part < bar) value = bar <= whole * (share + 0.1) ? bar : down(unit === 'kg' ? 5 : 10);
-    value = Math.max(value, unit === 'kg' ? WARMUP_WEIGHTS[exercise.drawing] || OWN_WARMUPS.Barbell : 10); // Some arm exercises start with less than 10 kg.
+    value = Math.max(value, FIXED_BAR[unit]);
   }
   return value < whole ? toKg(round(value, 3)) : main;
 }
@@ -630,7 +647,7 @@ export function recheckWarmup(item, exercise, plan) {
 // Puts that in the boxes that are still to do.
 export function followWarmup(item, exercise) {
   const done = item.sets.filter((s) => s.type === 'warmup' && s.done), last = done.at(-1);
-  const next = afterWarmup(done, stepOf(exercise), emptyBar(exercise));
+  const next = afterWarmup(done, exercise);
   if (next && !last.none) {
     const more = item.sets.some((s) => s.type === 'warmup' && !s.done);
     next.weight = more && last.chose || instead(exercise, next.weight, last.weight);
@@ -641,6 +658,11 @@ export function followWarmup(item, exercise) {
     if (set.type === 'warmup') Object.assign(set, { weight: next.weight, reps: next.reps, usual: true });
     if (set.type === 'normal') set.weight = next.main;
   }
+  if (!next || item.build || !suggestsFor(exercise, item.label)) return;
+  const rule = ruleOf(exercise, item.label), normal = item.sets.filter((s) => s.type === 'normal');
+  normal.forEach((set, i) => {
+    if (!set.done && !set.typed?.reps) set.reps = Math.max(i === normal.length - 1 ? rule.aim : rule.early, warmReps(item.sets, set.weight));
+  });
 }
 
 // Once a weight is found, the exercises still to come start nearer to theirs. Only boxes the app filled itself change.
@@ -656,7 +678,7 @@ function fillFirst(sets, exercise) {
   const fill = (set, weight) => { if (!set.done && set.weight === null && weight) { set.weight = weight; set.first = true; } };
   for (const set of sets) if (set.type === 'warmup') fill(set, light);
   const from = sets.findLast((s) => s.type === 'warmup')?.weight || light;
-  for (const set of sets) if (set.type === 'normal') fill(set, from && instead(exercise, firstWeight(from, stepOf(exercise)), from));
+  for (const set of sets) if (set.type === 'normal') fill(set, from && instead(exercise, firstWeight(from, exercise), from));
 }
 
 // Maintenance and Light: the same reps in every set, at a share of the estimated one-rep max. `spare` is how many reps must
@@ -699,10 +721,10 @@ function shareTarget(sessions, exercise, label) {
   const max = maxNow(sessions, exercise);
   if (!max) return null;
   const { reps, percent } = shares[label];
-  const step = stepOf(exercise);
+  const steps = stepsOf(exercise);
   const aim = (max * percent) / 100;
-  let weight = Math.max(step, Math.round(aim / step) * step);
-  if (weight > aim && weight > step && mostReps(max, weight) <= reps + SHARE_LIMITS[label].spare) weight -= step;
+  let weight = onRack(steps, aim, Math.round);
+  if (weight > aim && mostReps(max, weight) <= reps + SHARE_LIMITS[label].spare) weight = onRack(steps, aim);
   return { weight: toKg(round(weight, 3)), reps };
 }
 
@@ -712,8 +734,7 @@ export const START_SPARE = 2;
 function startAdvice(sessions, exercise, rule) {
   const max = maxNow(sessions, exercise);
   if (!max) return null;
-  const step = stepOf(exercise);
-  const weight = Math.max(step, Math.floor((max * shareFor(rule.aim + START_SPARE)) / step + 1e-6) * step);
+  const weight = onRack(stepsOf(exercise), max * shareFor(rule.aim + START_SPARE));
   const other = newestFirst(sessions).flatMap((s) => s.items).find((i) => i.exerciseId === exercise.id && i.other);
   return { change: 'start', aim: rule.aim, weight: toKg(round(weight, 3)), ...(other && { from: choiceOf(other) }) };
 }
@@ -765,14 +786,21 @@ function planWith(sessions, exercise, label, sets) {
       return { advice: { change: 'find', aim: rule.aim, weight: next.weight, again: true }, goals: normal.map((_, i) => ({ weight: next.weight, reps: next.reps || reps(i) })) };
     }
     const quick = Boolean(help) && !settled(sessions, exercise);
-    const advice = suggest(last, sets, stepOf(exercise), rule, quick);
-    if (advice) return { advice, goals: targets(last, sets, stepOf(exercise), rule, quick) };
+    const advice = suggest(last, sets, stepsOf(exercise), rule, quick);
+    if (advice) return { advice, goals: targets(last, sets, stepsOf(exercise), rule, quick) };
     const start = hasRule(label) ? startAdvice(sessions, exercise, rule) : null;
     if (!start && help) return { advice: { change: 'find', aim: rule.aim, weight: null }, goals: normal.map((_, i) => ({ weight: null, reps: reps(i) })) };
     return start && { advice: start, goals: normal.map((_, i) => ({ weight: start.weight, reps: i === normal.length - 1 ? rule.aim : rule.early })) };
   }
   const target = hasShare(label) ? shareTarget(sessions, exercise, label) : null;
   return target && { advice: null, goals: normal.map(() => ({ ...target })) };
+}
+
+// Where the next weight up is too far, the first main sets stay on a warm-up's weight that felt right. Then they aim for as many reps as
+// that warm-up had, or they'd be less work than it was. Returns those reps, or 0.
+export function warmReps(sets, weight) {
+  const warm = sets.findLast((s) => s.type === 'warmup' && s.done);
+  return weight && warm?.weight && warm.feel === 'right' && isSame(warm.weight, weight) ? Math.min(warm.reps || 0, WARMUP_REPS.beginner) : 0;
 }
 
 // While finding a weight there may be none to aim for yet, and one from the routine stays.
@@ -983,7 +1011,6 @@ export function likeness(one, other) {
 
 // What to do where a weight is too heavy and there is probably nothing lighter, by the kind of exercise: { way, swap }. `way` picks the
 // words (lighterWays in text.js) and `swap` is a ready-made exercise that does the same and goes lighter.
-const FIXED_BAR = { kg: 10, lb: 20 }; // The short bars with the weight fixed on start at about this.
 const LIGHTER_SWAPS = { 'cable-triceps-pushdown': 'dumbbell-triceps-kickback', 'machine-triceps-extension': 'dumbbell-triceps-kickback', 'machine-dip': 'dumbbell-triceps-kickback', 'cable-face-pull': 'dumbbell-rear-delt-raise' };
 const SQUATS = ['machine-leg-press', 'machine-hack-squat', 'machine-leg-extension', 'dumbbell-squat', 'goblet-squat'];
 export function lighterWay({ drawing, equipment }, weight) {

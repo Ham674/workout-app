@@ -5,7 +5,7 @@ import {
   localDate, makeBackup, matchingSet, fillTargets, newId, newSessionItem, newSet, newestFirst, filler, parseClock, parseReps, parseWeight, readFile,
   showClock, showDate, showNumber, showSet, showWeight, startSession, stepField, stepOf, suggestsFor, swapExercise, choiceOf, historyOf, nextChoice, switchChoice, switchLabel, switchSuggestions, toKg, UNITS, unitNow, usualStep, useUnit,
   RULES, SHARES, hasRule, hasShare, moveShare, ownRule, planFor, repsLeft, sameRule, shareKey, shareNow, START_SPARE, useRules, useShare, RECOVERY, isRecovery, moveRecovery, HEAVY_REST, changeRules, isHeavyRule, moveRule, ruleNow, ruleOf,
-  BODIES, DRAWN_BODIES, beginnerNow, beginnerSessions, emptyBar, lighterWay, growSets, keepSwap, forgetSwaps, likeness, SIMILAR, nextTry, nextStep, closest, noteMissing, noteThere, safeToFail, settled, takeGoal, useBeginner, fillUsual, followWarmup, judge, moreWarmup, addHeavier, learnWeights, spreadWeights, mainWeight, fillWarmups, useWarmups, warmupsMove, asksWarmup, recheckWarmup,
+  BODIES, DRAWN_BODIES, beginnerNow, beginnerSessions, emptyBar, lighterWay, growSets, keepSwap, forgetSwaps, likeness, SIMILAR, nextTry, nextStep, closest, noteMissing, noteThere, safeToFail, settled, takeGoal, useBeginner, fillUsual, stepsOf, warmReps, followWarmup, judge, moreWarmup, addHeavier, learnWeights, spreadWeights, mainWeight, fillWarmups, useWarmups, warmupsMove, asksWarmup, recheckWarmup,
 } from './model.js';
 import { compareNames, listOf, nameOf, t } from './language.js';
 import { FULL, PARTS, recoveryNow, roughWorks } from './recovery.js';
@@ -15,7 +15,7 @@ import { bodyView } from './body-view.js';
 import { keepScreenOn, readySound, ringAlarm, stopAlarm } from './device.js';
 import { AT_BOTTOM, LIBRARY, loadFigure, musclePicture, paintFigure, spinToSee, positionAt, readyMade, recoveryMap, tiredness, shapeOf, showStill } from './library.js';
 
-const APP_VERSION = '1.52.0'; // Set by tests/stamp.js.
+const APP_VERSION = '1.53.0'; // Set by tests/stamp.js.
 const app = document.getElementById('app');
 const sheet = document.getElementById('sheet');
 const toastBox = document.getElementById('toast');
@@ -231,7 +231,8 @@ function labelInfo(label, exercise = null) {
     return [purpose(label), t('infoRepeats', { label: name }), t('infoSwitchedOff')];
   }
   const rule = ruleOf(exercise, label);
-  const step = exercise ? `${showNumber(stepOf(exercise))} ${unitName()}` : t('oneStep');
+  const steps = exercise && stepsOf(exercise);
+  const step = !exercise ? t('oneStep') : steps.light ? t('twoSteps', { step: showNumber(steps.by), light: showNumber(steps.light.by), to: showNumber(steps.light.to), unit: unitName() }) : `${showNumber(steps)} ${unitName()}`;
   return [purpose(label), t('infoSuggests', { label: name }), t('infoRuleUp', { up: repsText(rule.upFrom), step }), t('infoRuleDown', { down: repsText(rule.downBelow), step }),
     t('infoRuleSame'), isHeavyRule(rule) ? t('heavyEffort', { minutes: HEAVY_REST / 60 }) : t('infoFullEffort'), t('infoChangeRule')];
 }
@@ -475,11 +476,14 @@ function showCoach() {
 // Puts what follows from the last set in the boxes that are still to do.
 // Once the weight of an exercise is known (not `finding`), an answer that it was right leaves today's targets as they are, and
 // any other starts looking for it again, so that next time goes by what was found.
+// The reps to aim for in all but the last set, at the weight of the set they go by.
+const earlyReps = (item, set) => Math.max(ruleOf(exerciseOf(item), item.label).early, warmReps(item.sets, set?.weight));
 function followSet(item, exercise, finding = true) {
   const normals = item.sets.filter((s) => s.type === 'normal');
   const left = normals.filter((s) => !s.done);
   const rule = ruleOf(exercise, item.label);
-  const next = nextStep(normals.filter((s) => s.done), exercise, rule.early);
+  const done = normals.filter((s) => s.done);
+  const next = nextStep(done, exercise, earlyReps(item, done.at(-1)));
   // While earning sets back (see growSets) the reps stay, and only something lighter that they found changes the weight.
   if (item.build) {
     if (next.change === 'down') left.forEach((set) => { set.weight = next.weight; });
@@ -490,7 +494,7 @@ function followSet(item, exercise, finding = true) {
     item.find = 'on';
   }
   left.forEach((set, i) => {
-    takeGoal(set, { weight: next.weight, reps: next.reps || (i === left.length - 1 ? rule.aim : rule.early) });
+    takeGoal(set, { weight: next.weight, reps: next.reps || Math.max(i === left.length - 1 ? rule.aim : rule.early, warmReps(item.sets, next.weight)) });
     delete set.typed;
   });
 }
@@ -511,7 +515,7 @@ function judgeSet(item, set, afterWarm, finding) {
   }
   if (set.type === 'warmup' && item.sets.some((s) => s.type === 'normal' && s.done)) return;
   for (const key of ['feel', ...FOLLOWS]) delete set[key];
-  judge(same, ruleOf(exercise, item.label).early);
+  judge(same, earlyReps(item, set));
   if (!set.judged) return;
   if (set.type === 'warmup') { afterWarm(); return; }
   const calmed = data.sessions.filter((s) => s.startedAt >= beginnerNow().since).flatMap((s) => s.items).flatMap((i) => i.sets).filter((s) => s.calm).length;
@@ -618,7 +622,7 @@ function coach(session, item, exercise, plan, asks, guided, rated, swapTo) {
     if (!warm && fresh('words')) return { box: tip('words', 'tipWords', 'tipStart'), at: null, press: true };
     if (advice.weight) {
       const before = lastTime(historyOf(data.sessions, item), exercise.id, item.label).sets.filter((s) => s.type === 'normal');
-      const stay = nextTry([{ ...before.at(-1), none: true }], stepOf(exercise), ruleOf(exercise, item.label).early);
+      const stay = nextTry([{ ...before.at(-1), none: true }], stepsOf(exercise), ruleOf(exercise, item.label).early);
       const same = before.at(-1).weight === advice.weight;
       if (item.stay) return { box: coachBox(stay.change === 'more' ? `${stayWords(item.stay === 'big', before.at(-1).weight)} ${t('findAim', { reps: repsText(stay.reps) })}` : t('findFewer', { reps: repsText(stay.reps) })), at: null };
       const none = !same && !item.chose && noWeight(exercise, advice.weight, before.at(-1).weight, ({ chose, over, big }) => {
@@ -650,7 +654,8 @@ function coach(session, item, exercise, plan, asks, guided, rated, swapTo) {
     if (next && fresh('breathing')) return { box: tip('breathing', 'tipBreathing', 'tipNext'), at: guided ? last : next, press: true };
     const { weight } = next || left[0];
     const change = next && last?.weight && weight ? (last.feel === 'easy' && weight > last.weight && warm === 1 ? 'findWarmupUp' : last.feel === 'hard' && weight < last.weight ? 'findWarmupDown' : null) : null;
-    const words = next ? t(change || (weight ? 'findWarmupNext' : 'findWarmupMore'), { ...step, weight: showWeight(weight) })
+    const level = !next && last && warmReps(item.sets, weight) > ruleOf(exercise, item.label).early;
+    const words = level ? t('findFirstSame', { ...step, weight: showWeight(weight), reps: repsText(left[0].reps) }) : next ? t(change || (weight ? 'findWarmupNext' : 'findWarmupMore'), { ...step, weight: showWeight(weight) })
       : t(weight ? (last?.feel === 'hard' ? 'findFirstHard' : 'findFirst') : exercise.equipment === 'Bodyweight' ? 'findStartBare' : 'findStart', { ...step, weight: showWeight(weight) });
     // Without that weight, it stays on the one they just had.
     const none = last?.feel && weight && weight !== last.weight && !last.chose && noWeight(exercise, weight, last.weight, (answer) => { Object.assign(last, answer); followWarmup(item, exercise); redraw(); });
@@ -665,7 +670,7 @@ function coach(session, item, exercise, plan, asks, guided, rated, swapTo) {
   // What follows a main set: the question how it felt, and then what that changes.
   function afterSet() {
     const last = done.at(-1);
-    const { downBelow, early } = ruleOf(exercise, item.label);
+    const { downBelow } = ruleOf(exercise, item.label), early = earlyReps(item, last);
     if (!left.length) {
       if (item.build && normals.length < item.build) return { box: coachBox(t('buildEnd', { reps: repsText(early) })), at: last };
       // The next session starts a step lighter after this (see suggest), or with fewer sets where there is nothing lighter.
