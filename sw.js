@@ -1,13 +1,13 @@
 // Keeps a full copy of the app on the phone so it works in airplane mode.
 // Run tests/stamp.js whenever any file changes: it sets the version everywhere.
-const VERSION = '1.56.0';
+const VERSION = '1.56.1';
 const PREFIX = 'workout-app-';
 const CACHE = PREFIX + VERSION;
 // Every file with its fingerprint. tests/stamp.js fills this in. If GitHub hands out an older copy of any
 // file just after publishing, the update is not installed, and the phone tries again the next time it opens.
 const FILES = {
-  './': 'sha256-xOB4BNXvMuuO/Zequq5wkmKzTKlXJf0SZK1VXVzogfQ=',
-  'app.js': 'sha256-577DDd7Mpi7xrIhdujddSRwBj892i2ZYsIX0kM4O6/Q=',
+  './': 'sha256-50KWs8vxmF1Kwc0ewIJKBSA6r3JWlCFIEf78j5p05To=',
+  'app.js': 'sha256-r5fA+Ws0HXNlptVHcwn5gaXejqaQqOPEFrZNIU2fgGk=',
   'body-view.js': 'sha256-j7V6Kock8nt7HF5Aaa9dAzDLufIPh/8w4KIxXC1ndPQ=',
   'body3d.js': 'sha256-tMihn2SDKSbg4V74L4kFETUFy9vVTa1pQ3F1XnjknCI=',
   'device.js': 'sha256-Ol7xOUtNTz/Vy/sIOiAJ4p6U/CG78g833q6Zu1ToJlg=',
@@ -16,13 +16,13 @@ const FILES = {
   'icon-180.png': 'sha256-oH1VqOCkS57cljQOL63rYbKL1HMUDroYzZLIwsphsSg=',
   'icon-192.png': 'sha256-x3sENJwDavpTHfvX4UbGgqnreIbMfuxhHZqluUZXZe4=',
   'icon-512.png': 'sha256-zyHdoHj/fseEfeecVFcnC8849ifFix1LR9gmMXDdA/U=',
-  'index.html': 'sha256-xOB4BNXvMuuO/Zequq5wkmKzTKlXJf0SZK1VXVzogfQ=',
+  'index.html': 'sha256-50KWs8vxmF1Kwc0ewIJKBSA6r3JWlCFIEf78j5p05To=',
   'language.js': 'sha256-RA150AE/ruWpWciCNnX2l3w6V5sDIC0kb//dYn6knYU=',
   'library.js': 'sha256-eGwBX7ixcbtfbReMg3woZe8Xl99KFmKrYJTALOxA0cs=',
   'manifest.webmanifest': 'sha256-Od1f1iYNqsdWfKoVp7pFOqmeW3kaK5+3QtxOHHdyP70=',
   'model.js': 'sha256-qGfW/7o8+9pQE4ZdhS48u7yA2Zt4pCwTpobE7LHXHjw=',
   'movements.js': 'sha256-Y3pRd6Gyg1Qmpjvt+JK/rdilSNTND5lEEEBvgfLf9MY=',
-  'muscle-map.js': 'sha256-Aj1854B9yl3niXing42yeCy6l3WQJsPOGRXVwczKbig=',
+  'muscle-map.js': 'sha256-bqWQBrmvKCHiLSsqLejJ9G3XOAAYAfrj5ymG+L56ZBE=',
   'pose.js': 'sha256-mg0kNTqhWTjxxPURmLqKr2Bm42/p4/J961gfm2q8+Jk=',
   'props.js': 'sha256-y5822R2INFe2wR7d+ThvuBeQ+8Li5C8Na7h1hirXh0s=',
   'recovery.js': 'sha256-hgm/oG4m/PCjYKnWtm0wSH9vwp5idIHKqh6XQf0ku0s=',
