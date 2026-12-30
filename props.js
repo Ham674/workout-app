@@ -154,7 +154,9 @@ function parts(out, C) {
   const rod = (a, b, r = 1.4) => { const from = deep(a), line = add(deep(b), from, -1); bar(out, from, unit(line), 0, Math.hypot(...line), r, C.grip, C.grip); };
   const cable = (a, b) => rod(a, b, 0.55);
   // The weights: a pile of plates between two posts. The upper "picked" ones hang on the cable and go up by "lift"; the rest stay down.
-  const stack = ({ x, high, lift, plates = 11, picked = 5 }) => {
+  // Between two reps the weights don't touch down: he already holds them a little up at the start
+  const stack = ({ x, high, lift: pulled, plates = 11, picked = 5 }) => {
+    const lift = pulled + 3.5;
     const LOW = 12, EACH = 4.2, rest = plates - picked, top = LOW + plates * EACH + lift;
     foot(x, 26); for (const z of [-21, 21]) box([x, (high + 4) / 2, z], [2.5, (high - 4) / 2, 2.5]);
     box([x, high, 0], [3, 2.5, 23.5]); box([x, 8, 0], [5, 2, 18.5]);
@@ -266,16 +268,17 @@ const MACHINES = {
   pushdown({ base, tower }, frame, body) {
     const from = cableFrom(frame), hook = (b) => { const long = frame.rope === true ? 27 : frame.rope, far = frame.rope ? Math.sqrt(long * long - b[2] * b[2]) : 5, line = [from[0] - b[0], from[1] - b[1]], l = Math.hypot(...line); return [b[0] + line[0] / l * far, b[1] + line[1] / l * far]; }, [end, start] = [hook(body.barAt), hook(body.barStart)];
     cableTower(tower, frame, end, start); base.cable(frame.low ? leaving(frame, end) : [frame.over, frame.high - 14], end);
-    if (frame.rope) rope(base, body, end); else if (frame.ez) { ezBar(base.out, { ...ezHeld(body.hands[0], frame.ez), middle: [...body.barAt, 0], axis: [0, 0, 1] }, base.C); base.rod([...body.barAt, 0], end, 1); } else pulled(base, body.barAt, 24, 0, end);
+    if (frame.rope) rope(base, body, end, start); else if (frame.ez) { ezBar(base.out, { ...ezHeld(body.hands[0], frame.ez), middle: [...body.barAt, 0], axis: [0, 0, 1] }, base.C); base.rod([...body.barAt, 0], end, 1); } else pulled(base, body.barAt, 24, 0, end);
   },
   // One tower on each side of him, or only one of them ("sides"), with a stirrup in each working hand. "along" is how far in front of him they stand, "x" how far
   // out and "low" how high their wheels are. Each wheel hangs on its cable's way down and swings round towards the hand. "crossed": each hand holds the far cable; "both": two hands on one handle.
-  sideCables({ base, tower }, { along, x, high, low, crossed, both, sides = [1, -1] }, body) {
+  sideCables({ base, tower }, { along, x, high, low, crossed, both, still, sides = [1, -1] }, body) {
     const down = x - 14; tower.starts = [];
     for (const s of sides) {
       const hand = (hands) => (both ? { middle: hands[0].middle.map((v, i) => (v + hands[1].middle[i]) / 2), axis: hands[0].axis } : hands[(crossed ? -s : s) > 0 ? 0 : 1]), grip = both ? 10.5 : 6.5, top = [along, low, s * down], now = hand(body.hands), from = hand(body.handsStart);
       const flat = unit([now.middle[0] - top[0], 0, now.middle[2] - top[2]]), wheel = add(top, flat, LOW_WHEEL), line = add(now.middle, wheel, -1), far = Math.hypot(...line), level = line[0] * flat[0] + line[2] * flat[2];
-      const lift = Math.max(0, far - Math.hypot(...add(from.middle, wheel, -1))), leaves = add(add(wheel, flat, line[1] / far * LOW_WHEEL), [0, 1, 0], -level / far * LOW_WHEEL), hook = add(now.middle, unit(line), -11);
+      // "still": he stepped away with the weights up before the first rep, and they stay at that height
+      const lift = still ?? Math.max(0, far - Math.hypot(...add(from.middle, wheel, -1))), leaves = add(add(wheel, flat, line[1] / far * LOW_WHEEL), [0, 1, 0], -level / far * LOW_WHEEL), hook = add(now.middle, unit(line), -11);
       tower.starts.push({ from: tower.out.length / 9, way: unit([along, 0, s * x]) });
       beside(tower.out, tower.C, s, along, (t) => {
         const r = 4.5; t.stack({ x, high, lift }); t.beam([x, low, -21], [x, low, 21], 5, 2.5); t.beam([x, low + 7, 0], [down, low + 7, 0], 4, 2);
@@ -446,7 +449,8 @@ const MACHINES = {
     rest.face(-1.57); base.pad([-17, SEAT], [13, SEAT]); base.post(-4, SEAT - 7); base.foot(-4); base.beam([-4, 6.5], [x, 6.5], 5, 3);
     rest.beam([chest[0], chest[1]], [chest[0], chest[2]], 7, 12, base.C.pad, base.C.padSide); rest.beam([chest[0] + 3, mid], [column, mid], 5, 2.5); tower.beam([column, 4], [column, mid + 2.5], 5, 2.5);
     for (const s of [-1, 1]) {
-      base.beam([...pivot, s * OUT], spot(8, s * OUT), 5, 1.8); base.rod(spot(-9, s * wide), spot(9, s * wide), 1.6); for (const k of [-8, 7]) base.rod(spot(k, s * wide), spot(k, s * OUT), 1.3);
+      // The handles hang on a joint at the top of the levers, so they stay upright and his wrists straight
+      base.beam([...pivot, s * OUT], spot(2, s * OUT), 5, 1.8); base.rod([hx, hy - 9, s * wide], [hx, hy + 9, s * wide], 1.6); base.beam([hx, hy - 9.5, s * (OUT - 3)], [hx, hy + 9.5, s * (OUT - 3)], 3, 1); for (const k of [-8, 8]) base.rod([hx, hy + k, s * wide], [hx, hy + k, s * (OUT - 3)], 1.3); base.rod([hx, hy, s * (OUT - 4)], [hx, hy, s * (OUT + 2.5)], 2);
       base.rod([...pivot, s * OUT], [...pivot, s * end], 2); base.beam([pivot[0], 4, s * end], [pivot[0], pivot[1] + 3, s * end], 5, 2.5); base.box([(pivot[0] + x) / 2, 2, s * end], [(x - pivot[0]) / 2 + 3, 2, 2.5]);
     }
     base.box([column, 2, 0], [3, 2, end + 2.5]); base.wheel(pivot, CAM, lane + 1);
@@ -534,9 +538,10 @@ function grips(base, { hands }, [x, y]) {
   for (const { middle: [hx, hy, z] } of hands) { base.rod([hx - 6, hy, z], [hx + 6, hy, z], 1.5); for (const s of [-6, 6]) base.rod([hx + s, hy, z], [x, y, 0], 1); }
 }
 // A rope: from the hook through each hand, with a knob below the little finger. Its two ends part as the hands do
-function rope(base, { hands }, [x, y]) {
-  for (const { middle, axis } of hands) {
-    const s = axis[0] * (x - middle[0]) + axis[1] * (y - middle[1]) > 0 ? 1 : -1, spot = (k) => middle.map((v, i) => v + axis[i] * s * k), knob = spot(-6);
+function rope(base, { hands, handsStart }, [x, y], from) {
+  for (const [i, { middle, axis }] of hands.entries()) {
+    // Which end of the hand the rope comes in at. It goes by the start, as the rope may be square to the hand later on, and then the handles would flip.
+    const first = handsStart[i], s = first.axis[0] * (from[0] - first.middle[0]) + first.axis[1] * (from[1] - first.middle[1]) > 0 ? 1 : -1, spot = (k) => middle.map((v, i) => v + axis[i] * s * k), knob = spot(-6);
     bar(base.out, knob, axis.map((v) => v * -s), 0, 3.5, 2.4, base.C.grip, base.C.grip); base.rod(knob, spot(5), 1.4); base.rod(spot(5), [x, y, 0], 1.4);
   }
 }

@@ -154,6 +154,7 @@ const PAST = gentle(0.3, 1), CHIN = round(13, [26.4, -53.2, 20.8]), OVER = pace(
 // Each is a piece of one gentle curve: "from" below 0 or "to" above 1 means that it is already, or still, moving at that end.
 const during = (from, to) => { const k = gentle(from, to), a = k(0), b = k(1); return (t) => (k(t) - a) / (b - a); };
 const SHINS = during(-0.35, 0.65), THIGHS = during(-0.35, 1.35), TRUNK = during(-0.1, 1.35);
+const FROM_STRAIGHT = pace(0.2, 0.7); // From straight arms: slow at first, or the elbows would jump
 const ROW = pace(0.8, 0.8), ROLL = pace(0.9, 0.6), POINT = 55;
 const PULLING = (t) => {
   const s = degrees(blend(14.5, 1.5, SHINS(t))), h = degrees(blend(71.5, 10, THIGHS(t))), lean = blend(68.5, 0, TRUNK(t));
@@ -184,7 +185,7 @@ const lunge = (bent, lean) => (t) => {
 // Machines. "machine" names the one that props.js draws, with the places of its parts; "at" is where its moving part is. "behind" is for one whose weights
 // stand behind him. The handle or pad follows the machine's own path, and the weights go straight up and down, or up the rails of a leg press.
 const SLOPE = degrees(45), PRESS_HIPS = [0, 41], RECLINED = degrees(30), PRESS = pace(1.1, 0.55);
-const pressed = (t) => { const far = blend(56, 92, PRESS(t)), above = -4; return [PRESS_HIPS[0] + far * Math.cos(SLOPE) - above * Math.sin(SLOPE), PRESS_HIPS[1] + far * Math.sin(SLOPE) + above * Math.cos(SLOPE)]; };
+const pressed = (t) => { const far = blend(56, 89.5, PRESS(t)), above = -4; return [PRESS_HIPS[0] + far * Math.cos(SLOPE) - above * Math.sin(SLOPE), PRESS_HIPS[1] + far * Math.sin(SLOPE) + above * Math.cos(SLOPE)]; };
 const EXTEND_HIPS = [0, 64], KNEES = (t) => degrees(blend(-12, 80, t));
 const holding = (at, grip = [1, 0, 0]) => (t, side) => ({ lean: [at[0], at[1], side === 'L' ? -at[2] : at[2]], elbow: [-1, 0, 0.35], grip });
 // A hack squat slides up its rails with the trunk along them; the feet stay on their plate. The hips start well below the knees.
@@ -260,7 +261,7 @@ const CRUNCHED = ([x, y], t) => { const [a, b] = leaned([x - WAIST[0], y - WAIST
 
 // Hips and core on a cable, and the levers of the two row machines: the seated row's turn on low pivots in front of him, the high row's on high ones behind his head
 const PULLED = pace(0.8, 0.8), PRESSED = pace(1, 0.6);
-const ROW_PATH = swung([50.5, 85.5], [10, 80], 60, ROW), HIGH_PATH = swung([46, 137], [16, 100], -66, pace(0.9, 0.7));
+const ROW_PATH = swung([71.4, 86.5], [23.5, 88], 72, FROM_STRAIGHT), HIGH_PATH = swung([52.6, 142.5], [16, 100], -66, FROM_STRAIGHT);
 
 // The wood chop: the handle's middle sweeps down across him in one curve, square to the arms, with one hand on each half of it. Forward, up and to his right.
 const CHOP = pace(0.8, 0.8), TURNED = 44, chopping = (() => { const grip = turn([-0.25, 0.95, 0.1], [0.5, 0.85, -0.2]);
@@ -271,7 +272,7 @@ const CHOP = pace(0.8, 0.8), TURNED = 44, chopping = (() => { const grip = turn(
   };
 })();
 // The lever of a T-bar row turns on a pivot near the floor, well behind him
-const T_PIVOT = [-150, 10], T_PATH = (k) => { const r = Math.hypot(17 - T_PIVOT[0], 60.5 - T_PIVOT[1]), a = Math.atan2(60.5 - T_PIVOT[1], 17 - T_PIVOT[0]), b = Math.asin((90 - T_PIVOT[1]) / r), c = blend(a, b, k); return [T_PIVOT[0] + r * Math.cos(c), T_PIVOT[1] + r * Math.sin(c)]; };
+const T_PIVOT = [-150, 10], T_PATH = (k) => { const r = Math.hypot(15 - T_PIVOT[0], 51 - T_PIVOT[1]), a = Math.atan2(51 - T_PIVOT[1], 15 - T_PIVOT[0]), b = Math.asin((85 - T_PIVOT[1]) / r), c = blend(a, b, k); return [T_PIVOT[0] + r * Math.cos(c), T_PIVOT[1] + r * Math.sin(c)]; };
 // A squat in a Smith machine: the feet are further forward than under a free bar, so the back stays more upright
 const smithSquat = (t) => { const free = squat(92, 22, 14, 17, -14)(t); return { ...free, over: 0, hips: [free.hips[0], free.hips[1] - 1.2], legs: { ...free.legs, ankle: [13, 7.7, 17] } }; };
 
@@ -784,7 +785,7 @@ export const MOVEMENTS = {
     arms: () => ({ roll: [16, 22], grip: [0, 0, 1], elbow: [0, -0.3, 1] }),
   },
   'machine-leg-press': {
-    ...STANDING, view: { turn: -0.3, tilt: 0.2, box: [-89.5, -162.3, 220.8, 206.9] }, alt: ['Lying back in a leg press, knees bent, feet on the plate', 'Legs almost straight, the plate pushed up its rails'],
+    ...STANDING, view: { turn: -0.3, tilt: 0.2, box: [-89.5, -160.7, 219.1, 205.4] }, alt: ['Lying back in a leg press, knees bent, feet on the plate', 'Legs almost straight, the plate pushed up its rails'],
     floor: [-90, 124], effort: { peak: 0.3, start: 0.85, end: 0.15 }, machine: { kind: 'legPress', at: pressed, hips: PRESS_HIPS, lean: RECLINED, slope: SLOPE },
     works: { ...QUADS, Glutes: main(0.7), Adductors: help(0.5), ...hamstrings(0.4), 'Outer calves': help(0.3), 'Inner calves': help(0.3) },
     body: (t) => ({ angle: RECLINED, hips: PRESS_HIPS, look: degrees(14), legs: { ankle: [...pressed(t), 15], knee: [-1, 1, 0.3], heel: -135, toes: 0 } }),
@@ -1025,8 +1026,8 @@ export const MOVEMENTS = {
   },
   // Standing side-on: the cable pulls him round to his left, and he doesn't let it. One hand above the other on the same handle
   'cable-pallof-press': {
-    ...STANDING, view: { turn: -1.0, tilt: 0.24, box: [-66, -190.3, 215, 201.5] }, alt: ['Standing side-on to a cable at chest height, both hands holding the handle against the chest', 'Arms straight out in front of the chest, body still facing forward'],
-    floor: [-46, 70], effort: { peak: 1, start: 0.4, end: 1 }, held: 1, machine: { kind: 'sideCables', both: true, sides: [-1], along: 38, x: 84, high: 176, low: 126 },
+    ...STANDING, view: { turn: -0.5, tilt: 0.24, box: [-66.8, -207, 232.8, 218.2] }, alt: ['Standing side-on to a cable at chest height with the weights already lifted, both hands holding the handle against the chest', 'Arms straight out in front of the chest, body still facing forward'],
+    floor: [-46, 70], effort: { peak: 1, start: 0.4, end: 1 }, held: 1, machine: { kind: 'sideCables', both: true, sides: [-1], along: 38, x: 118, high: 176, low: 126, still: 24 },
     works: { Obliques: main(), 'Upper abs': help(0.7), 'Lower abs': help(0.7), 'Front shoulders': help(0.35), 'Lower back': help(0.3) },
     body: () => ({ angle: degrees(91), hips: [-1, 97.5], legs: { ankle: [2, 7.7, 19] } }),
     arms: (t, side) => { const k = PRESSED(t), up = side === 'L' ? -0.065 : 0.065; return { reach: [blend(0.34, 0.9, k), blend(-0.2, -0.17, k) + up, 0], elbow: turn([-0.3, -1, 0.75], [0, -1, 0.6])(k), grip: [0, 1, 0] }; },
@@ -1041,14 +1042,14 @@ export const MOVEMENTS = {
   },
   // Rows on machines
   'machine-seated-row': {
-    ...STANDING, view: { turn: 0.6, tilt: 0.2, box: [-48.8, -149.4, 169.7, 159.1] }, alt: ['Sitting with the chest against a pad, arms straight out to two upright handles', 'Handles pulled back beside the ribs, elbows behind the body, chest still on the pad'],
-    floor: [-50, 116], effort: RAISING, machine: { kind: 'rowMachine', at: ROW_PATH.at, pivot: ROW_PATH.pivot, wide: 21, chest: [22.5, 74, 102], x: 98 },
+    ...STANDING, view: { turn: 0.6, tilt: 0.2, box: [-39.9, -150.9, 171.4, 160.6] }, alt: ['Sitting with the chest against a pad, arms straight out to two upright handles', 'Handles pulled back beside the ribs, elbows behind the body, chest still on the pad'],
+    floor: [-50, 130], effort: RAISING, machine: { kind: 'rowMachine', at: ROW_PATH.at, pivot: ROW_PATH.pivot, wide: 21, chest: [22.5, 74, 102], x: 112 },
     works: ROWING,
     body: () => ({ angle: degrees(94), round: 0, hips: [0, 53.6], look: degrees(-4), legs: { ankle: [42, 7.7, 17] } }),
-    arms: (t) => { const at = ROW_PATH.at(t), k = SWEEP(t); return { bar: at, wide: 21, grip: unit([at[0] - ROW_PATH.pivot[0], at[1] - ROW_PATH.pivot[1], 0]), elbow: turn([-0.1, -1, 0.5], [-1, -0.6, 0.35])(k), blade: DRAWN_BACK(t) }; },
+    arms: (t) => { const at = ROW_PATH.at(t), k = SWEEP(t); return { bar: at, wide: 21, grip: [0, 1, 0], elbow: turn([-0.1, -1, 0.5], [-1, -0.6, 0.15])(k), blade: DRAWN_BACK(t) }; },
   },
   'machine-high-row': {
-    ...STANDING, view: { turn: 0.33, tilt: 0.2, box: [-127.3, -212.4, 244.1, 228.8] }, alt: ['Sitting under two levers that come over from behind, arms reaching up and forward to the handles, a padded roller on the thighs', 'Handles pulled down and back to the sides of the chest, elbows down and behind the body'],
+    ...STANDING, view: { turn: 0.33, tilt: 0.2, box: [-127.7, -217.5, 249.5, 233.9] }, alt: ['Sitting under two levers that come over from behind, arms reaching up and forward to the handles, a padded roller on the thighs', 'Handles pulled down and back to the sides of the chest, elbows down and behind the body'],
     floor: [-84, 84], effort: { peak: 0.8, start: 0.15, end: 0.95 }, machine: { kind: 'highRow', behind: true, at: HIGH_PATH.at, pivot: HIGH_PATH.pivot, wide: 28, roller: [31, 69] },
     works: { Lats: main(), 'Middle traps': main(0.75), 'Teres major': help(0.8), 'Rear shoulders': help(0.7), 'Lower traps': help(0.7), Infraspinatus: help(0.5), ...biceps(0.6), Brachialis: help(0.6), 'Outer forearm': help(0.4) },
     body: () => ({ angle: degrees(84), round: 0, hips: [1.5, 53.6], look: degrees(2), legs: { ankle: [46, 7.7, 17] } }),
@@ -1064,10 +1065,10 @@ export const MOVEMENTS = {
   },
   // Straddling a lever that turns behind him, with round weights beyond the handles
   'machine-t-bar-row': {
-    ...STANDING, view: { turn: 0.7, tilt: 0.3, box: [-140.5, -160.3, 213.8, 200.4] }, alt: ['Standing astride a long lever, leaning forward with a flat back, arms straight down to its handles', 'Handles pulled up to the stomach, elbows drawn back past the body, back in the same place'],
+    ...STANDING, view: { turn: 0.7, tilt: 0.3, box: [-138.8, -152.9, 210.2, 197] }, alt: ['Standing astride a long lever, leaning forward with a flat back, arms straight down to its handles', 'Handles pulled up to the stomach, elbows drawn back past the body, back in the same place'],
     floor: [-168, 84], effort: RAISING, machine: { kind: 'tBar', pivot: T_PIVOT, wide: 22 },
     works: { ...ROWING, 'Lower back': help(0.8) },
-    body: () => ({ angle: degrees(136), hips: [-20, 92.5], look: degrees(-14), legs: { ankle: [2, 7.7, 21] } }),
+    body: () => ({ angle: degrees(146), hips: [-27, 88.5], look: degrees(-20), legs: { ankle: [2, 7.7, 21] } }),
     arms: (t) => ({ bar: T_PATH(ROW(t)), wide: 22, grip: [0, 0, 1], elbow: turn([-0.3, 0, 1], [-1, 0.4, 0.55])(t), blade: DRAWN_BACK(t) }),
   },
   // The bar of a Smith machine slides on two upright rails, so it can only go straight up and down
@@ -1084,9 +1085,9 @@ export const MOVEMENTS = {
     arms: barPress([-30, 92.8], [-30, 141.3], 38, [0.04, -1.23, 0.48], [0.22, 0.07, 1.25], [0.81, 0.43]),
   },
   'smith-shoulder-press': {
-    ...SEATED, view: { turn: -1.23, tilt: 0.24, box: [-123.8, -215.6, 253, 237.1] }, alt: ['Sitting upright on a bench inside a Smith machine, bar in front of the chin', 'Arms straight overhead, the bar pushed straight up its rails, just in front of the face'],
-    effort: PRESSING, barbell: { plate: 16 }, machine: { kind: 'smith', stop: 97 }, look: degrees(-4),
-    works: OVERHEAD, arms: barPress([8, 111], [8, 162.5], 30, [0.4, -1.2, 0.9], [1.4, -0.44, 1.46], [0.9, 0.45]),
+    ...SEATED, angle: degrees(68), view: { turn: -1.23, tilt: 0.24, box: [-126.2, -216.7, 254.2, 238.3] }, alt: ['Leaning back a little on a bench inside a Smith machine, bar at the top of the chest', 'Arms straight overhead, the bar pushed straight up its rails, just in front of the face'],
+    effort: PRESSING, barbell: { plate: 16 }, machine: { kind: 'smith', stop: 88 }, look: degrees(-8),
+    works: OVERHEAD, arms: barPress([2.8, 102], [2.8, 160.5], 30, [0.4, -1.2, 0.9], [1.4, -0.44, 1.46], [0.9, 0.45]),
   },
   'smith-squat': {
     ...STANDING, alt: ['Hips below the knees in a Smith machine, bar across the upper back, feet a little in front of the bar', 'Standing tall, the bar pushed straight up its rails'],

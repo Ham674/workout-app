@@ -192,6 +192,8 @@ dialog::backdrop { background: rgb(0 0 0 / .65); }
 .three { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
 .sheet .button[aria-pressed=true] { background: var(--chalk); color: var(--ink); }
 h3 { margin: 8px 0 0; font-size: 19px; line-height: 1.2; }
+.warning { margin: 0; padding: 12px; border-radius: 12px; border: 2px solid var(--red); }
+.warning b { color: var(--red); }
 .steps { margin: 0; padding-left: 26px; display: grid; gap: 10px; }
 .steps li::marker { color: var(--dust); font-weight: 700; }
 .key { padding-left: 26px; text-indent: -26px; }

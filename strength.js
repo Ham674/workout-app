@@ -14,14 +14,19 @@ const MOST_REPS = 15;
 // Bodyweight exercises save only the weight added, so a typical body is added to compare one set with another.
 const BODY = 70;
 
-// Machines whose weight helps instead: more of it makes the exercise easier, so a heavier set isn't a stronger one.
+// Machines whose weight helps instead: more of it makes the exercise easier. What is lifted then is what's left of the body, and as the app
+// doesn't know what someone weighs, it goes by a guess. Only how far it changes matters, so that needn't be right.
 const HELPERS = ['machine-assisted-pull-up'];
 export const helps = (exercise) => HELPERS.includes(exercise?.drawing);
+const HELPED_BODY = 80, LEAST_LIFTED = 10;
+let turned = false; // While the suggestions are worked out, the sets already say what is lifted (see turned in model.js).
+export function useTurned(on) { turned = on; }
 
 // Sets with a weight can only be compared with each other, and sets without one only by their reps.
 function measure(set, exercise) {
   if (exercise.equipment === 'Bodyweight') return { kind: 'loaded', load: BODY + (set.weight || 0) };
-  return set.weight && !helps(exercise) ? { kind: 'loaded', load: set.weight } : { kind: 'bare', load: 1 };
+  if (helps(exercise) && !turned && set.weight !== null) return { kind: 'loaded', load: Math.max(LEAST_LIFTED, HELPED_BODY - set.weight) };
+  return set.weight ? { kind: 'loaded', load: set.weight } : { kind: 'bare', load: 1 };
 }
 
 // The best of these sets, for each kind: { loaded, bare }.

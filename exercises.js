@@ -785,12 +785,13 @@ export const EXERCISES = {
   'machine-leg-press': {
     name: 'Leg press', equipment: 'Machine', muscles: ['Quads', 'Glutes', 'Adductors', 'Hamstrings', 'Calves'],
     main: 'quads, glutes', helping: 'adductors, hamstrings, calves', ends: ['Down', 'Up'],
+    warning: 'Never lock your legs straight at the top. With this much weight on them, your knees can bend the wrong way and break. Always keep them a little bent.',
     steps: [
       'Try it with no plates first, as the empty sled can weigh 35 to 55 kg (75 to 125 lb). Log only the plates you add, both sides together.',
       'Sit with your back, hips and head flat on the pads. Put your feet flat on the plate at shoulder width, toes slightly out.',
       'Push the plate up a little, then turn the safety handles to free it. Hold the handles beside the seat.',
       'Breathe in and lower the plate slowly until your knees are bent a little past 90 degrees. Stop sooner if your lower back or hips start to lift off the pad.',
-      'Breathe out and push through your whole foot until your legs are almost straight. Never snap your knees straight, and don’t let them fall inwards.',
+      'Breathe out and push through your whole foot and stop while your knees are still a little bent. Don’t let them fall inwards.',
       'After the last rep, turn the safety handles back before you let go of the weight.',
     ],
   },
@@ -830,12 +831,13 @@ export const EXERCISES = {
   'machine-hack-squat': {
     name: 'Hack squat', equipment: 'Machine', muscles: ['Quads', 'Glutes', 'Adductors', 'Hamstrings'],
     main: 'quads', helping: 'glutes, adductors, hamstrings', ends: ['Down', 'Up'],
+    warning: 'Never lock your legs straight at the top. With this much weight on them, your knees can be badly hurt. Always keep them a little bent.',
     steps: [
       'Try it with no plates first, as the empty machine can already be heavy. Log only the plates you add, both sides together.',
       'Stand on the plate with your back and hips flat on the pad and your shoulders under the shoulder pads. Set your feet at shoulder width, toes slightly out.',
       'Push up a little to take the weight, then turn the safety handles to free it.',
       'Breathe in and lower slowly until your hips are a little below your knees. Stop sooner if your heels or lower back start to lift.',
-      'Breathe out and push through your whole foot until your legs are almost straight. Don’t snap your knees straight or let them fall inwards.',
+      'Breathe out and push through your whole foot and stop while your knees are still a little bent. Don’t let them fall inwards.',
       'After the last rep, turn the safety handles back before you relax or step out.',
     ],
   },
@@ -1159,8 +1161,8 @@ export const EXERCISES = {
     main: 'obliques (sides of the waist)', helping: 'abs, front delts, erectors', ends: ['In', 'Out'],
     steps: [
       'Set the pulley to chest height with a single handle. Stand side-on to it and hold the handle against your chest with both hands.',
-      'Step away sideways until the cable pulls. Stand with your feet a bit wider than your hips and your knees soft.',
-      'Tighten your stomach, breathe out and press the handle straight out in front of your chest. Hold for a second or two.',
+      'Step away sideways until the weights lift, and keep them up for the whole set. Stand with your feet a bit wider than your hips and your knees soft.',
+      'Tighten your stomach, breathe out and press the handle straight out in front of your chest. The weights should hardly move. Hold for a second or two.',
       'Breathe in and bring it back to your chest slowly.',
       'The cable tries to turn you towards the machine, and the exercise is not letting it. Finish all your reps, then face the other way.',
     ],
@@ -1246,10 +1248,10 @@ export const EXERCISES = {
     name: 'Smith machine shoulder press', equipment: 'Smith machine', muscles: ['Shoulders', 'Triceps', 'Traps', 'Chest'],
     main: 'front and side delts', helping: 'triceps, upper traps, upper pecs, serratus (side of the ribs)', ends: ['Down', 'Up'],
     steps: [
-      'Set a bench almost upright, placed so the bar passes just in front of your face. Set the safety stops just below your chin, to catch the bar if you get stuck.',
+      'Lean the back of the bench slightly back, so your head is out of the bar’s way. Set the safety stops just below the top of your chest, to catch the bar if you get stuck.',
       'Sit with your back against the bench and your feet flat. Grip just outside your shoulders, thumbs wrapped round the bar.',
       'Push the bar up a little and turn it to free its hooks. Start with your arms straight.',
-      'Breathe in and lower it slowly to the level of your chin. Breathe out and press up, without arching your lower back.',
+      'Breathe in and lower it slowly until it touches the top of your chest, just below your collarbones. Breathe out and press up, without arching your lower back.',
       'To finish, turn the bar until its hooks catch. Count only the plates you add, as these bars differ in weight.',
     ],
   },
