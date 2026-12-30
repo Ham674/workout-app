@@ -1,0 +1,32 @@
+// Fits the exercises, which are drawn for him, to her: her shoulders are narrower and her hips wider. Nothing about the movements themselves changes.
+//   Bars, handles and machine arms: each hand holds on as much further in as her shoulder is, so her arms make the same angles as his.
+//   Dumbbells beside the body: the arms hang a little further out, clear of her thighs.
+const IN = 2.6; // How much narrower each shoulder is (female.py), in centimetres
+const unit = (a) => { const l = Math.hypot(...a); return a.map((v) => v / l); };
+// How far out the hands go when the arms hang down, in centimetres; it fades as the forearms come up
+const OUT = { 'dumbbell-lateral-raise': 5, 'one-arm-dumbbell-row': 4, 'bent-over-dumbbell-row': 5, 'chest-supported-dumbbell-row': 1, 'dumbbell-shrug': 5, 'dumbbell-biceps-curl': 6.3, 'dumbbell-hammer-curl': 6,
+  'incline-dumbbell-curl': 7, 'dumbbell-triceps-kickback': 4.5, 'dumbbell-squat': 5, 'dumbbell-bulgarian-split-squat': 5, 'dumbbell-reverse-lunge': 5, 'dumbbell-calf-raise': 5, 'dumbbell-reverse-curl': 5, 'dumbbell-side-bend': 6 };
+// The same forwards, where the hands are in front of the thighs
+const AHEAD = { 'dumbbell-reverse-curl': 4, 'incline-dumbbell-curl': 1 };
+// Bars that have to pass a little further forward (or back) and up, in centimetres, mostly to clear the front of her thighs. Four numbers: at the start, then at the end
+const BAR = { 'barbell-reverse-curl': [1.2, 0], 'barbell-reverse-curl--ez': [1.2, 0], 'barbell-front-raise': [1.8, 0, 0, 0], 'barbell-romanian-deadlift': [0.8, 0], 'barbell-bench-press': [0, 0.5, 0, 0], 'barbell-hip-thrust': [0, 0.6],
+  'machine-seated-row': [-0.8, 0], 'machine-high-row': [-0.8, 0], 'smith-bench-press': [0, 0.3, 0, -0.4], 'bent-over-barbell-row': [0, 0.3] };
+const CROSSING = ['cable-wood-chop']; // Both hands go from one side to the other, so there is no "further in"
+export function fit(key, movement) {
+  const { machine } = movement, out = OUT[key], ahead = AHEAD[key] || 0, moved = BAR[key], fitted = { ...movement };
+  fitted.arms = (t, side) => {
+    let arm = movement.arms(t, side);
+    if (moved && arm.bar) arm = { ...arm, bar: arm.bar.map((v, i) => v + moved[i] + ((moved[i + 2] ?? moved[i]) - moved[i]) * t) };
+    if (moved && arm.hang) arm = { ...arm, hang: [arm.hang[0] + moved[0], arm.hang[1]] };
+    if ((arm.wide >= 14 && !CROSSING.includes(key)) || machine?.kind === 'pecDeck') return { ...arm, wide: arm.wide - IN };
+    if (!out || !arm.upper) return arm;
+    const down = Math.max(0, -unit(arm.fore)[1]) ** 2;
+    return { ...arm, upper: unit(unit(arm.upper).map((v, i) => v + (i === 2 ? out * (key === 'incline-dumbbell-curl' ? 0.02 : 0.01) : 0))), fore: unit(unit(arm.fore).map((v, i) => v + (i === 2 ? out * 0.0193 * down : i === 0 ? ahead * 0.026 * down : 0))) };
+  };
+  if (machine?.kind === 'pecDeck') fitted.machine = { ...machine, at: (t) => machine.at(t).map((v, i) => (i === 2 ? v - IN : v)), pivot: [machine.pivot[0], machine.pivot[1] - IN] };
+  return fitted;
+}
+
+// Each exercise is fitted once, and the same one is given back every time
+const known = new WeakMap();
+export function fitted(movement) { if (!known.has(movement)) known.set(movement, fit(movement.key, movement)); return known.get(movement); }

@@ -1,8 +1,7 @@
 // Lets the person turn the figure round without cutting anything off.
 // Every exercise starts at its own best view. As he turns, the picture moves smoothly
 // to one that has him in the middle and is wide enough for every side of the exercise.
-import { MALE } from './body3d.js';
-import { COLOURS } from './figure3d.js';
+import { bodyShown, COLOURS } from './figure3d.js';
 import { pose, skeleton } from './pose.js';
 import { props } from './props.js';
 
@@ -12,10 +11,12 @@ const MARGIN = 4; // Centimetres
 const SETTLED = 0.5; // How far he has turned, in radians, once he is in the middle
 
 const bytes = (text, Type) => new Type(Uint8Array.from(atob(text), (c) => c.charCodeAt(0)).buffer);
-let skin;
+let skin, whose;
 function spots() {
-  if (!skin) {
-    const [points, joints, weights] = [bytes(MALE.points, Int16Array), bytes(MALE.joints, Uint8Array), bytes(MALE.weights, Uint8Array)];
+  const body = bodyShown();
+  if (whose !== body) {
+    whose = body;
+    const [points, joints, weights] = [bytes(body.points, Int16Array), bytes(body.joints, Uint8Array), bytes(body.weights, Uint8Array)];
     skin = [];
     for (let i = 0; i < points.length / 3; i += EVERY) {
       skin.push({ point: [0, 1, 2].map((k) => points[i * 3 + k] / 200), pulls: [0, 1, 2, 3].map((k) => [joints[i * 4 + k] * 12, weights[i * 4 + k] / 255]).filter(([, w]) => w) });
@@ -26,7 +27,7 @@ function spots() {
 
 // Everything that has to stay in the picture during the whole movement: him, the bench and the dumbbells, but not the floor.
 function everything(movement) {
-  const bones = skeleton(MALE), found = [];
+  const bones = skeleton(bodyShown()), found = [];
   for (const t of MOMENTS) {
     const body = pose(bones, movement, t), m = body.matrices, { data, count, flat } = props(movement, body, COLOURS);
     for (const { point: [x, y, z], pulls } of spots()) {

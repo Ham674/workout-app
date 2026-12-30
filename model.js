@@ -336,9 +336,8 @@ export function targets(last, sets, step, rule = ruleNow(), quick = false) {
 
 // ---------- New lifters ----------
 
-// Which body the pictures show, in meta 'body'. Only the male one is drawn so far. It never changes any weights.
+// Which body the pictures show, in meta 'body'. It never changes any weights.
 export const BODIES = ['male', 'female'];
-export const DRAWN_BODIES = ['male'];
 
 // Beginner help: { on, since, done } in meta 'beginner'. `done` has the tips put away. `ask` is there until the question is answered.
 const BEGINNER_LABEL = 'Build muscle';

@@ -36,7 +36,7 @@ function bend(root, end, a, b, towards) {
 
 const known = new WeakMap();
 export function skeleton(body) {
-  if (!known.has(body)) known.set(body, { list: body.bones.map(([name, parent, ...p]) => ({ name, parent, head: p.slice(0, 3) })), index: Object.fromEntries(body.bones.map(([name], i) => [name, i])), grip: body.grip, delts: body.delts, fingers: body.fingers });
+  if (!known.has(body)) known.set(body, { list: body.bones.map(([name, parent, ...p]) => ({ name, parent, head: p.slice(0, 3) })), index: Object.fromEntries(body.bones.map(([name], i) => [name, i])), grip: body.grip, delts: body.delts, fingers: body.fingers, inward: body.inward || 0, sway: body.sway || 0 });
   return known.get(body);
 }
 
@@ -70,7 +70,7 @@ const IDLE = 0.25; // A muscle that is short but not working is only this full; 
 const HIP = 1.5, REST = degrees(45), BENT = degrees(125), LONG = degrees(75); // How far the elbow is bent when the arm muscles are relaxed, and when the biceps is shortest. The biceps itself is still a little stretched until LONG
 export const PAD = 45, BACK = 8.6; // Height of a flat bench, and from the middle of the hip joint to the bench under it
 export function pose(skeleton, movement, t, way = heldWay(skeleton, movement)) {
-  way = movement.held || way; const { list, index, grip, delts } = skeleton; let strain = 0;
+  way = movement.held || way; const { list, index, grip, delts, inward } = skeleton; let strain = 0;
   const rest = (name) => list[index[name]].head, turns = [], places = [];
   const stand = movement.standing, body = movement.body ? movement.body(t) : {}, bending = (a) => body.round ?? (stand ? LEAN * clamp((a - Math.PI / 2) / degrees(60), 0, 1) : 0);
   const pitch = (a) => about([0, 0, 1], -a);
@@ -90,7 +90,9 @@ export function pose(skeleton, movement, t, way = heldWay(skeleton, movement)) {
   };
   let angle = body.angle ?? movement.angle ?? 0;
   if (body.over !== undefined) { let low = degrees(70), high = degrees(170); for (let i = 0; i < 40; i++) { angle = (low + high) / 2; if (carriedAt(angle) < body.over) low = angle; else high = angle; } }
-  const round = bending(angle);
+  // "sway" on the body: standing upright, she leans back from the waist this many degrees, with the hips and head as they were, unless her hands are on a bar, whose path is fixed in the room
+  const sway = stand && !movement.arms(t, 'R').bar && body.angle === undefined && body.over === undefined && body.round === undefined ? degrees(skeleton.sway) * clamp(1 - (angle - Math.PI / 2) / degrees(15), 0, 1) : 0;
+  const round = bending(angle) - sway; angle -= sway;
   // Trunk. "round" lets the back differ from the hips, spread over the spine; the head looks a little ahead of a leaning body.
   const hips = angle - round;
   const reach = (side) => { const s = `.${side}`; return [Math.hypot(...sub(rest('lowerleg01' + s), rest('upperleg01' + s))), Math.hypot(...sub(rest('foot' + s), rest('lowerleg01' + s)))]; };
@@ -101,7 +103,7 @@ export function pose(skeleton, movement, t, way = heldWay(skeleton, movement)) {
   // the lower back can bend but hardly twist, so most of a twist comes from higher up.
   const local = (share, turnShare) => times(about([1, 0, 0], degrees(body.twist || 0) * turnShare), about([0, 1, 0], degrees(body.tilt || 0) * share)), moved = body.tilt || body.twist;
   spine.forEach((name, i) => set(name, moved ? times(pitch(hips + round * SHARE[i]), local([0.2, 0.45, 0.65, 0.85, 1][i], [0.06, 0.16, 0.34, 0.66, 1][i])) : pitch(hips + round * share[i])));
-  const look = body.look ?? movement.look ?? (stand ? 0 : angle > 1 ? 0 : degrees(-9)); // Lying down, the head rests on the bench
+  const look = sway + (body.look ?? movement.look ?? (stand ? 0 : angle > 1 ? 0 : degrees(-9))); // Lying down, the head rests on the bench
   ['neck01', 'neck02', 'head'].forEach((name, i) => set(name, moved ? times(pitch(angle + (look * (i + 1)) / 3), local(1 - 0.12 * i, 1 - (body.gaze || 0) * (i + 1) / 3)) : pitch(angle + (look * (i + 1)) / 3)));
   const chest = turns[index.spine01], dumbbells = [], cups = [], tense = [];
   // A place or a direction given on the resting body, carried along by the chest
@@ -233,12 +235,12 @@ export function pose(skeleton, movement, t, way = heldWay(skeleton, movement)) {
     const bent = Math.acos(clamp(dot(upper, fore), -1, 1)), short = bent < REST ? bent / REST - 1 : (bent - REST) / (BENT - REST); const curled = bent < LONG ? bent / LONG - 1 : (bent - LONG) / (BENT - LONG);
     const parts = lengths[side].map((long) => (long < HANGING ? (HANGING - long) / (HANGING - RAISED) : (HANGING - long) / 2));
     // The lats run from the lower back to the top of the upper arm, so they are longest with the arm forward or overhead
-    const low = add(places[index.spine02], apply(turns[index.spine02], sub([-26, -8, 6 * z], rest('spine02')))), pin = add(shoulder, apply(swung, scale(wayRest, 0.2)));
+    const low = add(places[index.spine02], apply(turns[index.spine02], sub([-26, -8, (6 - inward) * z], rest('spine02')))), pin = add(shoulder, apply(swung, scale(wayRest, 0.2)));
     const latLong = Math.hypot(...sub(pin, low)), latShort = (LATS[0] - latLong) / (latLong < LATS[0] ? LATS[0] - LATS[1] : LATS[2] - LATS[0]);
     lengths[side].lats = latLong; const lats = works('Lats') ? state(latShort, 'Lats', 0) : 0;
     // The chest and upper back: their length sets the shape, and the work they do adds to it, so a squeeze looks fuller than arms that just hang
     const [chested, backed] = [[BREAST, 'chest'], [SPINE, 'back']].map(([{ from, ease: calm, short: least, long: most }, part]) => {
-      const far = Math.hypot(...sub(pin, add(places[index.spine01], apply(turns[index.spine01], sub([from[0], from[1], from[2] * z], rest('spine01')))))), v = far < calm ? (calm - far) / (calm - least) : (calm - far) / (most - calm);
+      const far = Math.hypot(...sub(pin, add(places[index.spine01], apply(turns[index.spine01], sub([from[0], from[1], (from[2] - inward) * z], rest('spine01')))))), v = far < calm ? (calm - far) / (calm - least) : (calm - far) / (most - calm);
       const work = side === 'R' || !movement.oneSided ? bunching[part] : 0;
       return clamp(soft(clamp(v, -1, 1)) * (v < 0 ? 1 : IDLE + (0.6 - IDLE) * work) + 0.6 * now * work, -1, 1);
     });

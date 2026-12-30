@@ -5,7 +5,7 @@ import {
   localDate, makeBackup, matchingSet, fillTargets, newId, newSessionItem, newSet, newestFirst, filler, parseClock, parseReps, parseWeight, readFile,
   showClock, showDate, showNumber, showSet, showWeight, startSession, stepField, stepOf, suggestsFor, swapExercise, choiceOf, historyOf, nextChoice, switchChoice, switchLabel, switchSuggestions, toKg, UNITS, unitNow, usualStep, useUnit,
   RULES, SHARES, hasRule, hasShare, moveShare, ownRule, planFor, repsLeft, sameRule, shareKey, shareNow, START_SPARE, useRules, useShare, RECOVERY, isRecovery, moveRecovery, HEAVY_REST, changeRules, isHeavyRule, moveRule, ruleNow, ruleOf,
-  BODIES, DRAWN_BODIES, beginnerNow, beginnerSessions, emptyBar, lighterWay, growSets, keepSwap, forgetSwaps, likeness, SIMILAR, nextTry, nextStep, closest, noteMissing, noteThere, safeToFail, settled, takeGoal, useBeginner, fillUsual, stepsOf, warmReps, followWarmup, judge, moreWarmup, addHeavier, learnWeights, spreadWeights, mainWeight, fillWarmups, useWarmups, warmupsMove, asksWarmup, recheckWarmup,
+  BODIES, beginnerNow, beginnerSessions, emptyBar, lighterWay, growSets, keepSwap, forgetSwaps, likeness, SIMILAR, nextTry, nextStep, closest, noteMissing, noteThere, safeToFail, settled, takeGoal, useBeginner, fillUsual, stepsOf, warmReps, followWarmup, judge, moreWarmup, addHeavier, learnWeights, spreadWeights, mainWeight, fillWarmups, useWarmups, warmupsMove, asksWarmup, recheckWarmup,
 } from './model.js';
 import { helps } from './strength.js';
 import { compareNames, listOf, nameOf, t } from './language.js';
@@ -15,9 +15,9 @@ import { holdToMove } from './reorder.js';
 import { BODY_PARTS, LOCALE } from './text.js';
 import { bodyView } from './body-view.js';
 import { alertAt, inApp, keepScreenOn, problemLog, readySound, ringAlarm, shareFile, stopAlarm } from './device.js';
-import { AT_BOTTOM, LIBRARY, loadFigure, musclePicture, paintFigure, spinToSee, positionAt, readyMade, recoveryMap, tiredness, shapeOf, showStill } from './library.js';
+import { AT_BOTTOM, bodyMap, useBody, LIBRARY, loadFigure, musclePicture, paintFigure, spinToSee, positionAt, readyMade, recoveryMap, tiredness, shapeOf, showStill } from './library.js';
 
-const APP_VERSION = '1.64.3'; // Set by tests/stamp.js.
+const APP_VERSION = '1.65.0'; // Set by tests/stamp.js.
 const app = document.getElementById('app');
 const sheet = document.getElementById('sheet');
 const toastBox = document.getElementById('toast');
@@ -366,7 +366,7 @@ function setupScreen() {
   const question = [
     () => [title(t('setupUnit')), h('div', { class: 'pair' }, [['kg', 'kilos'], ['lb', 'pounds']].map(([unit, words]) =>
       button(t(words), () => next(() => { saveMeta('unit', unit); useUnit(unit); }), 'main'))), later],
-    () => [title(t('setupBody')), h('div', { class: 'pair bodies' }, BODIES.map((body) => bodyButton(body, () => next(() => saveMeta('body', body))))), h('p', { class: 'muted' }, t('setupBodyHelp')), later],
+    () => [title(t('setupBody')), h('div', { class: 'pair bodies' }, BODIES.map((body) => bodyButton(body, () => next(() => pickBody(body))))), h('p', { class: 'muted' }, t('setupBodyHelp')), later],
     () => {
       const answer = (on) => { setBeginner(on); setupBack = 0; goInstead('home'); toast(t(on ? 'beginnerIsOn' : 'beginnerIsOff')); };
       return [title(t('beginnerAsk')), h('p', {}, t('beginnerOffer')), h('p', { class: 'hint' }, t('beginnerYoung')),
@@ -379,22 +379,17 @@ function setupScreen() {
     h('main', { class: 'setup' }, step === 0 && installCard(), updateCard(), h('section', { class: 'card' }, question[step]())),
   ];
 }
-// A body to pick, by its muscle map. One that isn't drawn yet can't be picked.
+// A body to pick, by its muscle map. She is a little shorter beside him (style.css).
+const pickBody = (body) => { saveMeta('body', body); useBody(body); };
 function bodyButton(body, onclick) {
-  if (!DRAWN_BODIES.includes(body)) {
-    return h('button', { type: 'button', class: 'body-choice', disabled: true, 'aria-label': t('bodySoon', { name: t(body) }) }, h('span', { class: 'soon' }, t('comingSoon')), h('b', {}, t(body)));
-  }
-  const map = svgBox('figure', recoveryMap({}));
+  const map = svgBox(`figure ${body}`, bodyMap(body));
   const [, top, width, height] = map.firstChild.getAttribute('viewBox').split(' ').map(Number);
   map.firstChild.setAttribute('viewBox', `0 ${top} ${width / 2} ${height}`); // Only the front
   map.firstChild.setAttribute('aria-hidden', 'true');
   return h('button', { type: 'button', class: 'body-choice', 'aria-label': t(body), onclick }, map, h('b', {}, t(body)));
 }
-const bodyChoice = () => h('div', { class: 'units', role: 'group', 'aria-label': t('bodyType') }, h('span', {}, t('bodyType')), BODIES.map((body) => {
-  const drawn = DRAWN_BODIES.includes(body);
-  return h('button', { type: 'button', class: 'button', disabled: !drawn, 'aria-label': drawn ? t(body) : t('bodySoon', { name: t(body) }), 'aria-pressed': String(body === (savedMeta('body') || BODIES[0])),
-    onclick: () => { saveMeta('body', body); refresh(); } }, t(body));
-}));
+const bodyChoice = () => h('div', { class: 'units', role: 'group', 'aria-label': t('bodyType') }, h('span', {}, t('bodyType')), BODIES.map((body) =>
+  h('button', { type: 'button', class: 'button', 'aria-pressed': String(body === (savedMeta('body') || BODIES[0])), onclick: () => { pickBody(body); refresh(); } }, t(body))));
 
 // On a machine whose weight helps (see strength.js), a lower number is a step forward. So that it doesn't look like one back, the lines there talk
 // about help instead of weight. The second ones are for doing it without any.
@@ -2397,6 +2392,7 @@ async function setUpOffline() {
 // After loading what is saved, also from a backup. The warm-ups are added once, so one that is removed stays away.
 function prepare() {
   useUnit(savedMeta('unit'));
+  useBody(savedMeta('body'));
   useRules(savedMeta('rules'));
   Object.keys(SHARES).forEach((label) => useShare(label, savedMeta(shareKey(label))));
   if (!data.meta.length && ['exercises', 'templates', 'sessions'].every((kind) => !data[kind].length)) saveMeta('beginner', { ask: true });

@@ -205,9 +205,7 @@ export const TEXT = {
   bodyType: 'Body type',
   male: 'Male',
   female: 'Female',
-  comingSoon: 'Coming soon',
-  bodyTypeHelp: 'Only for the pictures. Female is coming soon.',
-  bodySoon: '{name}, coming soon',
+  bodyTypeHelp: 'It’s only for the pictures. It doesn’t change your weights.',
 
   // Help for new lifters. One line shows at a time.
   beginnerAsk: 'New to lifting?',
