@@ -58,6 +58,8 @@ export const TEXT = {
   firstRoutine: 'Build your first routine',
   firstRoutineHelp: 'A routine is the list of exercises you do on one day. You can create exercises as you add them.',
   newRoutine: 'New routine',
+  starterRoutine: 'Starter routine',
+  starterHelp: 'Adds a ready-made one: {names}.',
   versionLine: 'Version {version}',
   unnamedRoutine: 'Unnamed routine',
   routineLastDone: '{exercises}. Last done {date}',
@@ -177,6 +179,21 @@ export const TEXT = {
   suggestStart: 'First time as {label}. Start at {weight} {unit}, worked out from your {other} sets.',
   target: 'Target {set}',
   targetFor: '{name}, target {set}',
+
+  // Setting up a new phone, one question to a screen
+  setupCount: 'Question {n} of {total}',
+  setupLater: 'You can change this later in Settings.',
+  setupUnit: 'Do you use kilos or pounds?',
+  kilos: 'Kilos (kg)',
+  pounds: 'Pounds (lb)',
+  setupBody: 'Choose your body type',
+  setupBodyHelp: 'It’s only for the pictures. It doesn’t change your weights.',
+  bodyType: 'Body type',
+  male: 'Male',
+  female: 'Female',
+  comingSoon: 'Coming soon',
+  bodyTypeHelp: 'Only for the pictures. Female is coming soon.',
+  bodySoon: '{name}, coming soon',
 
   // Help for new lifters. One line shows at a time.
   beginnerAsk: 'New to lifting?',

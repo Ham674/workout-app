@@ -244,6 +244,16 @@ main, .sheet { overflow-x: clip; }
 #toast button { margin: -8px -10px -8px 10px; padding: 0 12px; min-height: 44px; font-weight: 800; text-decoration: underline; }
 
 .units { display: grid; grid-template-columns: 1fr 76px 76px; gap: 10px; align-items: center; font-weight: 650; }
+/* The questions on a new phone. */
+.setup h2 { font-size: 26px; }
+.setup .pair .button { min-height: 64px; }
+.body-choice { display: grid; gap: 8px; justify-items: center; align-content: end; padding: 12px; border: 2px solid var(--dust); border-radius: 14px; background: var(--field); font-size: 18px; }
+.body-choice .figure { width: 100%; height: 260px; background: none; padding: 0; }
+.body-choice .figure svg { width: 100%; height: 100%; }
+.body-choice:disabled { border: 2px dashed var(--line); background: none; color: var(--dust); }
+.body-choice .soon { align-self: center; height: 260px; display: grid; place-items: center; font-size: 16px; }
+.units .button { padding-inline: 6px; }
+.units .button:disabled { opacity: .4; }
 .units .button[aria-pressed=true] { background: var(--chalk); color: var(--ink); }
 
 /* Info buttons: small to look at, 44 points to tap. */

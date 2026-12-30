@@ -5,7 +5,7 @@ import {
   localDate, makeBackup, matchingSet, fillTargets, newId, newSessionItem, newSet, newestFirst, filler, parseClock, parseReps, parseWeight, readFile,
   showClock, showDate, showNumber, showSet, showWeight, startSession, stepField, stepOf, suggestsFor, swapExercise, choiceOf, historyOf, nextChoice, switchChoice, switchLabel, switchSuggestions, toKg, UNITS, unitNow, usualStep, useUnit,
   RULES, SHARES, hasRule, hasShare, moveShare, ownRule, planFor, repsLeft, sameRule, shareKey, shareNow, START_SPARE, useRules, useShare, RECOVERY, isRecovery, moveRecovery, HEAVY_REST, changeRules, isHeavyRule, moveRule, ruleNow, ruleOf,
-  beginnerNow, beginnerSessions, emptyBar, likeness, SIMILAR, nextTry, nextStep, closest, noteMissing, noteThere, safeToFail, settled, takeGoal, useBeginner, fillUsual, followWarmup, judge, moreWarmup, addHeavier, learnWeights, spreadWeights, mainWeight, fillWarmups, useWarmups, warmupsMove, asksWarmup, recheckWarmup,
+  BODIES, DRAWN_BODIES, beginnerNow, beginnerSessions, emptyBar, likeness, SIMILAR, nextTry, nextStep, closest, noteMissing, noteThere, safeToFail, settled, takeGoal, useBeginner, fillUsual, followWarmup, judge, moreWarmup, addHeavier, learnWeights, spreadWeights, mainWeight, fillWarmups, useWarmups, warmupsMove, asksWarmup, recheckWarmup,
 } from './model.js';
 import { compareNames, listOf, nameOf, t } from './language.js';
 import { FULL, PARTS, recoveryNow, roughWorks } from './recovery.js';
@@ -15,7 +15,7 @@ import { bodyView } from './body-view.js';
 import { keepScreenOn, readySound, ringAlarm, stopAlarm } from './device.js';
 import { AT_BOTTOM, LIBRARY, loadFigure, musclePicture, paintFigure, spinToSee, positionAt, readyMade, recoveryMap, tiredness, shapeOf, showStill } from './library.js';
 
-const APP_VERSION = '1.49.0'; // Set by tests/stamp.js.
+const APP_VERSION = '1.50.0'; // Set by tests/stamp.js.
 const app = document.getElementById('app');
 const sheet = document.getElementById('sheet');
 const toastBox = document.getElementById('toast');
@@ -245,7 +245,7 @@ function render() {
   if (undoPlace !== null && undoPlace !== location.hash) hideToast();
   learnWeights(data.sessions, data.exercises);
   const [name, id] = location.hash.slice(1).split('/');
-  const screen = (SCREENS[name] || firstScreen())(id);
+  const screen = (settingUp() && ['', 'home', 'recovery'].includes(name) ? setupScreen : SCREENS[name] || firstScreen())(id);
   if (!screen) { goInstead('home'); return; }
   app.replaceChildren(...screen);
   followRest();
@@ -279,6 +279,7 @@ const fromHomeScreen = () => navigator.standalone === true || matchMedia('(displ
 // first is a routine.
 const firstScreen = () => (data.sessions.some((s) => s.finishedAt) ? recoveryScreen : homeScreen);
 
+const installCard = () => onIphone() && !fromHomeScreen() && h('section', { class: 'card' }, h('h2', {}, t('installTitle')), h('p', {}, t('installHelp')));
 // On both of the first two tabs, so that nobody misses it.
 const updateCard = () => waitingUpdate && !activeSession() && h('section', { class: 'card' }, h('h2', {}, t('updateReady')),
   h('p', {}, t('updateHelp')), button(t('updateNow'), useUpdate, 'main'));
@@ -293,8 +294,7 @@ function homeScreen() {
   return [
     topBar(t('tabHome')),
     h('main', {},
-      onIphone() && !fromHomeScreen() && h('section', { class: 'card' }, h('h2', {}, t('installTitle')),
-        h('p', {}, t('installHelp'))),
+      installCard(),
       beginnerQuestion(),
       updateCard(),
       active && h('section', { class: 'card live' },
@@ -304,10 +304,57 @@ function homeScreen() {
         h('p', { class: 'muted' }, t('firstRoutineHelp'))),
       routines.map(routineCard),
       button(t('newRoutine'), createRoutine, `wide ${routines.length ? '' : 'main'}`),
+      !routines.length && !data.sessions.length && [button(t('starterRoutine'), addStarter, 'wide'), h('p', { class: 'hint' }, t('starterHelp', { names: STARTER.map((key) => LIBRARY[key].name).join(t('comma')) }))],
       h('p', { class: 'hint' }, t('versionLine', { version: APP_VERSION }))),
     tabs('home'),
   ];
 }
+
+// ---------- Setting up a new phone ----------
+
+// On a phone with nothing saved, before anything else: one question to a screen, and each answer goes on to the next. The answers so
+// far are saved, so after closing the app it goes on where it was. Someone who already made something gets only the last one, on the
+// Workout tab.
+const settingUp = () => Boolean(savedMeta('beginner')?.ask) && !data.templates.length && !data.sessions.length && !data.exercises.length;
+let setupBack = 0; // How many questions they went back.
+function setupScreen() {
+  const answered = ['unit', 'body'].filter((key) => savedMeta(key)).length;
+  const step = Math.max(0, answered - setupBack);
+  const next = (act) => { act(); if (setupBack) setupBack -= 1; render(); };
+  const title = (words) => h('h2', {}, words);
+  const later = h('p', { class: 'muted' }, t('setupLater'));
+  const question = [
+    () => [title(t('setupUnit')), h('div', { class: 'pair' }, [['kg', 'kilos'], ['lb', 'pounds']].map(([unit, words]) =>
+      button(t(words), () => next(() => { saveMeta('unit', unit); useUnit(unit); }), 'main'))), later],
+    () => [title(t('setupBody')), h('div', { class: 'pair bodies' }, BODIES.map((body) => bodyButton(body, () => next(() => saveMeta('body', body))))), h('p', { class: 'muted' }, t('setupBodyHelp')), later],
+    () => {
+      const answer = (on) => { setBeginner(on); setupBack = 0; goInstead('home'); toast(t(on ? 'beginnerIsOn' : 'beginnerIsOff')); };
+      return [title(t('beginnerAsk')), h('p', {}, t('beginnerOffer')), h('p', { class: 'hint' }, t('beginnerYoung')),
+        h('div', { class: 'pair' }, button(t('beginnerNo'), () => answer(false)), button(t('beginnerYes'), () => answer(true), 'main'))];
+    },
+  ];
+  return [
+    h('header', { class: 'bar sub' }, step > 0 && h('button', { type: 'button', class: 'icon', 'aria-label': t('back'), onclick: () => { setupBack += 1; render(); } }, '‹'),
+      h('h1', {}, t('setupCount', { n: step + 1, total: question.length }))),
+    h('main', { class: 'setup' }, step === 0 && installCard(), updateCard(), h('section', { class: 'card' }, question[step]())),
+  ];
+}
+// A body to pick, by its muscle map. One that isn't drawn yet can't be picked.
+function bodyButton(body, onclick) {
+  if (!DRAWN_BODIES.includes(body)) {
+    return h('button', { type: 'button', class: 'body-choice', disabled: true, 'aria-label': t('bodySoon', { name: t(body) }) }, h('span', { class: 'soon' }, t('comingSoon')), h('b', {}, t(body)));
+  }
+  const map = svgBox('figure', recoveryMap({}));
+  const [, top, width, height] = map.firstChild.getAttribute('viewBox').split(' ').map(Number);
+  map.firstChild.setAttribute('viewBox', `0 ${top} ${width / 2} ${height}`); // Only the front
+  map.firstChild.setAttribute('aria-hidden', 'true');
+  return h('button', { type: 'button', class: 'body-choice', 'aria-label': t(body), onclick }, map, h('b', {}, t(body)));
+}
+const bodyChoice = () => h('div', { class: 'units', role: 'group', 'aria-label': t('bodyType') }, h('span', {}, t('bodyType')), BODIES.map((body) => {
+  const drawn = DRAWN_BODIES.includes(body);
+  return h('button', { type: 'button', class: 'button', disabled: !drawn, 'aria-label': drawn ? t(body) : t('bodySoon', { name: t(body) }), 'aria-pressed': String(body === (savedMeta('body') || BODIES[0])),
+    onclick: () => { saveMeta('body', body); refresh(); } }, t(body));
+}));
 
 // ---------- Help for new lifters ----------
 
@@ -710,6 +757,16 @@ function createRoutine() {
   go(`routine/${routine.id}`);
 }
 
+// For someone with nothing yet: one tap adds a small routine, a barbell, a dumbbell and a machine.
+const STARTER = ['barbell-bench-press', 'dumbbell-lateral-raise', 'machine-leg-press'];
+function addStarter() {
+  const items = STARTER.map((key) => newItem(keep(builtIn(key))));
+  const routine = { id: newId(), name: t('starterRoutine'), items, createdAt: new Date().toISOString() };
+  data.templates.push(routine);
+  save('templates', routine);
+  render();
+}
+
 function deleteRoutine(routine, after) {
   askFirst(t('deleteRoutineAsk'), t('deleteRoutineHelp'), t('deleteRoutine'), () => {
     data.templates = data.templates.filter((r) => r !== routine);
@@ -718,6 +775,7 @@ function deleteRoutine(routine, after) {
   });
 }
 
+const newItem = (exercise) => ({ id: newId(), exerciseId: exercise.id, label: 'Build muscle', sets: defaultShape().map(({ type }) => ({ type, weight: null, reps: null })) });
 function routineScreen(id) {
   const routine = byId('templates', id);
   if (!routine) return null;
@@ -773,8 +831,7 @@ function routineScreen(id) {
               () => { item.sets.push({ type: 'normal', weight: null, reps: null }); redraw(); })]), exercise.name, removeItem, CARD_ROWS);
       }),
       button(t('addExercise'), () => pickExercise(t('addExercise'), (exercise) => {
-        const sets = defaultShape().map(({ type }) => ({ type, weight: null, reps: null }));
-        routine.items.push({ id: newId(), exerciseId: exercise.id, label: 'Build muscle', sets });
+        routine.items.push(newItem(exercise));
         redraw();
       }), 'wide'),
       !isNew && routine.items.length > 0 && button(t('duplicateRoutine'), () => {
@@ -2004,7 +2061,7 @@ function backupScreen() {
   return [
     topBar(t('tabSettings')),
     h('main', {},
-      h('section', { class: 'card' }, h('h2', {}, t('settingsWorkout')), unitChoice(), h('p', { class: 'hint' }, t('weightUnitHelp')), autofillSwitch(), warmupSwitch(), beginnerSwitch()),
+      h('section', { class: 'card' }, h('h2', {}, t('settingsWorkout')), unitChoice(), h('p', { class: 'hint' }, t('weightUnitHelp')), bodyChoice(), h('p', { class: 'hint' }, t('bodyTypeHelp')), autofillSwitch(), warmupSwitch(), beginnerSwitch()),
       h('section', { class: 'card' }, h('div', { class: 'explained' }, h('h2', {}, t('rules')), infoButton(t('rules'), () => infoSheet(t('rules'), rulesInfo()))), DEFAULT_LABELS.map((label) => (hasRule(label) ? ruleEditor(label) : shareEditor(label)))),
       h('section', { class: 'card' }, recoveryHeading(), recoveryEditor()),
       h('section', { class: 'card' }, h('h2', {}, t('export')),
