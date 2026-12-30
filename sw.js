@@ -1,22 +1,22 @@
 // Keeps a full copy of the app on the phone so it works in airplane mode.
 // Run tests/stamp.js whenever any file changes: it sets the version everywhere.
-const VERSION = '1.64.2';
+const VERSION = '1.64.3';
 const PREFIX = 'workout-app-';
 const CACHE = PREFIX + VERSION;
 // Every file with its fingerprint. tests/stamp.js fills this in. If GitHub hands out an older copy of any
 // file just after publishing, the update is not installed, and the phone tries again the next time it opens.
 const FILES = {
-  './': 'sha256-0xCVyoouVtIzoczokPgHloULdlmnMCnnA7GnFdpMw8o=',
-  'app.js': 'sha256-5texdugXXKbnGwVzMSBbT6TtrRVgq0bW2iBl32fZOxg=',
+  './': 'sha256-Gzsrr5KMccqnCHhp9Qd5B2wb59EpOw7Oe8rgkqeBC3s=',
+  'app.js': 'sha256-11ei/cTA0BtFEHZ6gKng1o2M61wGycTJc6wfuOZw2sY=',
   'body-view.js': 'sha256-j7V6Kock8nt7HF5Aaa9dAzDLufIPh/8w4KIxXC1ndPQ=',
-  'body3d.js': 'sha256-/winlsAuAtzXzxdH3xTUx4ZY8SwWyShir0P/P0wF460=',
+  'body3d.js': 'sha256-IUzMVCo4wfDAN17ro8UcGfHGLyatwLTKclCmSmddmTA=',
   'device.js': 'sha256-yspd30XXiEEQc3y099hupY+pby6m3abfFsjpZrZtMao=',
   'exercises.js': 'sha256-84n+822vPu6wtqicSHH8fdpDc67CpVyaksay4WURBfg=',
   'figure3d.js': 'sha256-WwGKXrltx0VSToBNtHJeLorlKTn43pLH0tFHYGFoiPo=',
   'icon-180.png': 'sha256-oH1VqOCkS57cljQOL63rYbKL1HMUDroYzZLIwsphsSg=',
   'icon-192.png': 'sha256-x3sENJwDavpTHfvX4UbGgqnreIbMfuxhHZqluUZXZe4=',
   'icon-512.png': 'sha256-zyHdoHj/fseEfeecVFcnC8849ifFix1LR9gmMXDdA/U=',
-  'index.html': 'sha256-0xCVyoouVtIzoczokPgHloULdlmnMCnnA7GnFdpMw8o=',
+  'index.html': 'sha256-Gzsrr5KMccqnCHhp9Qd5B2wb59EpOw7Oe8rgkqeBC3s=',
   'language.js': 'sha256-RA150AE/ruWpWciCNnX2l3w6V5sDIC0kb//dYn6knYU=',
   'library.js': 'sha256-eGwBX7ixcbtfbReMg3woZe8Xl99KFmKrYJTALOxA0cs=',
   'manifest.webmanifest': 'sha256-Od1f1iYNqsdWfKoVp7pFOqmeW3kaK5+3QtxOHHdyP70=',
