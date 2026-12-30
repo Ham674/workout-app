@@ -117,7 +117,7 @@ export const EXERCISES = {
     name: 'Dumbbell rear delt raise', equipment: 'Dumbbell', muscles: ['Shoulders', 'Upper back', 'Traps'],
     main: 'rear delts', helping: 'middle traps, infraspinatus, side delts', ends: ['Down', 'Up'],
     steps: [
-      'Bend your knees slightly and lean forward from your hips with a flat back.',
+      'Bend your knees slightly and lean forward from your hips. Push your chest out so your lower back curves in a little, and hold that.',
       'Let the dumbbells hang under your shoulders, palms facing each other and elbows slightly bent.',
       'Breathe out and raise your arms out to the sides until your upper arms are level with your back.',
       'Breathe in and lower slowly. Use a light weight so you don’t have to swing.',
@@ -147,10 +147,10 @@ export const EXERCISES = {
     name: 'Bent-over dumbbell row', equipment: 'Dumbbell', muscles: ['Lats', 'Traps', 'Upper back', 'Biceps', 'Lower back', 'Forearms', 'Shoulders'],
     main: 'lats, middle traps', helping: 'teres major, infraspinatus, rear delts, biceps, erectors, forearms', ends: ['Down', 'Up'],
     steps: [
-      'Bend your knees slightly and push your hips back until you are leaning well forward, with a flat back.',
+      'Bend your knees slightly and push your hips back until you are leaning well forward. Push your chest out so your lower back curves in a little.',
       'Let the dumbbells hang straight down, palms facing each other.',
       'Breathe out and pull your elbows up and back, close to your sides, until the dumbbells are beside your waist. Squeeze your shoulder blades together.',
-      'Breathe in and lower slowly until your arms are straight. Keep your body still throughout.',
+      'Breathe in and lower slowly until your arms are straight. Keep your chest out and your body still. Never let your back round.',
     ],
   },
   'chest-supported-dumbbell-row': {
@@ -279,9 +279,9 @@ export const EXERCISES = {
     main: 'hamstrings (back of thighs), glutes', helping: 'erectors, adductors, forearms', ends: ['Down', 'Up'],
     steps: [
       'Stand with your feet hip-width apart, dumbbells in front of your thighs, palms facing you and knees slightly bent.',
-      'Breathe in and push your hips straight back. Keep your back flat and the dumbbells close to your legs.',
+      'Push your chest out so your lower back curves in a little, and hold that. Breathe in and push your hips straight back, the dumbbells close to your legs.',
       'Keep the same small knee bend. Stop at a strong hamstring stretch, with the dumbbells between just below the knees and mid-shin.',
-      'Breathe out and drive your hips forward to stand tall. Don’t lean back at the top.',
+      'Breathe out and drive your hips forward to stand tall. Don’t lean back at the top. If your back starts to round, don’t go as low.',
     ],
   },
   'dumbbell-bulgarian-split-squat': {
@@ -444,9 +444,9 @@ export const EXERCISES = {
     main: 'erectors, glutes, hamstrings (back of thighs)', helping: 'quads, traps, lats, adductors, forearms', ends: ['Down', 'Up'],
     steps: [
       'Stand with your feet hip-width apart and the bar over the middle of your feet. If the plates are small, raise the bar on blocks to mid-shin height.',
-      'Push your hips back and bend your knees until you can grip the bar just outside your legs. Flatten your back, chest up, arms straight.',
-      'Breathe in and tighten your stomach. Push the floor away, so your hips and chest rise together and the bar stays close to your legs.',
-      'Once the bar passes your knees, drive your hips forward and stand tall. Don’t lean back or shrug.',
+      'Push your hips back and bend your knees until you can grip the bar just outside your legs, arms straight.',
+      'Before you lift, push your chest out so your lower back curves in a little. Breathe in, tighten your stomach and hold that. It protects your back.',
+      'Push the floor away, the bar close to your legs. Once it passes your knees, drive your hips forward and stand tall. Don’t lean back or shrug.',
       'To lower, push your hips back first, then bend your knees once the bar is past them. Set it down gently.',
       'If your back starts to round, stop the set and use less weight. If a rep won’t go up, just put the bar back down.',
     ],
@@ -456,9 +456,9 @@ export const EXERCISES = {
     main: 'lats, middle traps', helping: 'teres major, infraspinatus, rear delts, biceps, erectors, forearms', ends: ['Down', 'Up'],
     steps: [
       'Hold the bar with your palms facing you, hands just outside your legs, and stand up with it.',
-      'Bend your knees slightly and push your hips back until you are leaning well forward with a flat back. Let the bar hang at knee height.',
+      'Bend your knees slightly and push your hips back until you lean well forward. Push your chest out so your lower back curves in a little. Let the bar hang.',
       'Breathe out and pull your elbows up and back until the bar touches your lower ribs. Squeeze your shoulder blades together.',
-      'Breathe in and lower slowly until your arms are straight. Keep your back flat and still. If you have to swing, use less weight.',
+      'Breathe in and lower slowly until your arms are straight. Keep your chest out and never let your back round. If you have to swing, use less weight.',
     ],
   },
   'barbell-shrug': {
@@ -577,7 +577,7 @@ export const EXERCISES = {
     main: 'hamstrings (back of thighs), glutes', helping: 'erectors, adductors, forearms', ends: ['Down', 'Up'],
     steps: [
       'Take the bar from a rack at mid-thigh height, or lift it like a deadlift. Hands just outside your legs, feet hip-width apart.',
-      'Bend your knees slightly and keep that bend. Breathe in and push your hips straight back, back flat, the bar close to your legs.',
+      'Bend your knees slightly. Push your chest out so your lower back curves in a little. Breathe in and push your hips straight back, the bar close to your legs.',
       'Stop at a strong stretch in the back of your thighs, with the bar between just below your knees and mid-shin. It doesn’t touch the floor.',
       'Breathe out and drive your hips forward to stand tall. Don’t lean back at the top.',
       'If your back starts to round, don’t go as low, or use less weight.',
@@ -588,10 +588,10 @@ export const EXERCISES = {
     main: 'glutes, quads, adductors (inner thighs)', helping: 'erectors, hamstrings, traps, forearms', ends: ['Down', 'Up'],
     steps: [
       'Stand with your feet well outside your shoulders, toes turned out, the bar over the middle of your feet. Keep your toes clear of the plates.',
-      'Bend your knees out over your toes and grip the bar between your legs, hands under your shoulders. Chest up, back flat, arms straight.',
-      'Breathe in and tighten your stomach. Push the floor apart with your feet, so the bar goes straight up close to your legs.',
-      'Once the bar passes your knees, drive your hips forward and stand tall without leaning back.',
-      'Lower it the same way: hips back, knees out, back flat. If a rep won’t go up, just put the bar back down.',
+      'Bend your knees out over your toes and grip the bar between your legs, hands under your shoulders. Keep your arms straight.',
+      'Before you lift, push your chest out so your lower back curves in a little. Breathe in, tighten your stomach and hold that. It protects your back.',
+      'Push the floor apart with your feet, the bar close to your legs. Once it passes your knees, drive your hips forward and stand tall. Don’t lean back.',
+      'Lower it the same way: hips back, knees out, chest out. If your back starts to round, use less weight. If a rep won’t go up, just put the bar back down.',
     ],
   },
   'barbell-good-morning': {
@@ -600,7 +600,7 @@ export const EXERCISES = {
     steps: [
       'Start very light: this is much harder than it looks. Use a rack with its safety pins just below the bar’s lowest point.',
       'Rest the bar on the muscle across your upper back, never on your neck. Step back, feet hip-width apart, knees slightly bent.',
-      'Breathe in, tighten your stomach and push your hips straight back. Let your chest come forward with your back flat.',
+      'Push your chest out so your lower back curves in a little, and hold that. Breathe in, tighten your stomach and push your hips straight back.',
       'Stop when you feel a strong stretch in the back of your thighs, before your back starts to round.',
       'Breathe out and drive your hips forward to stand tall. If you get stuck, lower the bar onto the pins.',
     ],
@@ -707,9 +707,9 @@ export const EXERCISES = {
     main: 'rear delts, middle traps', helping: 'infraspinatus, teres major, biceps, erectors, lats', ends: ['Down', 'Up'],
     steps: [
       'Use much less weight than for a normal row. Hold the bar with your palms facing you and your hands well outside your shoulders.',
-      'Bend your knees slightly and push your hips back until your back is flat and nearly level with the floor. Let the bar hang.',
+      'Bend your knees slightly and push your hips back until you lean far forward. Push your chest out so your lower back curves in a little. Let the bar hang.',
       'Breathe out and pull the bar straight up towards the middle of your chest, with your elbows pointing out to the sides.',
-      'Squeeze the backs of your shoulders for a moment. Breathe in and lower slowly. Keep your back still.',
+      'Squeeze the backs of your shoulders for a moment. Breathe in and lower slowly. Keep your chest out and your back still, never rounded.',
     ],
   },
   'chest-supported-barbell-row': {
@@ -1140,7 +1140,7 @@ export const EXERCISES = {
     steps: [
       'Fix the rope to the lowest pulley. Stand with your back to it, feet wider than your hips, and take the rope from between your legs.',
       'Walk forward until the cable pulls. Keep your knees slightly bent and your arms straight for the whole set.',
-      'Breathe in and push your hips straight back, letting the rope travel back between your thighs. Keep your back flat.',
+      'Push your chest out so your lower back curves in a little. Breathe in and push your hips straight back, letting the rope travel between your thighs.',
       'Stop at a strong hamstring stretch, then breathe out and drive your hips forward until you stand tall. Squeeze your glutes.',
       'Your arms only hold on: your hips do the pulling. Don’t lean back at the top.',
     ],
@@ -1248,10 +1248,10 @@ export const EXERCISES = {
     name: 'Smith machine shoulder press', equipment: 'Smith machine', muscles: ['Shoulders', 'Triceps', 'Traps', 'Chest'],
     main: 'front and side delts', helping: 'triceps, upper traps, upper pecs, serratus (side of the ribs)', ends: ['Down', 'Up'],
     steps: [
-      'Lean the back of the bench slightly back, so your head is out of the bar’s way. Set the safety stops just below your collarbones, to catch the bar if you get stuck.',
-      'Sit with your back against the bench and your feet flat. Grip just outside your shoulders, thumbs wrapped round the bar.',
-      'Push the bar up a little and turn it to free its hooks. Start with your arms straight.',
-      'Breathe in and lower it slowly until it’s level with your collarbones, close to your neck. Breathe out and press up, without arching your lower back.',
+      'Set the bench almost upright, leaning back just a little. Set the safety stops just below your collarbones, to catch the bar if you get stuck.',
+      'Sit so the bar will come down to the base of your neck. If it’s further out, your chest does more of the work. Grip it a bit wider than your shoulders.',
+      'Lift your chest and keep your head back, out of the bar’s way. Push the bar up a little and turn it to free its hooks. Start with your arms straight.',
+      'Breathe in and lower it slowly, close past your face, to the base of your neck. Breathe out and press straight up, your elbows under your hands.',
       'To finish, turn the bar until its hooks catch. Count only the plates you add, as these bars differ in weight.',
     ],
   },

@@ -161,6 +161,10 @@ const PULLING = (t) => {
   return { angle: degrees(90 + lean), hips: [4 + 47.9 * Math.sin(s) - 45.2 * Math.sin(h), 7.7 + 47.9 * Math.cos(s) + 45.2 * Math.cos(h)], look: degrees(-0.3 * lean), legs: { ankle: [4, 7.7, 14] } };
 };
 
+// Unsupported and leaning forward, he braces his back: chest out and the lower back curved in, set before the lift and easing off as he stands up.
+// "curve" is how far in, and "up" how much higher the chest comes, in degrees, both at his furthest lean.
+const braced = (body, curve = 12, up = 9) => { const far = body(0).angle - Math.PI / 2; return (t) => { const b = body(t), k = Math.max(0, (b.angle - Math.PI / 2) / far); return { ...b, angle: b.angle - degrees(up) * k, round: -degrees(curve) * k }; }; };
+
 // Barbell on the shoulders ("carries": its place on the resting body). On the back it lies on top of the upper traps, below the neck, the hands just
 // outside the shoulders and the elbows down. In front it lies on the front of the shoulders, close to the throat, the elbows well forward and a little below them, the forearms folded back and upright from the front (Ham's photos).
 const ON_BACK = [-66, -8.1], ON_FRONT = [-64, 12];
@@ -352,9 +356,9 @@ export const MOVEMENTS = {
     arms: move([0.21, -0.97, 0.1], [0.99, -0.04, 0.06], [0.45, -0.9, -0.04], [0.98, 0.14, -0.04], [0, 0, 1]),
   },
   'dumbbell-rear-delt-raise': {
-    ...STANDING, alt: ['Leaning forward, arms hanging under the shoulders', 'Arms out to the sides, level with the back'],
-    view: { turn: 0.8, tilt: 0.5, box: [-68, -164, 200, 187] }, // Hips back over the heels with soft knees
-    body: () => ({ angle: degrees(153), hips: [-7, 92.3], look: degrees(-14), legs: { ankle: [4, 7.7, 14] } }), floor: [-46, 84],
+    ...STANDING, alt: ['Leaning forward with the chest pushed out, arms hanging under the shoulders', 'Arms out to the sides, level with the back'],
+    view: { turn: 0.8, tilt: 0.5, box: [-58.5, -154.4, 175.1, 164.1] }, // Hips back over the heels with soft knees
+    body: braced(() => ({ angle: degrees(153), hips: [-7, 92.3], look: degrees(-14), legs: { ankle: [4, 7.7, 14] } })), floor: [-46, 84],
     effort: RAISING,
     works: { 'Rear shoulders': main(), 'Side shoulders': help(0.5), Infraspinatus: help(0.8), 'Middle traps': help(0.8), 'Lower traps': help(0.5) },
     arms: move([0.03, -1, 0.13], [0.04, 0, 1], [0.05, -0.98, -0.09], [0.1, -0.22, 0.97], [1, 0, 0]),
@@ -375,9 +379,9 @@ export const MOVEMENTS = {
       : { ...PULL_FLAT(t), blade: DRAWN_BACK(t) }),
   },
   'bent-over-dumbbell-row': {
-    ...STANDING, alt: ['Leaning forward with a flat back, arms hanging straight', 'Elbows drawn back past the body, dumbbells beside the waist'],
-    view: { turn: 0.8, tilt: 0.45, box: [-90, -164, 200, 187] },
-    body: () => ({ angle: degrees(148), hips: [-8, 92.8], look: degrees(-16), legs: { ankle: [4, 7.7, 14] } }), floor: [-46, 84],
+    ...STANDING, alt: ['Leaning forward with the chest pushed out, arms hanging straight', 'Elbows drawn back past the body, dumbbells beside the waist'],
+    view: { turn: 0.8, tilt: 0.45, box: [-70.8, -156.3, 176.5, 165.4] },
+    body: braced(() => ({ angle: degrees(148), hips: [-8, 92.8], look: degrees(-16), legs: { ankle: [4, 7.7, 14] } })), floor: [-46, 84],
     effort: RAISING, works: { ...ROWING, 'Lower back': help(0.8) },
     arms: (t) => ({ ...PULL_LEANING(t), blade: DRAWN_BACK(t) }),
   },
@@ -472,11 +476,11 @@ export const MOVEMENTS = {
     arms: goblet((t) => 24),
   },
   'dumbbell-romanian-deadlift': {
-    ...STANDING, view: { turn: 0.6, tilt: 0.2, box: [-103, -190, 212, 204] }, alt: ['Bent forward from the hips with a flat back, dumbbells close to the shins', 'Standing tall, dumbbells in front of the thighs'],
+    ...STANDING, view: { turn: 0.6, tilt: 0.2, box: [-95.4, -188.2, 208.6, 195.5] }, alt: ['Bent forward from the hips with the chest pushed out, dumbbells close to the shins', 'Standing tall, dumbbells in front of the thighs'],
     effort: { peak: 0.2, start: 0.9, end: 0.1 }, floor: [-56, 74],
     works: { 'Outer hamstrings': main(), 'Inner hamstrings': main(), Glutes: main(0.85), 'Lower back': help(0.8), Adductors: help(0.5), 'Inner forearm': help(0.3), 'Outer forearm': help(0.3) },
     // The knees keep the same soft bend while the hips travel straight back; the dumbbells stay close to the legs
-    body: (t) => { const k = 1 - t, back = degrees(18 * k), leg = 92.75 - 2 * SWEEP(Math.min(1, k * 2)); return { angle: degrees(90 + 84 * k), hips: [1.5 - Math.sin(back) * leg, 7.7 + Math.cos(back) * leg], look: degrees(-14 * k), legs: { ankle: [0, 7.7, 13] } }; },
+    body: braced((t) => { const k = 1 - t, back = degrees(18 * k), leg = 92.75 - 2 * SWEEP(Math.min(1, k * 2)); return { angle: degrees(90 + 84 * k), hips: [1.5 - Math.sin(back) * leg, 7.7 + Math.cos(back) * leg], look: degrees(-14 * k), legs: { ankle: [0, 7.7, 13] } }; }),
     arms: (t) => ({ hang: [blend(12, 23.5, smooth(0.08, 1)(t)), 17], grip: [0, 0, 1] }),
   },
   'dumbbell-bulgarian-split-squat': {
@@ -583,18 +587,18 @@ export const MOVEMENTS = {
   // A deadlift from the floor. The arms hang straight down to the bar ("hang"), which stays over the middle of the foot, so it goes straight up.
   // Its height follows from the legs and back: the shins come upright first, out of its way, and the hips drive forward once it is past the knees.
   'barbell-deadlift': {
-    ...STANDING, view: { turn: 0.75, tilt: 0.25, box: [-96.4, -185.6, 214.9, 201.4] }, alt: ['Bar on the floor over the middle of the feet, hips back, back flat, arms straight', 'Standing tall, barbell in front of the thighs, arms straight'],
+    ...STANDING, view: { turn: 0.75, tilt: 0.25, box: [-96.3, -185.6, 214.9, 201.4] }, alt: ['Bar on the floor over the middle of the feet, hips back, chest pushed out, arms straight', 'Standing tall, barbell in front of the thighs, arms straight'],
     effort: { peak: 0.25, start: 0.85, end: 0.15 }, floor: [-60, 74], barbell: { plate: 22.5 },
     works: { 'Lower back': main(), Glutes: main(0.9), 'Outer hamstrings': main(0.85), 'Inner hamstrings': main(0.85), 'Middle quads': help(0.8), 'Outer quads': help(0.8), 'Inner quads': help(0.8), 'Upper traps': help(0.5), 'Middle traps': help(0.5), Lats: help(0.4), Adductors: help(0.5), 'Inner forearm': help(0.5), 'Outer forearm': help(0.5) },
-    body: PULLING, arms: () => ({ hang: [15.2, 28], grip: [0, 0, 1] }),
+    body: braced(PULLING, 12, 9.25), arms: () => ({ hang: [15.2, 28], grip: [0, 0, 1] }),
   },
   // The arms start a little back from straight down, so the bar clears the knees and hangs over the feet, and it ends at the lower ribs
   'bent-over-barbell-row': {
-    ...STANDING, alt: ['Leaning forward with a flat back, barbell hanging at knee height on straight arms', 'Elbows drawn back past the body, barbell touching the lower ribs'],
-    view: { turn: 0.8, tilt: 0.45, box: [-77.4, -154.7, 178.1, 166.9] }, barbell: { plate: 16 },
-    body: () => ({ angle: degrees(148), hips: [-14.5, 93.2], look: degrees(-16), legs: { ankle: [4, 7.7, 14] } }), floor: [-60, 84],
+    ...STANDING, alt: ['Leaning forward with the chest pushed out, barbell hanging at knee height on straight arms', 'Elbows drawn back past the body, barbell touching the lower ribs'],
+    view: { turn: 0.8, tilt: 0.45, box: [-77.2, -157.1, 180.0, 168.8] }, barbell: { plate: 16 },
+    body: braced(() => ({ angle: degrees(148), hips: [-14.5, 93.2], look: degrees(-16), legs: { ankle: [4, 7.7, 14] } })), floor: [-60, 84],
     effort: RAISING, works: { ...ROWING, 'Lower back': help(0.9) },
-    arms: (t) => ({ bar: [19.5 - 5.5 * ROW(t), 56 + 41.5 * ROW(t)], wide: 28, grip: [0, 0, 1], elbow: turn([-0.3, 0, 1], [-1, 0.5, 0.6])(t), blade: DRAWN_BACK(t) }),
+    arms: (t) => ({ bar: [19.5 - 2 * ROW(t), 56 + 39 * ROW(t)], wide: 28, grip: [0, 0, 1], elbow: turn([-0.3, 0, 1], [-1, 0.5, 0.6])(t), blade: DRAWN_BACK(t) }),
   },
   'barbell-shrug': {
     ...STANDING, view: { turn: 1.1, tilt: 0.2, box: [-100, -193, 220, 206.3] }, alt: ['Standing, barbell in front of the thighs, arms straight', 'Shoulders lifted straight up towards the ears, arms still straight'],
@@ -648,25 +652,25 @@ export const MOVEMENTS = {
     body: squat(94, 24, 24, 18, -8), arms: frontHold,
   },
   'barbell-romanian-deadlift': {
-    ...STANDING, view: { turn: 0.75, tilt: 0.22, box: [-92.2, -186.8, 206.7, 193.7] }, alt: ['Bent forward from the hips with a flat back, barbell close to the shins', 'Standing tall, barbell in front of the thighs'],
+    ...STANDING, view: { turn: 0.75, tilt: 0.22, box: [-92.2, -186.8, 206.7, 193.7] }, alt: ['Bent forward from the hips with the chest pushed out, barbell close to the shins', 'Standing tall, barbell in front of the thighs'],
     effort: { peak: 0.2, start: 0.9, end: 0.1 }, floor: [-60, 74], barbell: { plate: 16 },
     works: { 'Outer hamstrings': main(), 'Inner hamstrings': main(), Glutes: main(0.85), 'Lower back': help(0.8), Adductors: help(0.5), 'Inner forearm': help(0.4), 'Outer forearm': help(0.4) },
-    body: (t) => { const k = 1 - t, s = degrees(blend(1.5, 3, k)), h = degrees(blend(10, 36, k)), lean = 80 * k; return { angle: degrees(90 + lean), round: degrees(28) * Math.sin(k * Math.PI / 2), hips: [4 + 47.9 * Math.sin(s) - 45.2 * Math.sin(h), 7.7 + 47.9 * Math.cos(s) + 45.2 * Math.cos(h)], look: degrees(-0.2 * lean), legs: { ankle: [4, 7.7, 14] } }; },
+    body: braced((t) => { const k = 1 - t, s = degrees(blend(1.5, 3, k)), h = degrees(blend(10, 36, k)), lean = 80 * k; return { angle: degrees(90 + lean), round: degrees(28) * Math.sin(k * Math.PI / 2), hips: [4 + 47.9 * Math.sin(s) - 45.2 * Math.sin(h), 7.7 + 47.9 * Math.cos(s) + 45.2 * Math.cos(h)], look: degrees(-0.2 * lean), legs: { ankle: [4, 7.7, 14] } }; }),
     arms: () => ({ hang: [15.2, 25], grip: [0, 0, 1] }),
   },
   'barbell-sumo-deadlift': {
-    ...STANDING, view: { turn: -0.85, tilt: 0.25, box: [-97.2, -181.9, 214.9, 201.4] }, alt: ['Feet wide, bar on the floor, hands inside the knees, chest up, arms straight', 'Standing tall with the feet wide, barbell in front of the thighs'],
+    ...STANDING, view: { turn: -0.85, tilt: 0.25, box: [-97.4, -181.9, 215.4, 201.8] }, alt: ['Feet wide, bar on the floor, hands inside the knees, chest up, arms straight', 'Standing tall with the feet wide, barbell in front of the thighs'],
     effort: { peak: 0.25, start: 0.85, end: 0.15 }, floor: [-60, 74], barbell: { plate: 22.5 },
     works: { ...QUADS, Glutes: main(0.9), Adductors: main(0.8), ...hamstrings(0.7), 'Lower back': help(0.8), 'Upper traps': help(0.5), 'Middle traps': help(0.5), 'Inner forearm': help(0.5), 'Outer forearm': help(0.5) },
-    body: (t) => { const k = 1 - THIGHS(t), lean = blend(55, 0, TRUNK(t)); return { angle: degrees(90 + lean), hips: [blend(-5.5, -33, Math.sin(k * Math.PI / 2)), blend(97, 59.5, k)], look: degrees(-0.3 * lean), legs: { ankle: [2, 7.7, 33], out: 36 } }; },
+    body: braced((t) => { const k = 1 - THIGHS(t), lean = blend(55, 0, TRUNK(t)); return { angle: degrees(90 + lean), hips: [blend(-5.5, -33, Math.sin(k * Math.PI / 2)), blend(97, 59.5, k)], look: degrees(-0.3 * lean), legs: { ankle: [2, 7.7, 33], out: 36 } }; }, 12, 8),
     arms: () => ({ hang: [15.6, 18], grip: [0, 0, 1] }),
   },
   // Bending over, the hips go back and the bar forward, so here it moves in an arc
   'barbell-good-morning': {
-    ...STANDING, view: { turn: 0.6, tilt: 0.2, box: [-93.3, -188, 208.1, 195.1] }, alt: ['Bent forward from the hips with a flat back, barbell on the upper back', 'Standing tall, barbell on the upper back'],
+    ...STANDING, view: { turn: 0.6, tilt: 0.2, box: [-91.4, -188.3, 208.5, 195.4] }, alt: ['Bent forward from the hips with the chest pushed out, barbell on the upper back', 'Standing tall, barbell on the upper back'],
     effort: { peak: 0.2, start: 0.9, end: 0.1 }, floor: [-60, 74], barbell: { plate: 16 }, held: -1, carries: ON_BACK,
     works: { 'Outer hamstrings': main(), 'Inner hamstrings': main(), 'Lower back': main(0.9), Glutes: help(0.8), Adductors: help(0.4) },
-    body: (t) => { const k = 1 - t, b = degrees(blend(-1, 18, k)), leg = 92.75 - 2.3 * SWEEP(k); return { angle: degrees(blend(98, 170, k)), hips: [4 - Math.sin(b) * leg, 7.7 + Math.cos(b) * leg], look: degrees(-14 * k), legs: { ankle: [4, 7.7, 14] } }; },
+    body: braced((t) => { const k = 1 - t, b = degrees(blend(-1, 18, k)), leg = 92.75 - 2.3 * SWEEP(k); return { angle: degrees(blend(98, 170, k)), hips: [4 - Math.sin(b) * leg, 7.7 + Math.cos(b) * leg], look: degrees(-14 * k), legs: { ankle: [4, 7.7, 14] } }; }),
     arms: backHold,
   },
   'barbell-hip-thrust': {
@@ -743,11 +747,11 @@ export const MOVEMENTS = {
   },
   // Elbows out to the sides and the bar to the upper half of the chest, exactly straight up and down
   'barbell-rear-delt-row': {
-    ...STANDING, alt: ['Leaning far forward with a flat back, barbell hanging on straight arms, hands wide', 'Elbows out to the sides, barbell close to the chest'],
-    view: { turn: 1.1, tilt: 0.6, box: [-98.5, -169.5, 218.7, 205.1] }, barbell: { plate: 16 }, floor: [-60, 84],
-    body: () => ({ angle: degrees(160), hips: [-14, 92.6], look: degrees(-16), legs: { ankle: [4, 7.7, 14] } }),
+    ...STANDING, alt: ['Leaning far forward with the chest pushed out, barbell hanging on straight arms, hands wide', 'Elbows out to the sides, barbell close to the chest'],
+    view: { turn: 1.1, tilt: 0.6, box: [-99.6, -172.1, 221.0, 207.2] }, barbell: { plate: 16 }, floor: [-60, 84],
+    body: braced(() => ({ angle: degrees(160), hips: [-14, 92.6], look: degrees(-16), legs: { ankle: [4, 7.7, 14] } })),
     effort: RAISING, works: { 'Rear shoulders': main(), 'Middle traps': main(0.8), Infraspinatus: help(0.8), 'Teres major': help(0.5), 'Lower traps': help(0.6), 'Side shoulders': help(0.5), Lats: help(0.3), ...biceps(0.4), Brachialis: help(0.5), 'Lower back': help(0.5) },
-    arms: (t) => ({ bar: [24, 49.5 + 41 * ROW(t)], wide: 37, grip: [0, 0, 1], elbow: turn([-0.6, 0, 1], [-0.6, 0.5, 1])(t), blade: DRAWN_BACK(t) }),
+    arms: (t) => ({ bar: [24, 49.5 + 39 * ROW(t)], wide: 37, grip: [0, 0, 1], elbow: turn([-0.6, 0, 1], [-0.6, 0.5, 1])(t), blade: DRAWN_BACK(t) }),
   },
   // Lying face down on a high flat bench (a seal row), so the bar hangs free and goes exactly straight up towards the pad
   'chest-supported-barbell-row': {
@@ -1010,10 +1014,10 @@ export const MOVEMENTS = {
   },
   // On cables, for hips and core
   'cable-pull-through': {
-    ...STANDING, view: { turn: 0.33, tilt: 0.16, box: [-126, -186.4, 213.3, 199.9] }, alt: ['Facing away from a low cable, bent forward from the hips, hands holding a rope back between the thighs', 'Standing tall, hips forward, arms straight and the rope in front of the thighs'],
+    ...STANDING, view: { turn: 0.33, tilt: 0.16, box: [-125.5, -186.5, 213.5, 200] }, alt: ['Facing away from a low cable, bent forward from the hips with the chest pushed out, hands holding a rope back between the thighs', 'Standing tall, hips forward, arms straight and the rope in front of the thighs'],
     floor: [-104, 66], effort: { peak: 0.8, start: 0.45, end: 0.9 }, held: 1, machine: { kind: 'pushdown', behind: true, rope: true, x: -86, high: 176, low: 18 },
     works: { Glutes: main(), 'Outer hamstrings': main(0.75), 'Inner hamstrings': main(0.75), 'Lower back': help(0.6), Adductors: help(0.4), 'Inner forearm': help(0.3), 'Outer forearm': help(0.3) },
-    body: (t) => { const k = 1 - PULLED(t), back = degrees(15 * k), leg = 90.6 - 2.5 * k; return { angle: degrees(94 + 66 * k), round: degrees(2 + 26 * k), hips: [1 - Math.sin(back) * leg, 7.7 + Math.cos(back) * leg], look: degrees(-20 * k), legs: { ankle: [0, 7.7, 24] } }; },
+    body: braced((t) => { const k = 1 - PULLED(t), back = degrees(15 * k), leg = 90.6 - 2.5 * k; return { angle: degrees(94 + 66 * k), round: degrees(2 + 26 * k), hips: [1 - Math.sin(back) * leg, 7.7 + Math.cos(back) * leg], look: degrees(-20 * k), legs: { ankle: [0, 7.7, 24] } }; }),
     arms: (() => { const way = turn([-0.36, -0.93, 0], [0.32, -0.95, 0]), grip = turn([-0.95, 0.05, 0], [-0.97, -0.24, 0]); return (t) => { const k = PULLED(t), w = way(k); return { reach: [w[0] * 0.965, w[1] * 0.965, 7], elbow: [-1, 0, 0.7], grip: grip(k) }; }; })(),
   },
   // One leg at a time, with a strap round the ankle
@@ -1065,10 +1069,10 @@ export const MOVEMENTS = {
   },
   // Straddling a lever that turns behind him, with round weights beyond the handles
   'machine-t-bar-row': {
-    ...STANDING, view: { turn: 0.7, tilt: 0.3, box: [-138.8, -153.2, 210.2, 197] }, alt: ['Standing astride a long lever, leaning forward with the chest pushed out, arms straight down to its handles', 'Handles pulled up to the stomach, elbows drawn back past the body, back in the same place'],
+    ...STANDING, view: { turn: 0.7, tilt: 0.3, box: [-138.8, -152.7, 210.2, 197] }, alt: ['Standing astride a long lever, leaning forward with the chest pushed out, arms straight down to its handles', 'Handles pulled up to the stomach, elbows drawn back past the body, back in the same place'],
     floor: [-168, 84], effort: RAISING, machine: { kind: 'tBar', pivot: T_PIVOT, wide: 22 },
     works: { ...ROWING, 'Lower back': help(0.8) },
-    body: () => ({ angle: degrees(140), round: degrees(-13), hips: [-27, 88.5], look: degrees(-20), legs: { ankle: [2, 7.7, 21] } }),
+    body: () => ({ angle: degrees(140), round: degrees(-17), hips: [-27, 88.5], look: degrees(-20), legs: { ankle: [2, 7.7, 21] } }),
     arms: (t) => ({ bar: T_PATH(FROM_STRAIGHT(t)), wide: 22, grip: [0, 0, 1], elbow: turn([-0.3, 0, 1], [-1, 0.4, 0.55])(t), blade: DRAWN_BACK(t) }),
   },
   // The bar of a Smith machine slides on two upright rails, so it can only go straight up and down
@@ -1084,10 +1088,12 @@ export const MOVEMENTS = {
     works: { ...UPPER_CHEST, 'Front shoulders': help(1), ...triceps(0.5) }, angle: degrees(30),
     arms: barPress([-30, 92.8], [-30, 141.3], 38, [0.04, -1.23, 0.48], [0.22, 0.07, 1.25], [0.81, 0.43]),
   },
+  // Hips upright, chest lifted and head back, so the bar comes down past the face to the base of the neck, over the shoulders. The elbows stay under the hands (Ham's video).
   'smith-shoulder-press': {
-    ...SEATED, angle: degrees(68), view: { turn: -1.23, tilt: 0.24, box: [-128.1, -217.7, 255.2, 239.2] }, alt: ['Leaning back a little on a bench inside a Smith machine, bar in front of the neck, level with the collarbones', 'Arms straight overhead, the bar pushed straight up its rails, just in front of the face'],
-    effort: PRESSING, barbell: { plate: 16 }, machine: { kind: 'smith', stop: 95 }, look: degrees(-8),
-    works: OVERHEAD, arms: barPress([-1.5, 108.5], [-1.5, 162], 30, [0.4, -1.2, 0.9], [1.4, -0.44, 1.46], [0.9, 0.45]),
+    ...SEATED, angle: degrees(71), view: { turn: -1.23, tilt: 0.24, box: [-128.7, -218, 255.5, 239.5] }, alt: ['Sitting against an almost upright bench inside a Smith machine, chest lifted, bar close to the base of the neck', 'Arms straight overhead, the bar pushed straight up its rails, just in front of the face'],
+    effort: PRESSING, barbell: { plate: 16 }, machine: { kind: 'smith', stop: 96.5 },
+    works: OVERHEAD, body: () => ({ angle: degrees(67), round: degrees(-18), look: degrees(-14) }),
+    arms: barPress([-2.5, 110], [-2.5, 163], 35, [0.22, -0.97, 0.56], [0.51, 0.13, 1.37], [0.9, 0.45]),
   },
   'smith-squat': {
     ...STANDING, alt: ['Hips below the knees in a Smith machine, bar across the upper back, feet a little in front of the bar', 'Standing tall, the bar pushed straight up its rails'],
