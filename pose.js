@@ -59,10 +59,14 @@ const over = (from, to, middle, round) => {
 // Of the shoulder, in centimetres: how round the joint is, and how long the side part is with the arm hanging and at shoulder height
 const UP = [degrees(70), degrees(155)];
 const ROUND = 4.5, HANGING = 13.2, RAISED = 6.1;
+// The chest and the upper back between the breastbone or the spine and the top of the arm: at ease, at their shortest and at their longest. Standing,
+// his chest is a little shorter than halfway between the arms right back and the hands together in front (chestlen.mjs measures every exercise).
+const BREAST = { from: [-53, 11, 2], ease: 21.8, short: 18.7, long: 26 }, SPINE = { from: [-56, -9, 2], ease: 22, short: 18, long: 27 };
 const LATS = [35, 32, 43]; // The lats relaxed, with the elbow drawn right back, and with the arm overhead
 // Leaning forward from the hips, the hollow of the lower back flattens by up to 33 degrees (deadlifts, see README), so the hips tip less
 // than the chest. The spine shares it, mostly the lower back.
 const LEAN = degrees(28), SHARE = [0.15, 0.5, 0.8, 0.95, 1];
+const IDLE = 0.25; // A muscle that is short but not working is only this full; one that works goes from half full to full with its effort
 const HIP = 1.5, REST = degrees(45), BENT = degrees(125); // How far the elbow is bent when the arm muscles are relaxed, and when the biceps is shortest
 export const PAD = 45, BACK = 8.6; // Height of a flat bench, and from the middle of the hip joint to the bench under it
 export function pose(skeleton, movement, t, way = heldWay(skeleton, movement)) {
@@ -224,14 +228,20 @@ export function pose(skeleton, movement, t, way = heldWay(skeleton, movement)) {
     // volume: the shoulder parts by their length, and the arm by the elbow (biceps short when it bends, triceps when it straightens).
     // One that does the work bunches up further than one that is only shortened.
     const soft = (v) => v * (1.5 - 0.5 * v * v), works = (name) => (side === 'R' || !movement.oneSided) && Object.keys(movement.works).some((muscle) => muscle.startsWith(name));
-    const state = (v, name, idle) => (v > 0 ? soft(Math.min(1, v)) * (works(name) ? 0.6 + 0.4 * now : idle) : soft(Math.max(-1, v)));
+    const state = (v, name, idle) => (v > 0 ? soft(Math.min(1, v)) * (works(name) ? 0.5 + 0.5 * now : idle) : soft(Math.max(-1, v)));
     const bent = Math.acos(clamp(dot(upper, fore), -1, 1)), short = bent < REST ? bent / REST - 1 : (bent - REST) / (BENT - REST);
     const parts = lengths[side].map((long) => (long < HANGING ? (HANGING - long) / (HANGING - RAISED) : (HANGING - long) / 2));
     // The lats run from the lower back to the top of the upper arm, so they are longest with the arm forward or overhead
     const low = add(places[index.spine02], apply(turns[index.spine02], sub([-26, -8, 6 * z], rest('spine02')))), pin = add(shoulder, apply(swung, scale(wayRest, 0.2)));
     const latLong = Math.hypot(...sub(pin, low)), latShort = (LATS[0] - latLong) / (latLong < LATS[0] ? LATS[0] - LATS[1] : LATS[2] - LATS[0]);
     lengths[side].lats = latLong; const lats = works('Lats') ? state(latShort, 'Lats', 0) : 0;
-    flex.set([state(short, 'Biceps', 0.35), state(-short, 'Triceps', 0.35), movement.wrists ? 1.3 * t - 0.3 : state(short, 'Outer forearm', 0.35), ...parts.map((v, i) => state(v, ['Front', 'Side', 'Rear'][i] + ' shoulders', 0.6)), ...['chest', 'back'].map((part) => bunching[part] * (side === 'R' || !movement.oneSided) * t * t * (3 - 2 * t) * (part === 'chest' ? 1 - long : 1) - (part === 'chest' ? long : 0)), lats, 0, arm.palm ? 3 : 0, clamp((blade.up || 0) / 20, 0, 1)], side === 'R' ? 0 : 12);
+    // The chest and upper back: their length sets the shape, and the work they do adds to it, so a squeeze looks fuller than arms that just hang
+    const [chested, backed] = [[BREAST, 'chest'], [SPINE, 'back']].map(([{ from, ease: calm, short: least, long: most }, part]) => {
+      const far = Math.hypot(...sub(pin, add(places[index.spine01], apply(turns[index.spine01], sub([from[0], from[1], from[2] * z], rest('spine01')))))), v = far < calm ? (calm - far) / (calm - least) : (calm - far) / (most - calm);
+      const work = side === 'R' || !movement.oneSided ? bunching[part] : 0;
+      return clamp(soft(clamp(v, -1, 1)) * (v < 0 ? 1 : IDLE + (0.6 - IDLE) * work) + 0.6 * now * work, -1, 1);
+    });
+    flex.set([state(short, 'Biceps', IDLE), state(-short, 'Triceps', IDLE), movement.wrists ? 1.3 * t - 0.3 : state(short, 'Outer forearm', IDLE), ...parts.map((v, i) => state(v, ['Front', 'Side', 'Rear'][i] + ' shoulders', 0.6)), chested * (1 - long) - long, backed, lats, 0, arm.palm ? 3 * (arm.open ?? 1) : 0, clamp((blade.up || 0) / 20, 0, 1)], side === 'R' ? 0 : 12);
     const elbow = add(shoulder, apply(upperArm, wayRest)), lower = times(frame(fore, hinge), back(frame(foreRest, hingeRest)));
     const wrist = add(elbow, apply(lower, foreRest));
     // The hand closes round the handle, and the forearm twists only as far as it needs to

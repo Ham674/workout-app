@@ -1,29 +1,29 @@
 // Keeps a full copy of the app on the phone so it works in airplane mode.
 // Run tests/stamp.js whenever any file changes: it sets the version everywhere.
-const VERSION = '1.57.0';
+const VERSION = '1.58.0';
 const PREFIX = 'workout-app-';
 const CACHE = PREFIX + VERSION;
 // Every file with its fingerprint. tests/stamp.js fills this in. If GitHub hands out an older copy of any
 // file just after publishing, the update is not installed, and the phone tries again the next time it opens.
 const FILES = {
-  './': 'sha256-ojFDSYlODIai025wAcKCkSqcDUYn9ZitxhGwcM/vieQ=',
-  'app.js': 'sha256-kuqI+DHXcsEWlVW3M9KTgf4ie9Pt1MJMb7iJeaLFdLU=',
+  './': 'sha256-dzauwTqadvEFdOY0pFfWiX3pJy1mUZCAAKTKbUFSeYA=',
+  'app.js': 'sha256-xpF7s63w4WrdNmS7GE+vPdarKYdnIFhWVlAQBzKNohU=',
   'body-view.js': 'sha256-j7V6Kock8nt7HF5Aaa9dAzDLufIPh/8w4KIxXC1ndPQ=',
-  'body3d.js': 'sha256-tMihn2SDKSbg4V74L4kFETUFy9vVTa1pQ3F1XnjknCI=',
+  'body3d.js': 'sha256-RWbcOuCyd14X3wJUztIM0NPPyV1ZTtoap1WWaY8giTE=',
   'device.js': 'sha256-Ol7xOUtNTz/Vy/sIOiAJ4p6U/CG78g833q6Zu1ToJlg=',
   'exercises.js': 'sha256-6rKKyeyjfIoV5WAZSJOL/R8DBwTGxQ08+1zEKx2mjy8=',
   'figure3d.js': 'sha256-WwGKXrltx0VSToBNtHJeLorlKTn43pLH0tFHYGFoiPo=',
   'icon-180.png': 'sha256-oH1VqOCkS57cljQOL63rYbKL1HMUDroYzZLIwsphsSg=',
   'icon-192.png': 'sha256-x3sENJwDavpTHfvX4UbGgqnreIbMfuxhHZqluUZXZe4=',
   'icon-512.png': 'sha256-zyHdoHj/fseEfeecVFcnC8849ifFix1LR9gmMXDdA/U=',
-  'index.html': 'sha256-ojFDSYlODIai025wAcKCkSqcDUYn9ZitxhGwcM/vieQ=',
+  'index.html': 'sha256-dzauwTqadvEFdOY0pFfWiX3pJy1mUZCAAKTKbUFSeYA=',
   'language.js': 'sha256-RA150AE/ruWpWciCNnX2l3w6V5sDIC0kb//dYn6knYU=',
   'library.js': 'sha256-eGwBX7ixcbtfbReMg3woZe8Xl99KFmKrYJTALOxA0cs=',
   'manifest.webmanifest': 'sha256-Od1f1iYNqsdWfKoVp7pFOqmeW3kaK5+3QtxOHHdyP70=',
   'model.js': 'sha256-VUrT1dp6auLbDDXRuZLKF7HhYuAJDEemWBeoyBQdwxQ=',
-  'movements.js': 'sha256-fV+WY1AdINmOYR+tDsDfy0qzekTs21o9abvlK+O7Deo=',
-  'muscle-map.js': 'sha256-bqWQBrmvKCHiLSsqLejJ9G3XOAAYAfrj5ymG+L56ZBE=',
-  'pose.js': 'sha256-JrhXaD+NmnGJ/D6NiWKJacLIwtEuLGSGFgzCi8DPEr0=',
+  'movements.js': 'sha256-xBAlEm5E7MuxsfqGEF8ydZLKGG9+mYQodSwH5zFfTYQ=',
+  'muscle-map.js': 'sha256-cIZ8RtTw6cnBTLzWrx00wSeeK5A4jyxTDE7CFFNqfCE=',
+  'pose.js': 'sha256-a0pdP02JKr8BrVwjGXCtf2PTidRSLuzsNAY2FLbGxWE=',
   'props.js': 'sha256-rnOMskHx59zu7ulb1WU79pX456ew6pL77bkG66kUl24=',
   'recovery.js': 'sha256-Q/5SyOCtGCsetakyV2Q/iXK5FMHAjTHzSCYY7L3aO9o=',
   'reorder.js': 'sha256-6huFEVKAXG9nXpNpa8aadpmgKX+7wvMEWaCL9mMz5HQ=',

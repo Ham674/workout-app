@@ -399,14 +399,14 @@ export const MOVEMENTS = {
     effort: RAISING, held: 1,
     works: { 'Biceps, outer': main(), 'Biceps, inner': main(), Brachialis: help(0.9), 'Outer forearm': help(0.7), 'Front shoulders': help(0.35) },
     // Only the elbows bend: the upper arms stay by the sides. The palms start facing in and turn a full quarter as the dumbbells rise.
-    arms: curl([-0.02, -0.97, 0.21], [0.125, -0.055], 9, 149, TURNING),
+    arms: curl([-0.02, -0.97, 0.21], [0.137, -0.043], 9, 149, TURNING),
   },
   // Curls. The upper arm stays still in all of them; what differs is where it points and which way the palm faces.
   'dumbbell-hammer-curl': {
     ...STANDING, view: { turn: -0.5, tilt: 0.14, box: [-54, -188, 128, 121.3], close: true }, alt: ['Standing, arms straight at the sides, palms facing the body', 'Elbows bent, dumbbells upright in front of the shoulders, palms facing each other'],
     effort: RAISING,
     works: { Brachialis: main(), 'Biceps, outer': main(0.85), 'Biceps, inner': main(0.85), 'Outer forearm': help(1), 'Front shoulders': help(0.4) },
-    held: 1, arms: curl([-0.02, -0.97, 0.21], [0.125, -0.055], 9, 147, PALMS_IN),
+    held: 1, arms: curl([-0.02, -0.97, 0.21], [0.137, -0.043], 9, 147, PALMS_IN),
   },
   'incline-dumbbell-curl': {
     view: { turn: -0.8, tilt: 0.3, box: [-100, -152, 200, 187] }, alt: ['Leaning back on a raised bench, arms hanging straight down behind the body, palms facing in', 'Elbows bent, dumbbells in front of the shoulders, palms facing the shoulders, upper arms still hanging down'],
