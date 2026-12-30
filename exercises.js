@@ -1216,10 +1216,10 @@ export const EXERCISES = {
     main: 'lats, middle traps', helping: 'teres major, infraspinatus, rear delts, lower traps, biceps, erectors, forearms', ends: ['Down', 'Up'],
     steps: [
       'Put the weight on the end of the bar. Stand astride it, feet a bit wider than your hips, and take the handles with your palms facing back.',
-      'Bend your knees a little and lean forward from your hips to about 45 degrees, with a flat back. Lift the bar until your arms hang straight.',
+      'Bend your knees and lean forward from your hips to about 45 degrees. Push your chest out so your lower back curves in a little. Lift the bar with straight arms.',
       'Breathe out and pull the handles to your stomach, elbows back past your body. Squeeze your shoulder blades together.',
       'Breathe in and lower slowly until your arms are straight.',
-      'Your back stays flat and still. If you have to jerk or stand up to lift it, use less weight. Some machines have a chest pad to lean on.',
+      'Keep your chest out for the whole set. Never let your back round, as that can injure it. If you can’t hold it, or have to jerk the bar up, use less weight.',
     ],
   },
   'smith-bench-press': {
@@ -1248,10 +1248,10 @@ export const EXERCISES = {
     name: 'Smith machine shoulder press', equipment: 'Smith machine', muscles: ['Shoulders', 'Triceps', 'Traps', 'Chest'],
     main: 'front and side delts', helping: 'triceps, upper traps, upper pecs, serratus (side of the ribs)', ends: ['Down', 'Up'],
     steps: [
-      'Lean the back of the bench slightly back, so your head is out of the bar’s way. Set the safety stops just below the top of your chest, to catch the bar if you get stuck.',
+      'Lean the back of the bench slightly back, so your head is out of the bar’s way. Set the safety stops just below your collarbones, to catch the bar if you get stuck.',
       'Sit with your back against the bench and your feet flat. Grip just outside your shoulders, thumbs wrapped round the bar.',
       'Push the bar up a little and turn it to free its hooks. Start with your arms straight.',
-      'Breathe in and lower it slowly until it touches the top of your chest, just below your collarbones. Breathe out and press up, without arching your lower back.',
+      'Breathe in and lower it slowly until it’s level with your collarbones, close to your neck. Breathe out and press up, without arching your lower back.',
       'To finish, turn the bar until its hooks catch. Count only the plates you add, as these bars differ in weight.',
     ],
   },

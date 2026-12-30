@@ -272,7 +272,7 @@ const CHOP = pace(0.8, 0.8), TURNED = 44, chopping = (() => { const grip = turn(
   };
 })();
 // The lever of a T-bar row turns on a pivot near the floor, well behind him
-const T_PIVOT = [-150, 10], T_PATH = (k) => { const r = Math.hypot(15 - T_PIVOT[0], 51 - T_PIVOT[1]), a = Math.atan2(51 - T_PIVOT[1], 15 - T_PIVOT[0]), b = Math.asin((85 - T_PIVOT[1]) / r), c = blend(a, b, k); return [T_PIVOT[0] + r * Math.cos(c), T_PIVOT[1] + r * Math.sin(c)]; };
+const T_PIVOT = [-150, 10], T_PATH = (k) => { const r = Math.hypot(17 - T_PIVOT[0], 49 - T_PIVOT[1]), a = Math.atan2(49 - T_PIVOT[1], 17 - T_PIVOT[0]), b = Math.asin((85 - T_PIVOT[1]) / r), c = blend(a, b, k); return [T_PIVOT[0] + r * Math.cos(c), T_PIVOT[1] + r * Math.sin(c)]; };
 // A squat in a Smith machine: the feet are further forward than under a free bar, so the back stays more upright
 const smithSquat = (t) => { const free = squat(92, 22, 14, 17, -14)(t); return { ...free, over: 0, hips: [free.hips[0], free.hips[1] - 1.2], legs: { ...free.legs, ankle: [13, 7.7, 17] } }; };
 
@@ -1065,11 +1065,11 @@ export const MOVEMENTS = {
   },
   // Straddling a lever that turns behind him, with round weights beyond the handles
   'machine-t-bar-row': {
-    ...STANDING, view: { turn: 0.7, tilt: 0.3, box: [-138.8, -152.9, 210.2, 197] }, alt: ['Standing astride a long lever, leaning forward with a flat back, arms straight down to its handles', 'Handles pulled up to the stomach, elbows drawn back past the body, back in the same place'],
+    ...STANDING, view: { turn: 0.7, tilt: 0.3, box: [-138.8, -153.2, 210.2, 197] }, alt: ['Standing astride a long lever, leaning forward with the chest pushed out, arms straight down to its handles', 'Handles pulled up to the stomach, elbows drawn back past the body, back in the same place'],
     floor: [-168, 84], effort: RAISING, machine: { kind: 'tBar', pivot: T_PIVOT, wide: 22 },
     works: { ...ROWING, 'Lower back': help(0.8) },
-    body: () => ({ angle: degrees(146), hips: [-27, 88.5], look: degrees(-20), legs: { ankle: [2, 7.7, 21] } }),
-    arms: (t) => ({ bar: T_PATH(ROW(t)), wide: 22, grip: [0, 0, 1], elbow: turn([-0.3, 0, 1], [-1, 0.4, 0.55])(t), blade: DRAWN_BACK(t) }),
+    body: () => ({ angle: degrees(140), round: degrees(-13), hips: [-27, 88.5], look: degrees(-20), legs: { ankle: [2, 7.7, 21] } }),
+    arms: (t) => ({ bar: T_PATH(FROM_STRAIGHT(t)), wide: 22, grip: [0, 0, 1], elbow: turn([-0.3, 0, 1], [-1, 0.4, 0.55])(t), blade: DRAWN_BACK(t) }),
   },
   // The bar of a Smith machine slides on two upright rails, so it can only go straight up and down
   'smith-bench-press': {
@@ -1085,9 +1085,9 @@ export const MOVEMENTS = {
     arms: barPress([-30, 92.8], [-30, 141.3], 38, [0.04, -1.23, 0.48], [0.22, 0.07, 1.25], [0.81, 0.43]),
   },
   'smith-shoulder-press': {
-    ...SEATED, angle: degrees(68), view: { turn: -1.23, tilt: 0.24, box: [-126.2, -216.7, 254.2, 238.3] }, alt: ['Leaning back a little on a bench inside a Smith machine, bar at the top of the chest', 'Arms straight overhead, the bar pushed straight up its rails, just in front of the face'],
-    effort: PRESSING, barbell: { plate: 16 }, machine: { kind: 'smith', stop: 88 }, look: degrees(-8),
-    works: OVERHEAD, arms: barPress([2.8, 102], [2.8, 160.5], 30, [0.4, -1.2, 0.9], [1.4, -0.44, 1.46], [0.9, 0.45]),
+    ...SEATED, angle: degrees(68), view: { turn: -1.23, tilt: 0.24, box: [-128.1, -217.7, 255.2, 239.2] }, alt: ['Leaning back a little on a bench inside a Smith machine, bar in front of the neck, level with the collarbones', 'Arms straight overhead, the bar pushed straight up its rails, just in front of the face'],
+    effort: PRESSING, barbell: { plate: 16 }, machine: { kind: 'smith', stop: 95 }, look: degrees(-8),
+    works: OVERHEAD, arms: barPress([-1.5, 108.5], [-1.5, 162], 30, [0.4, -1.2, 0.9], [1.4, -0.44, 1.46], [0.9, 0.45]),
   },
   'smith-squat': {
     ...STANDING, alt: ['Hips below the knees in a Smith machine, bar across the upper back, feet a little in front of the bar', 'Standing tall, the bar pushed straight up its rails'],

@@ -17,7 +17,7 @@ import { bodyView } from './body-view.js';
 import { keepScreenOn, readySound, ringAlarm, stopAlarm } from './device.js';
 import { AT_BOTTOM, LIBRARY, loadFigure, musclePicture, paintFigure, spinToSee, positionAt, readyMade, recoveryMap, tiredness, shapeOf, showStill } from './library.js';
 
-const APP_VERSION = '1.59.0'; // Set by tests/stamp.js.
+const APP_VERSION = '1.60.0'; // Set by tests/stamp.js.
 const app = document.getElementById('app');
 const sheet = document.getElementById('sheet');
 const toastBox = document.getElementById('toast');
@@ -1612,9 +1612,11 @@ function searchableList(rowFor, chosen = noFilters()) {
     if (narrowed) list.append(button(t('clearFilters'), () => { chosen.areas.clear(); chosen.equipment.clear(); fill(); }, 'wide'));
   };
   fill();
-  const search = h('input', { class: 'search', type: 'search', placeholder: t('search'), 'aria-label': t('searchExercises'), autocomplete: 'off',
-    oninput: (e) => { words = e.target.value.toLowerCase().split(/\s+/).filter(Boolean); fill(); } });
-  return [filtering && search, rows, list];
+  const typed = () => { words = search.value.toLowerCase().split(/\s+/).filter(Boolean); clear.hidden = !search.value; fill(); };
+  const search = h('input', { class: 'search', type: 'search', placeholder: t('search'), 'aria-label': t('searchExercises'), autocomplete: 'off', oninput: typed });
+  // Empties the box in one tap. The box stays the one being typed in, so that the keyboard doesn't go away.
+  const clear = h('button', { type: 'button', class: 'clear', hidden: true, 'aria-label': t('clearSearch'), onpointerdown: (e) => e.preventDefault(), onclick: () => { search.value = ''; typed(); search.focus(); } }, '✕');
+  return [filtering && h('div', { class: 'searching' }, search, clear), rows, list];
 }
 
 // The ones like `exercise`, closest first and other equipment before the same, until the button above them is turned off.

@@ -470,6 +470,7 @@ export const TEXT = {
   noExercises: 'No exercises yet.',
   search: 'Search',
   searchExercises: 'Search exercises',
+  clearSearch: 'Clear the search',
   filterAreas: 'Body areas',
   filterEquipment: 'Equipment',
   clearFilters: 'Clear filters',
