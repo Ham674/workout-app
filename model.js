@@ -136,7 +136,7 @@ export function lastTime(sessions, exerciseId, label) {
       if (item.exerciseId !== exerciseId || item.label !== label || item.other) continue;
       const sets = item.sets.filter(isLogged);
       // A session with only warm-ups ticked leaves the one before it as last time.
-      if (sets.some((s) => s.type !== 'warmup')) return { date: session.date, sets, ...(item.find && { find: item.find }) };
+      if (sets.some((s) => s.type !== 'warmup')) return { date: session.date, sets, ...(item.find && { find: item.find }), ...(item.build && { build: item.build }) };
     }
   }
   return null;
@@ -207,6 +207,8 @@ const STEPS = {
 export const usualStep = (equipment) => (Object.hasOwn(STEPS[unit], equipment) ? STEPS[unit][equipment] : STEPS[unit].usual);
 export const stepField = () => (unit === 'lb' ? 'stepLb' : 'step'); // Where an exercise keeps its own step.
 export const stepOf = (exercise) => exercise[stepField()] || usualStep(exercise.equipment);
+// A usual step can be half as much again for light dumbbells, and most gyms have those in single kilos.
+const fineStep = (now, step) => (unit === 'kg' && step === STEPS.kg.Dumbbell && step > now * 0.3 ? 1 : step);
 
 // Labels with a rule get suggestions and the others don't, until switched for one exercise.
 export const suggestsFor = (exercise, label) => hasRule(label) !== (exercise.switched || []).includes(label);
@@ -231,7 +233,8 @@ export function suggest(last, sets, step, rule = ruleNow(), quick = false) {
   const to = (change, position, direction) => ({ change, reps, aim: rule.aim, position, from: weights[position], weight: moveWeight(weights[position], step, direction) });
   if (last.find) {
     const [weight] = weights;
-    if (reps < rule.downBelow && inUnit(weight).value > step) return { change: 'level', reps, aim: rule.aim, weights: weights.map((w) => moveWeight(w, step, -1)) };
+    const fine = fineStep(inUnit(weight).value, step);
+    if (reps < rule.downBelow && inUnit(weight).value > fine) return { change: 'level', reps, aim: rule.aim, weights: weights.map((w) => moveWeight(w, fine, -1)) };
     // The first weights are cautious, so a lot of reps may move them further than usual.
     const faster = quickWeights(weights, reps, step, rule, { most: 0.25, over: 13 });
     if (faster?.change === 'every') return { ...faster, reps, aim: rule.aim };
@@ -241,7 +244,8 @@ export function suggest(last, sets, step, rule = ruleNow(), quick = false) {
     const faster = quickWeights(weights, reps, step, rule);
     if (faster) return { ...faster, reps, aim: rule.aim };
   }
-  if (reps < rule.downBelow) return inUnit(weights[end]).value > step ? to('down', end, -1) : same;
+  const fine = fineStep(inUnit(weights[end]).value, step);
+  if (reps < rule.downBelow) return inUnit(weights[end]).value > fine ? { ...to('down', end, -1), weight: moveWeight(weights[end], fine, -1) } : same;
   if (reps < rule.upFrom) return same;
   return to('up', nextUp(weights), 1);
 }
@@ -274,7 +278,7 @@ export const DRAWN_BODIES = ['male'];
 // Beginner help: { on, since, done } in meta 'beginner'. `done` has the tips put away. `ask` is there until the question is answered.
 const BEGINNER_LABEL = 'Build muscle';
 let beginner = null;
-export const TIPS = ['words', 'breathing', 'form', 'gains', 'settled', 'guide']; // 'guide' is the guided first exercise (see guidedItem in app.js).
+export const TIPS = ['words', 'breathing', 'form', 'gains', 'settled', 'timer', 'guide']; // 'guide' is the guided first exercise (see guidedItem in app.js).
 export const isBeginner = (value) => Boolean(value) && (value.ask === true || (typeof value.on === 'boolean' && !Number.isNaN(Date.parse(value.since)) && Array.isArray(value.done) && value.done.every((tip) => TIPS.includes(tip))));
 export function useBeginner(value) { beginner = isBeginner(value) && value.on ? value : null; }
 export const beginnerNow = () => beginner;
@@ -328,9 +332,9 @@ export function settled(sessions, exercise) {
 export function nextTry(sets, step, aim = RULES[BEGINNER_LABEL].early) {
   const set = sets.at(-1);
   const { weight, reps, feel, judged } = set;
-  const more = { change: 'more', weight, reps: Math.min(MOST_REPS, reps + 3) }, fewer = { change: 'fewer', weight, reps: judged ? reps : Math.max(1, reps - 3) };
+  const more = { change: 'more', weight, reps: Math.min(MOST_REPS, reps + 3) }, fewer = { change: 'fewer', weight, reps: Math.max(1, judged ? reps : reps - 3) };
   if (!feel || feel === 'right') return { change: 'right', weight };
-  const now = weight ? inUnit(weight).value : 0;
+  const now = weight ? inUnit(weight).value : 0, small = fineStep(now, step);
   // Where the reps gave the answer, they also say how far to go.
   const fits = judged && oneRepMax(now, Math.min(reps, aim * 2.5)) * shareFor(aim + START_SPARE);
   const others = sets.slice(0, -1).filter((s) => s.weight);
@@ -339,23 +343,23 @@ export function nextTry(sets, step, aim = RULES[BEGINNER_LABEL].early) {
     if (!now || set.none || others.at(-1)?.feel === 'easy' && others.at(-1).weight >= weight) return more;
     const tooHard = Math.min(...others.filter((s) => s.feel === 'hard').map((s) => s.weight));
     // The first set nearly always feels easy, as nobody is tired yet, so it only moves a little.
-    // A usual step can be half as much again for light dumbbells, and most gyms have those in single kilos.
-    const small = unit === 'kg' && step === STEPS.kg.Dumbbell && step > now * 0.3 ? 1 : step;
     const next = [Math.max(1, judged ? Math.round((fits - now) / small) : sets.length > 1 ? Math.round(now * 0.3 / small) : Math.floor(now * 0.1 / small + 1e-6)), 1].map((steps) => raise(weight, small, steps)).find((w) => w < tooHard - 1e-6);
     return next ? { change: 'up', weight: next } : more;
   }
-  if (now <= step || set.none) return fewer;
+  if (now <= small || set.none) return fewer;
   const easy = judged ? 0 : Math.max(0, ...others.filter((s) => s.feel === 'easy' && s.weight < weight).map((s) => s.weight));
   let next = weight;
-  for (let i = Math.max(1, Math.round((judged ? now - fits : now * 0.15) / step)); i > 0 && inUnit(next).value > step; i--) next = moveWeight(next, step, -1);
+  for (let i = Math.max(1, Math.round((judged ? now - fits : now * 0.15) / small)); i > 0 && inUnit(next).value > small; i--) next = moveWeight(next, small, -1);
   return { change: 'down', weight: Math.max(easy, next) };
 }
 
 // The same, going by the weights this gym has: one they picked instead (set.chose), or else not one they said isn't there.
 export function nextStep(sets, exercise, aim) {
   const set = sets.at(-1), next = nextTry(sets, stepOf(exercise), aim);
-  if (!['up', 'down'].includes(next.change)) return next;
-  if (set.chose) return { change: next.change, weight: set.chose, over: set.over, ...(next.change === 'down' && set.over && { reps: Math.max(1, aim - 3) }) };
+  // They may also have found something lighter where the app knew of nothing.
+  const change = next.change === 'fewer' && set.chose ? 'down' : next.change;
+  if (!['up', 'down'].includes(change)) return next;
+  if (set.chose) return { change, weight: set.chose, over: set.over, ...(change === 'down' && set.over && { reps: Math.max(1, aim - 3) }) };
   const weight = instead(exercise, next.weight, set.weight);
   return weight === set.weight ? { ...nextTry([...sets.slice(0, -1), { ...set, none: true }], stepOf(exercise), aim), none: true } : { change: next.change, weight };
 }
@@ -420,6 +424,8 @@ const JUDGED = { short: 0.3, over: 1.5, warmup: 0.5 };
 export function judge(sets, aim) {
   const set = sets.at(-1);
   delete set.judged;
+  // Not one rep: that is too heavy, whatever filled it in.
+  if (set.reps === 0) { Object.assign(set, { feel: 'hard', judged: true }); return; }
   if (!set.typed?.reps || !set.weight) return;
   const short = set.type === 'warmup' ? Math.floor(WARMUP_REPS.beginner * JUDGED.warmup) : aim - Math.max(1, Math.round(aim * JUDGED.short)) - (sets.length > 2 ? 1 : 0);
   const feel = set.reps <= short ? 'hard' : set.type !== 'warmup' && set.reps >= aim * JUDGED.over ? 'easy' : null;
@@ -482,7 +488,7 @@ export function learnWeights(sessions, exercises) {
     const normal = item.sets.filter((s) => s.type === 'normal');
     if (!exercise || item.label !== BEGINNER_LABEL || (!session.finishedAt && normal.some((s) => !s.done))) continue;
     const last = normal.filter(isLogged).at(-1);
-    if (!last?.weight || last.feel === 'hard') continue;
+    if (!last?.weight || !last.reps || last.feel === 'hard') continue;
     known.delete(item.exerciseId);
     const rule = RULES[BEGINNER_LABEL];
     const working = oneRepMax(last.weight, Math.min(last.reps, rule.aim)) * shareFor(rule.aim + START_SPARE);
@@ -523,8 +529,13 @@ export function warmupWeight(exercise) {
   if (unit === 'kg') return kg === usual ? kg : Math.max(1, kg < 10 ? Math.floor(kg + 0.25) : Math.floor(kg / usualStep(equipment)) * usualStep(equipment));
   return toKg(Math.max(kg < 2 ? 2 : 5, Math.floor(kg / KG_IN.lb / 5 + 1e-6) * 5));
 }
-// The first main set after a warm-up that felt right: up by a fifth at most, as it has to last for every set. Often that's the same weight.
-export const firstWeight = (warmup, step) => raise(warmup, step, Math.floor((inUnit(warmup).value * 0.2) / step + 1e-6));
+// The first main set after a warm-up that felt right: up by a fifth at most, as it has to last for every set. Often that's the same weight,
+// but light dumbbells go up by a kilo, or the main sets would be less work than the warm-up.
+export function firstWeight(warmup, step) {
+  const now = inUnit(warmup).value, steps = Math.floor((now * 0.2) / step + 1e-6);
+  if (!steps && unit === 'kg' && step === STEPS.kg.Dumbbell && now >= 2) return raise(warmup, 1, 1);
+  return raise(warmup, step, steps);
+}
 const WARMUP_REPS = { usual: 10, beginner: 15 };
 
 // What follows a warm-up, going by how it felt: the next warm-up and the first main set. `sets` are the finished warm-ups.
@@ -561,6 +572,8 @@ export function addHeavier(item, exercise) {
 // Warm-ups are worked out from today's main weight, whatever last time's were, unless that is switched off (meta 'warmups').
 // They climb evenly between these shares of it. Sources: the note on 1.30.0 in tests/README.md.
 const WARMUP_SHARES = { only: 0.55, first: 0.4, second: 0.6, last: 0.75 };
+// Under this many kilos a dumbbell's shares round to weights too light to warm anything up, so they start at half and round to the nearest.
+const LIGHT_DUMBBELL = 10, LIGHT_SHARES = { first: 0.5, second: 0.7 };
 let moves = true;
 export function useWarmups(on) { moves = on !== false; }
 export const warmupsMove = () => moves;
@@ -573,9 +586,12 @@ export function fillWarmups(sets, exercise, main, only = null) {
   sets.filter((s) => s.type === 'warmup').forEach((set, i, all) => {
     if (set.done || (only && set !== only)) return;
     const share = all.length === 1 ? single : first + ((all.length === 2 ? second : last) - first) * (i / (all.length - 1));
-    if (!set.typed?.weight) Object.assign(set, { weight: Math.min(main, instead(exercise, lighter(main, share, exercise))), worked: true });
+    const light = unit === 'kg' && exercise.equipment === 'Dumbbell' && inUnit(main).value <= LIGHT_DUMBBELL && all.length === 2;
+    const part = light ? toKg(Math.max(1, Math.round(inUnit(main).value * (i ? LIGHT_SHARES.second : LIGHT_SHARES.first)))) : lighter(main, share, exercise);
+    if (!set.typed?.weight) Object.assign(set, { weight: Math.min(main, instead(exercise, part)), worked: true });
     if (!beginner || set.typed?.reps) return;
-    set.reps = share < 0.5 ? WARMUP_REPS.beginner : share < 0.7 ? WARMUP_REPS.usual : 5;
+    // The lightest there is may be the main weight itself, and then a long warm-up would be harder than the sets.
+    set.reps = set.weight >= main - 1e-6 ? 5 : share < 0.5 ? WARMUP_REPS.beginner : share < 0.7 ? WARMUP_REPS.usual : 5;
     delete set.usual;
   });
 }
@@ -705,7 +721,37 @@ function startAdvice(sessions, exercise, rule) {
 // What to aim for today, or null where the label repeats last time or there is nothing to go on. `goals` has a target for
 // each normal set. `advice` is what suggest() or startAdvice() found, and is null for Maintenance and Light.
 export function planFor(sessions, exercise, label, sets) {
-  return exercise ? withoutMissing(planWith(sessions, exercise, label, sets), lastTime(sessions, exercise.id, label), exercise) : null;
+  if (!exercise) return null;
+  const last = lastTime(sessions, exercise.id, label);
+  return buildUp(withoutMissing(planWith(sessions, exercise, label, sets), last, exercise), last, exercise, label);
+}
+
+// Too few reps last time, and nothing lighter to go down to: fewer sets instead (Ham's rule). It starts with two, and each time the
+// last one reaches its reps another follows (growSets), up to as many as before. That goes for exercises without a weight too.
+const START_SETS = 2;
+function buildUp(plan, last, exercise, label) {
+  const goal = plan?.goals.at(-1);
+  if (!goal || !last || !suggestsFor(exercise, label)) return plan;
+  const rule = ruleOf(exercise, label), before = last.sets.filter((s) => s.type === 'normal');
+  if (!before.length) return plan;
+  const { weight, reps } = before.at(-1), full = last.build || before.length;
+  const short = reps < rule.downBelow || (before.length < full && ['same', 'sameNoWeight'].includes(plan.advice?.change));
+  if (full <= START_SETS || !short || !isSame(goal.weight || 0, weight || 0)) return plan;
+  return { advice: { change: 'build', reps, aim: rule.early, full, weight }, goals: plan.goals.map((_, i) => ({ weight, reps: i >= full - 1 ? rule.aim : rule.early })) };
+}
+// Adds the set they earned, or takes it back after a correction. Returns whether anything changed.
+export function growSets(item, exercise) {
+  if (!item.build) return false;
+  const rule = ruleOf(exercise, item.label), normals = item.sets.filter((s) => s.type === 'normal'), last = normals.at(-1);
+  const enough = (set) => Boolean(set?.done) && set.reps >= rule.early;
+  if (last?.earned && !last.done) {
+    if (enough(normals.at(-2))) return false;
+    item.sets.splice(item.sets.indexOf(last), 1);
+    return true;
+  }
+  if (normals.length < START_SETS || normals.length >= item.build || normals.some((s) => !s.done) || !enough(last)) return false;
+  item.sets.splice(item.sets.indexOf(last) + 1, 0, { ...newSet('normal', last.weight, normals.length + 1 === item.build ? rule.aim : rule.early), earned: true });
+  return true;
 }
 function planWith(sessions, exercise, label, sets) {
   const normal = sets.filter((s) => s.type === 'normal');
@@ -873,7 +919,14 @@ export function newSessionItem(sessions, exerciseId, label, planned = null, exer
   const last = lastTime(history, exerciseId, label);
   const shape = planned || defaultShape(last);
   const sets = shape.map((s) => newSet(s.type));
-  return { id: newId(), exerciseId, label, ...(choice && { choice }), note: '', sets: fillTargets(fillSets(sets, last, planned || []), history, exercise, label) };
+  fillTargets(fillSets(sets, last, planned || []), history, exercise, label);
+  const item = { id: newId(), exerciseId, label, ...(choice && { choice }), note: '', sets };
+  const { advice } = planFor(history, exercise, label, sets) || {}, normals = sets.filter((s) => s.type === 'normal');
+  if (advice?.change === 'build' && normals.length >= START_SETS) {
+    item.build = Math.max(advice.full, normals.length);
+    item.sets = sets.filter((s) => s.type !== 'normal' || normals.indexOf(s) < START_SETS);
+  }
+  return item;
 }
 
 export function startSession(template, sessions, exercises = []) {
@@ -885,47 +938,84 @@ export function startSession(template, sessions, exercises = []) {
     templateId: template.id,
     templateName: template.name,
     notes: '',
-    items: template.items.map((item) => { const exercise = exercises.find((e) => e.id === item.exerciseId); return newSessionItem(sessions, item.exerciseId, item.label, item.sets, exercise, nextChoice(item, exercise)); }),
+    items: template.items.map((item) => { const exercise = exercises.find((e) => e.id === item.exerciseId); return { ...newSessionItem(sessions, item.exerciseId, item.label, item.sets, exercise, nextChoice(item, exercise)), ...(item.swapped && { swapped: item.swapped.from }) }; }),
   };
 }
 
-// Exercises that can stand in for each other, for "Similar exercises" when swapping. Those on one line are the same movement with other
-// equipment, and come first. The other lines of a group are close to it. Every ready-made exercise is in here once (library.mjs checks).
+// Exercises that can stand in for each other, for "Similar exercises" when swapping. Those on one line are direct equivalents: the same
+// movement with other equipment, and only those are offered (Ham's rule). The other lines of a group are variations of it: other grips,
+// angles and so on. Where a line has nothing else, the group's first line is offered. Every ready-made exercise is in here once (library.mjs checks).
 export const SIMILAR = [
-  ['barbell-bench-press dumbbell-bench-press machine-chest-press neutral-grip-dumbbell-press barbell-floor-press',
+  ['barbell-bench-press dumbbell-bench-press machine-chest-press', 'close-grip-barbell-bench-press neutral-grip-dumbbell-press', 'barbell-floor-press',
     'incline-barbell-bench-press incline-dumbbell-press machine-incline-chest-press', 'decline-barbell-bench-press decline-dumbbell-press'],
   ['dumbbell-flyes cable-fly machine-pec-deck', 'incline-dumbbell-flyes cable-low-to-high-fly'],
   ['barbell-pullover dumbbell-pullover cable-straight-arm-pulldown'],
-  ['barbell-overhead-press dumbbell-shoulder-press machine-shoulder-press arnold-press'],
+  ['barbell-overhead-press dumbbell-shoulder-press machine-shoulder-press', 'arnold-press'],
   ['dumbbell-lateral-raise cable-lateral-raise', 'barbell-upright-row dumbbell-upright-row'],
   ['barbell-front-raise dumbbell-front-raise cable-front-raise'],
-  ['dumbbell-rear-delt-raise cable-rear-delt-fly machine-reverse-pec-deck cable-face-pull barbell-rear-delt-row'],
-  ['bent-over-barbell-row bent-over-dumbbell-row cable-seated-row one-arm-dumbbell-row', 'chest-supported-barbell-row chest-supported-dumbbell-row'],
-  ['cable-lat-pulldown cable-close-grip-pulldown'],
+  ['dumbbell-rear-delt-raise cable-rear-delt-fly machine-reverse-pec-deck', 'cable-face-pull', 'barbell-rear-delt-row'],
+  ['bent-over-barbell-row bent-over-dumbbell-row cable-seated-row', 'one-arm-dumbbell-row', 'chest-supported-barbell-row chest-supported-dumbbell-row'],
+  ['cable-lat-pulldown', 'cable-close-grip-pulldown'],
   ['barbell-shrug dumbbell-shrug'],
-  ['barbell-biceps-curl dumbbell-biceps-curl cable-biceps-curl incline-dumbbell-curl', 'barbell-preacher-curl one-arm-dumbbell-preacher-curl machine-preacher-curl dumbbell-concentration-curl'],
+  ['barbell-biceps-curl dumbbell-biceps-curl cable-biceps-curl', 'incline-dumbbell-curl', 'barbell-preacher-curl one-arm-dumbbell-preacher-curl machine-preacher-curl', 'dumbbell-concentration-curl'],
   ['dumbbell-hammer-curl cable-rope-hammer-curl', 'barbell-reverse-curl dumbbell-reverse-curl'],
   ['barbell-wrist-curl dumbbell-wrist-curl', 'barbell-reverse-wrist-curl dumbbell-reverse-wrist-curl'],
-  ['overhead-barbell-triceps-extension overhead-dumbbell-triceps-extension cable-overhead-triceps-extension', 'lying-barbell-triceps-extension lying-dumbbell-triceps-extension',
-    'cable-triceps-pushdown machine-triceps-extension dumbbell-triceps-kickback', 'close-grip-barbell-bench-press machine-dip'],
-  ['barbell-squat goblet-squat dumbbell-squat machine-hack-squat machine-leg-press barbell-front-squat'],
+  ['cable-triceps-pushdown machine-triceps-extension', 'overhead-barbell-triceps-extension overhead-dumbbell-triceps-extension cable-overhead-triceps-extension',
+    'lying-barbell-triceps-extension lying-dumbbell-triceps-extension', 'dumbbell-triceps-kickback', 'machine-dip'],
+  ['barbell-squat dumbbell-squat machine-leg-press', 'goblet-squat', 'machine-hack-squat', 'barbell-front-squat'],
   ['machine-leg-extension'],
   ['barbell-bulgarian-split-squat dumbbell-bulgarian-split-squat', 'barbell-reverse-lunge dumbbell-reverse-lunge', 'barbell-step-up'],
-  ['barbell-romanian-deadlift dumbbell-romanian-deadlift barbell-good-morning', 'barbell-deadlift barbell-sumo-deadlift'],
+  ['barbell-romanian-deadlift dumbbell-romanian-deadlift', 'barbell-deadlift', 'barbell-sumo-deadlift', 'barbell-good-morning'],
   ['barbell-hip-thrust dumbbell-hip-thrust'],
   ['machine-seated-leg-curl machine-lying-leg-curl machine-standing-leg-curl'],
   ['barbell-calf-raise dumbbell-calf-raise machine-standing-calf-raise', 'barbell-seated-calf-raise machine-seated-calf-raise'],
-  ['dumbbell-crunch machine-ab-crunch barbell-ab-rollout', 'dumbbell-russian-twist', 'dumbbell-side-bend'],
+  ['dumbbell-crunch machine-ab-crunch', 'barbell-ab-rollout', 'dumbbell-russian-twist', 'dumbbell-side-bend'],
 ].map((group) => group.map((line) => line.split(' ')));
-// How close another exercise is, 0 for the same movement, or null where it isn't similar. One that people made themselves, or that is in a
+// How close another exercise is, 0 for a direct equivalent, or null where it isn't similar. Only the closest there are get offered. One that people made themselves, or that is in a
 // group of its own, goes by the main muscle.
 export function likeness(one, other) {
   if (one.id ? one.id === other.id : one.drawing === other.drawing) return null;
   const group = SIMILAR.find((lines) => lines.some((line) => line.includes(one.drawing)));
   const line = group?.findIndex((keys) => keys.includes(other.drawing)) ?? -1;
-  if (line >= 0) return group[line].includes(one.drawing) ? 0 : 1;
+  if (line >= 0) return group[line].includes(one.drawing) ? 0 : line && !group[0].includes(one.drawing) ? null : 1;
   const alone = !group || group.flat().length === 1 || !SIMILAR.flat(2).includes(other.drawing);
   return alone && one.muscles[0] && one.muscles[0] === other.muscles[0] ? 2 : null;
+}
+
+// What to do where a weight is too heavy and there is probably nothing lighter, by the kind of exercise: { way, swap }. `way` picks the
+// words (lighterWays in text.js) and `swap` is a ready-made exercise that does the same and goes lighter.
+const FIXED_BAR = { kg: 10, lb: 20 }; // The short bars with the weight fixed on start at about this.
+const LIGHTER_SWAPS = { 'cable-triceps-pushdown': 'dumbbell-triceps-kickback', 'machine-triceps-extension': 'dumbbell-triceps-kickback', 'machine-dip': 'dumbbell-triceps-kickback', 'cable-face-pull': 'dumbbell-rear-delt-raise' };
+const SQUATS = ['machine-leg-press', 'machine-hack-squat', 'machine-leg-extension', 'dumbbell-squat', 'goblet-squat'];
+export function lighterWay({ drawing, equipment }, weight) {
+  if (SQUATS.includes(drawing)) return { way: 'squat' };
+  if (equipment === 'Bodyweight') return { way: 'assisted' };
+  if (equipment === 'Dumbbell') return { way: 'bare' };
+  const swap = LIGHTER_SWAPS[drawing] || SIMILAR.flat().find((line) => line.includes(drawing))?.find((key) => key.includes('dumbbell'));
+  const bar = equipment === 'Barbell' && inUnit(weight || 0).value > FIXED_BAR[unit];
+  return { way: bar ? 'bar' : swap ? null : 'staff', ...(bar && { weight: toKg(FIXED_BAR[unit]) }), ...(swap && { swap }) };
+}
+
+// A swap during a workout stays in the routine it came from (Ham's choice). The routine remembers what was there until the next workout
+// with it is finished, as { from, session }, so that a note can say so. Returns the routine if it changed.
+export function keepSwap(templates, session, old, exercise) {
+  const routine = templates.find((r) => r.id === session.templateId);
+  const item = routine?.items.find((i) => i.exerciseId === old.exerciseId && i.label === (old.was ?? old.label)) || routine?.items.find((i) => i.exerciseId === old.exerciseId);
+  if (!item || old.exerciseId === exercise.id) return null;
+  const from = item.swapped?.session === session.id ? item.swapped.from : old.exerciseId;
+  Object.assign(item, { exerciseId: exercise.id, swapped: { from, session: session.id } });
+  if (from === exercise.id) delete item.swapped; // Back to what it was.
+  delete item.choice;
+  delete item.filled;
+  for (const set of item.sets) { set.weight = null; set.reps = null; }
+  return routine;
+}
+// Once a workout that showed the note is finished, it has been said.
+export function forgetSwaps(templates, session) {
+  const routine = templates.find((r) => r.id === session.templateId);
+  const said = (routine?.items || []).filter((i) => i.swapped && i.swapped.session !== session.id);
+  for (const item of said) delete item.swapped;
+  return said.length ? routine : null;
 }
 
 // Swapping keeps anything already logged or noted under the old exercise.
@@ -982,6 +1072,7 @@ function switchTo(session, item, label, choice, sessions, exercise) {
     item.label = label;
     // What was said about the weights there are was about the other bar.
     if (choice !== choiceOf(item)) { delete item.stay; delete item.chose; }
+    delete item.build;
     if (choice) item.choice = choice; else delete item.choice;
     item.was = started;
   }
@@ -1034,7 +1125,8 @@ export function finishSession(session, countEverything) {
     if (countEverything) item.sets.forEach((s) => { if (isFilled(s)) s.done = true; });
     item.sets = item.sets.filter(isLogged);
     delete item.was;
-    for (const set of item.sets) { delete set.typed; delete set.kept; delete set.usual; delete set.first; delete set.worked; }
+    delete item.swapped;
+    for (const set of item.sets) { delete set.typed; delete set.kept; delete set.usual; delete set.first; delete set.worked; delete set.earned; }
   }
   session.items = session.items.filter((i) => i.sets.length || i.note.trim());
   delete session.rest;
@@ -1157,6 +1249,8 @@ function checkData(data) {
       if (item.choice !== undefined && !isText(item.choice)) bad(where);
       if (logged && !isText(item.note)) bad(where);
       if (item.find !== undefined && !['on', 'part', 'done'].includes(item.find)) bad(where);
+      if (item.build !== undefined && !(Number.isInteger(item.build) && item.build > 0)) bad(where);
+      if (item.swapped !== undefined && !(logged ? isText(item.swapped) : item.swapped && isText(item.swapped.from) && isText(item.swapped.session))) bad(where);
       for (const set of item.sets) {
         if (!set || !SET_TYPES.includes(set.type) || !isAmount(set.weight) || !isAmount(set.reps)) bad(where);
         if (logged && (!isText(set.id) || typeof set.done !== 'boolean')) bad(where);
@@ -1194,6 +1288,8 @@ function checkData(data) {
   if (autofill && typeof autofill.value !== 'boolean') bad('autofill');
   const warmups = data.meta.find((m) => m.key === 'warmups');
   if (warmups && typeof warmups.value !== 'boolean') bad('warm-ups');
+  const feel = data.meta.find((m) => m.key === 'askFeel');
+  if (feel && typeof feel.value !== 'boolean') bad('beginner');
   const saved = data.meta.find((m) => m.key === 'unit');
   if (saved && !UNITS.includes(saved.value)) bad('unit');
   const rule = data.meta.find((m) => m.key === 'rule');

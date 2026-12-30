@@ -342,11 +342,11 @@ main, .sheet { overflow-x: clip; }
 .scale { display: flex; align-items: center; gap: 12px; color: var(--dust); font-size: 16px; }
 .scale-bar { flex: 1; height: 12px; border-radius: 6px; background: linear-gradient(90deg, #f7c3bd, #f0181f); } /* The same colours as in muscle-map.js */
 
-/* Help for new lifters: one line at a time, on the card or under the set it is about. */
+/* Help for new lifters: one line at a time, on the card or above the set it is about. */
 .coach { display: grid; gap: 10px; padding: 12px; border-radius: 12px; background: #1d3040; font-size: 17px; font-weight: 600; }
 .previous .felt { flex: none; margin-left: auto; padding: 4px 11px; border: 1px solid #4a6a80; border-radius: 14px; background: none; color: #b8d4e8; font: inherit; font-size: 15px; font-weight: 650; white-space: nowrap; position: relative; }
 button.felt::after { content: ''; position: absolute; inset: -8px; }
-.set .coach { grid-column: 1 / -1; }
+.sets > .coach { margin: 4px 0; }
 .coach .then { font-size: 16px; font-weight: 500; color: #b8d4e8; }
 
 /* A new lifter's first exercise: what can't be pressed yet is dimmed, and the tick that comes next glows. */
@@ -354,13 +354,28 @@ main [inert], .actions [inert] { opacity: .3; }
 main [inert] [inert], .set.now .kind[inert], .set:has(.tick[aria-pressed=true]) :is(.kind, .tick)[inert] { opacity: 1; }
 .set.now .tick { border-color: var(--blue); animation: next 1.6s ease-in-out infinite; }
 .set.now .tick svg { opacity: .8; }
-@keyframes next { 50% { box-shadow: 0 0 0 6px rgba(125, 176, 255, .35); } }
+@keyframes next { 50% { box-shadow: 0 0 0 7px rgba(125, 176, 255, .55); } }
 .icon.point { border: 3px solid var(--blue); animation: next 1.6s ease-in-out infinite; }
+/* The same pulse on whatever comes next: a message's buttons, the next set, or the rest timer while a message is about it. */
+.coach.press .button:not(.quiet) { box-shadow: 0 0 0 2px var(--blue); animation: press 1.6s ease-in-out infinite; }
+@keyframes press { 50% { box-shadow: 0 0 0 2px var(--blue), 0 0 0 7px rgba(125, 176, 255, .55); } }
+.coach.press .feels { gap: 14px; padding: 4px; }
+.set.next { border-radius: 14px; box-shadow: 0 0 0 2px var(--blue); outline: 5px solid transparent; animation: next-set 1.6s ease-in-out infinite; }
+.set.next:not(.warmup) { box-shadow: 0 0 0 5px var(--card), 0 0 0 7px var(--blue); }
+@keyframes next-set { 50% { background: rgba(125, 176, 255, .22); } }
+.rest.point::after { content: ''; position: absolute; inset: 0 -6px -4px; border-radius: 14px; pointer-events: none; border: 3px solid var(--blue); animation: next 1.6s ease-in-out infinite; }
+/* The how-to of a first exercise, which has to be read before it can be closed */
+.sheet.read > .head { position: sticky; top: 0; z-index: 3; margin: -20px -16px 0; padding: 14px 16px; background: var(--card); }
+.scroll-down { position: sticky; bottom: calc(var(--bottom) + 10px); z-index: 3; margin: 0 auto; padding: 12px 20px; border-radius: 24px; background: var(--blue); color: var(--ink); font-weight: 700; display: flex; gap: 10px; animation: next 1.6s ease-in-out infinite; }
+.scroll-down span { animation: down 1.2s ease-in-out infinite; }
+@keyframes down { 50% { transform: translateY(5px); } }
+.icon[hidden] { display: none; }
 .coach.nudge { animation: nudge .5s; }
 @keyframes nudge { 30% { transform: scale(1.03); box-shadow: 0 0 0 4px var(--blue); } }
-@media (prefers-reduced-motion: reduce) { .set.now .tick, .icon.point { border: 3px solid var(--blue); animation: next 1.6s ease-in-out infinite; }
-.coach.nudge { animation: none; } .set.now .tick, .icon.point { border: 3px solid var(--blue); animation: next 1.6s ease-in-out infinite; }
-.coach.nudge { box-shadow: 0 0 0 4px rgba(125, 176, 255, .35); } }
+@media (prefers-reduced-motion: reduce) {
+  .set.now .tick, .icon.point, .coach.press .button, .set.next, .rest.point::after, .scroll-down, .scroll-down span { animation: none; }
+  .coach.nudge { animation: none; box-shadow: 0 0 0 4px rgba(125, 176, 255, .35); }
+}
 .feels { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; }
 .feels .button { min-height: 50px; padding: 6px 4px; font-size: 16px; }
 
