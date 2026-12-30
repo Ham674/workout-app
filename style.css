@@ -323,10 +323,9 @@ main, .sheet { overflow-x: clip; }
 @media (max-height: 700px) { .waiting { line-height: 28px; } }
 .link { color: var(--blue); text-decoration: underline; text-underline-offset: 3px; }
 .link:active { opacity: .7; }
-/* The scale, and in its place the words about a muscle that was tapped. */
-.under-map { display: grid; align-items: center; }
-.under-map > * { grid-area: 1 / 1; }
-.scale.away { visibility: hidden; }
+/* The words about a muscle that was tapped, over the bottom of the picture. */
+.recovery .map .where { position: absolute; inset: auto 0 0; margin: 0; padding: 5px 0 7px; border-radius: 0 0 16px 16px; background: var(--field); text-align: center; pointer-events: none; }
+.recovery .map .where:empty { visibility: hidden; }
 .where { font-size: 16px; font-weight: 600; min-height: 22px; }
 @media (max-width: 350px) { .where { font-size: 14px; } }
 .row .line { display: block; }
@@ -339,8 +338,6 @@ main, .sheet { overflow-x: clip; }
 @keyframes flash { 30%, 70% { fill: #4d9dff; stroke: #4d9dff; } }
 .recovery .map { scroll-margin: calc(var(--top) + 76px) 0 calc(var(--bottom) + 84px); }
 @media (prefers-reduced-motion: reduce) { .map .flash { animation: none; fill: #4d9dff; stroke: #4d9dff; } }
-.scale { display: flex; align-items: center; gap: 12px; color: var(--dust); font-size: 16px; }
-.scale-bar { flex: 1; height: 12px; border-radius: 6px; background: linear-gradient(90deg, #f7c3bd, #f0181f); } /* The same colours as in muscle-map.js */
 
 /* Help for new lifters: one line at a time, on the card or above the set it is about. */
 .coach { display: grid; gap: 10px; padding: 12px; border-radius: 12px; background: #1d3040; font-size: 17px; font-weight: 600; }

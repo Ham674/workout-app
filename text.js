@@ -82,7 +82,6 @@ export const TEXT = {
   bodyFailed: 'The 3D body can’t be shown on this device.',
   muscleFresh: 'Fresh and ready',
   muscleReady: 'Fresh in about {days}',
-  recoveryScale: { one: '{n} hard set', other: '{n} or more' },
   infoRecoveryGuide: 'This is a guide, not a measurement. It’s worked out from the sets you tick, so go by how you feel too.',
   infoRecoveryColour: 'One hard set turns a muscle light pink, and {full} turn it fully red. Helping muscles get half as much or less.',
   infoRecoveryEffort: 'Each set is compared with your best on that exercise lately, so a light set adds less colour than a hard one. The first time you do an exercise, every set counts as hard. Warm-ups add nothing.',

@@ -840,7 +840,6 @@ export function moveRecovery(days, key, by) {
 
 export const REST = { seconds: 60, auto: true, sound: true, onSilent: false };
 export const REST_CHOICES = { quick: 60, strong: HEAVY_REST }; // Any other length can be typed.
-export const ALARM_SECONDS = 30; // The flashing at the end gives up after this long.
 export const showClock = (seconds) => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
 
 // "90", "1:30" and "1.30" all work. Returns seconds, or null.

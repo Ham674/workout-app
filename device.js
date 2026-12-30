@@ -27,11 +27,13 @@ export function readySound() {
 }
 
 let ringing = null;
+let again = null; // The repeating of an alarm.
+const AGAIN = 1800; // Milliseconds from one start to the next, so a pause of about a second.
 let calls = 0; // Counts starts and stops, so an alarm stopped while the sound was waking up stays quiet.
 
-// Two short soft notes and a higher one, once (a louder, repeating alarm was too much; the flashing screen does the rest).
+// Two short soft notes and a higher one, once or `repeating` until it's stopped (a louder, shriller alarm was too much).
 // It plays over the music, which carries on, unless it must also be heard `onSilent`.
-export function ringAlarm(onSilent = false) {
+export function ringAlarm(onSilent = false, repeating = false) {
   stopAlarm();
   if (!audio) return;
   const call = calls;
@@ -50,16 +52,21 @@ export function ringAlarm(onSilent = false) {
     tone.connect(volume).connect(audio.destination);
     tone.start(from);
     tone.stop(from + 0.64);
-    tone.onended = () => { if (ringing?.volume === volume) stopAlarm(); };
+    tone.onended = () => { if (!repeating && ringing?.volume === volume) stopAlarm(); };
     ringing = { volume, onSilent };
   };
   if (onSilent) soundType('playback');
-  if (audio.state === 'running' && !stale) start();
-  else wakeSound().then(start).catch(() => {});
+  const ring = () => {
+    if (audio.state === 'running' && !stale) start();
+    else wakeSound().then(start).catch(() => {});
+  };
+  ring();
+  if (repeating) again = setInterval(ring, AGAIN);
 }
 
 export function stopAlarm() {
   calls += 1;
+  clearInterval(again);
   if (!ringing) return;
   ringing.volume.disconnect();
   // Letting go of the sound tells the phone that paused music can carry on. The next tap or alarm wakes it again.

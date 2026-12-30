@@ -1,7 +1,7 @@
 // The screens. Every word they show is in text.js. Rules about data are in model.js and saving is in storage.js.
 import * as store from './storage.js';
 import {
-  ALARM_SECONDS, AREAS, areaOf, DEFAULT_LABELS, EQUIPMENT, MUSCLES, NO_SECTION, REST, REST_CHOICES, SET_TYPES, copyTemplate, countSets, fillSets, defaultShape, addWarmup, finishSession, giveWarmups, lastNote, lastTime,
+  AREAS, areaOf, DEFAULT_LABELS, EQUIPMENT, MUSCLES, NO_SECTION, REST, REST_CHOICES, SET_TYPES, copyTemplate, countSets, fillSets, defaultShape, addWarmup, finishSession, giveWarmups, lastNote, lastTime,
   localDate, makeBackup, matchingSet, fillTargets, newId, newSessionItem, newSet, newestFirst, filler, parseClock, parseReps, parseWeight, readFile,
   showClock, showDate, showNumber, showSet, showWeight, startSession, stepField, stepOf, suggestsFor, swapExercise, choiceOf, historyOf, nextChoice, switchChoice, switchLabel, switchSuggestions, toKg, UNITS, unitNow, usualStep, useUnit,
   RULES, SHARES, hasRule, hasShare, moveShare, ownRule, planFor, repsLeft, sameRule, shareKey, shareNow, START_SPARE, useRules, useShare, RECOVERY, isRecovery, moveRecovery, HEAVY_REST, changeRules, isHeavyRule, moveRule, ruleNow, ruleOf,
@@ -15,7 +15,7 @@ import { bodyView } from './body-view.js';
 import { keepScreenOn, readySound, ringAlarm, stopAlarm } from './device.js';
 import { AT_BOTTOM, LIBRARY, loadFigure, musclePicture, paintFigure, spinToSee, positionAt, readyMade, recoveryMap, tiredness, shapeOf, showStill } from './library.js';
 
-const APP_VERSION = '1.51.0'; // Set by tests/stamp.js.
+const APP_VERSION = '1.52.0'; // Set by tests/stamp.js.
 const app = document.getElementById('app');
 const sheet = document.getElementById('sheet');
 const toastBox = document.getElementById('toast');
@@ -760,7 +760,7 @@ function openBody({ levels, days }) {
   const stage = h('div', { class: 'body-stage', 'aria-busy': 'true' }, canvas, turnArrow(), again);
   const screen = h('dialog', { class: 'body-screen', 'aria-label': t('recovery') },
     h('div', { class: 'head' }, h('h2', { class: 'grow' }, t('recovery')), h('button', { type: 'button', class: 'icon', 'aria-label': t('close'), autofocus: true, onclick: () => closeBody() }, '✕')),
-    stage, recoveryScale(), about);
+    stage, about);
   let view;
   const explain = (name) => {
     const part = name && BODY_PARTS[name];
@@ -778,8 +778,6 @@ function openBody({ levels, days }) {
     .finally(() => stage.removeAttribute('aria-busy'));
 }
 
-const recoveryScale = () => h('div', { class: 'scale' }, h('span', {}, t('recoveryScale', { n: 1 })), h('span', { class: 'scale-bar', 'aria-hidden': 'true' }), h('span', {}, t('recoveryScale', { n: FULL })));
-
 function recoveryInfo() {
   const { main, helping, comeback } = recoveryDays();
   return [t('infoRecoveryGuide'), t('infoRecoveryColour', { full: FULL }), t('infoRecoveryEffort'), t('infoRecoveryFade', { main: daysText(main), helping: daysText(helping) }),
@@ -794,15 +792,14 @@ function recoveryCard() {
   const map = recoveryPicture(levels);
   map.append(h('button', { type: 'button', class: 'open-body', 'aria-label': t('openBody'), onclick: () => { if (!justStopped) openBody(now); } },
     h('span', {}, drawing(DRAWINGS.expand), t('bodyShort'))));
-  const scale = recoveryScale();
-  // The words take the scale's place while the muscle flashes, so that nothing moves.
+  // The words lie over the floor under his feet while the muscle flashes, so that nothing moves.
   const words = h('p', { class: 'where', role: 'status' });
+  map.append(words);
   const show = (name) => {
-    flashMuscle(map, PARTS[name], () => { words.textContent = ''; scale.classList.remove('away'); });
+    flashMuscle(map, PARTS[name], () => { words.textContent = ''; });
     words.textContent = whereText(name);
-    scale.classList.add('away');
   };
-  return h('section', { class: 'card recovery' }, recoveryHeading(), map, h('div', { class: 'under-map' }, scale, words),
+  return h('section', { class: 'card recovery' }, recoveryHeading(), map,
     waiting.length ? [h('h3', {}, t('stillTired')), waitingList(waiting, show)] : h('p', { class: 'muted' }, t('allFresh')));
 }
 
@@ -1976,16 +1973,16 @@ function wholeWorkoutButton(session) {
 
 // The end time is saved with the workout, so the timer is still right after the app was closed or the phone locked.
 const restSettings = () => ({ ...REST, ...savedMeta('rest') });
-const LONG_OVER = 10 * 60; // Seconds after the end when it stops showing.
+const LONG_OVER = 10 * 60; // Seconds after the end when it stops showing, and an alarm that nobody stopped gives up.
 let restTicker;
 let ringsAt = null; // The end being waited for, so each rest sounds once.
 
-// The alarm at the end of a rest: the sound, and a flashing screen over whatever is open. Any tap stops both, and still
+// The alarm at the end of a rest: the sound, repeated, and a flashing screen over whatever is open. Any tap stops both, and still
 // does what it was going to do, such as ticking a set. The flashing never blocks anything.
 let alarm = null;
 function startAlarm(endsAt, sound) {
   endAlarm();
-  if (sound) ringAlarm(restSettings().onSilent);
+  if (sound) ringAlarm(restSettings().onSilent, true);
   const flash = h('div', { class: 'alarm', role: 'alert' }, h('div', {}, h('strong', {}, t('restOver')), h('span', {}, t('tapToStop'))));
   (sheet.open ? sheet : document.body).append(flash);
   alarm = { endsAt, flash };
@@ -2047,7 +2044,7 @@ function showRest() {
   const strip = app.querySelector('.rest');
   const resting = showing && !idle && left > 0;
   // Skipped, restarted, unticked, the workout gone, or rung for long enough.
-  if (alarm && (!showing || rest.stopped || rest.endsAt !== alarm.endsAt || left <= -ALARM_SECONDS)) endAlarm();
+  if (alarm && (!showing || rest.stopped || rest.endsAt !== alarm.endsAt || left <= -LONG_OVER)) endAlarm();
   document.body.classList.toggle('resting', showing && Boolean(strip));
   if (strip) {
     strip.hidden = !showing;
@@ -2149,7 +2146,7 @@ function askToFinish(session) {
     const routine = forgetSwaps(data.templates, session);
     if (routine) save('templates', routine);
     save('sessions', session);
-    go('home');
+    go('recovery'); // What they just trained, on the map.
     toast(t('workoutSaved'));
   };
   if (!count.logged && !count.unticked) { toast(t('nothingLogged')); return; }
