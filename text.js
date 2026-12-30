@@ -99,6 +99,7 @@ export const TEXT = {
   routineItem: '{label}, {warmups}, {sets}',
   warmups: { one: '{n} warm-up', other: '{n} warm-ups' },
   label: 'Label',
+  holdToMove: 'Press and hold one to move it.',
   moveUp: 'Move up',
   moveDown: 'Move down',
   changeLabel: 'Change label',

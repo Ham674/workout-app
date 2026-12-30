@@ -10,12 +10,13 @@ import {
 import { compareNames, listOf, nameOf, t } from './language.js';
 import { FULL, PARTS, recoveryNow, roughWorks } from './recovery.js';
 import { swipeToRemove } from './swipe.js';
+import { holdToMove } from './reorder.js';
 import { BODY_PARTS, LOCALE } from './text.js';
 import { bodyView } from './body-view.js';
 import { keepScreenOn, readySound, ringAlarm, stopAlarm } from './device.js';
 import { AT_BOTTOM, LIBRARY, loadFigure, musclePicture, paintFigure, spinToSee, positionAt, readyMade, recoveryMap, tiredness, shapeOf, showStill } from './library.js';
 
-const APP_VERSION = '1.55.0'; // Set by tests/stamp.js.
+const APP_VERSION = '1.56.0'; // Set by tests/stamp.js.
 const app = document.getElementById('app');
 const sheet = document.getElementById('sheet');
 const toastBox = document.getElementById('toast');
@@ -140,6 +141,15 @@ function removeFrom(list, thing, name, redraw) {
 }
 const swipeAway = (row, name, onRemove, except) => swipeToRemove(row, { text: t('remove'), label: t('removeName', { name }), onRemove, except });
 const CARD_ROWS = '.sets, input, textarea'; // Swiping these inside a card doesn't move the card.
+// Holding the top part of an exercise's card moves it to another place in `items`.
+function movable(cards, items, redraw) {
+  holdToMove(cards, { except: '.card > :not(.head), .head > .icon', onMove: (from, to) => {
+    items.splice(to, 0, ...items.splice(from, 1));
+    redraw();
+    app.querySelectorAll('main section.card[data-item] > .head')[to]?.scrollIntoView({ block: 'center' });
+  } });
+  return cards;
+}
 
 store.whenSavingFails((error) => {
   problemBox.hidden = !error;
@@ -905,8 +915,8 @@ function routineScreen(id) {
     h('main', {},
       h('label', { class: 'field' }, h('span', {}, t('routineName')),
         h('input', { value: routine.name, placeholder: t('routineNameExample'), autocomplete: 'off', oninput: (e) => { routine.name = e.target.value.trim(); changed(); } })),
-      h('p', { class: 'hint' }, t(isNew ? 'routinePick' : 'routineEditHelp')),
-      routine.items.map((item, index) => {
+      h('p', { class: 'hint' }, t(isNew ? 'routinePick' : 'routineEditHelp'), routine.items.length > 1 && ` ${t('holdToMove')}`),
+      movable(routine.items.map((item, index) => {
         const exercise = exerciseOf(item);
         const move = (by) => { routine.items.splice(index, 1); routine.items.splice(index + by, 0, item); redraw(); };
         const removeItem = () => removeFrom(routine.items, item, exercise.name, redraw);
@@ -916,7 +926,7 @@ function routineScreen(id) {
         const look = () => showExercise(exercise, choice, choose);
         const isOpen = !isNew && unfolded.has(item.id);
         const toggle = () => { if (isOpen) unfolded.delete(item.id); else unfolded.add(item.id); refresh(); };
-        return swipeAway(h('section', { class: 'card', 'aria-label': exercise.name },
+        return swipeAway(h('section', { class: 'card', 'aria-label': exercise.name, 'data-item': item.id },
           routineHead(exercise, item, isNew ? null : isOpen, isNew ? look : toggle, () => openSheet(exercise.name,
             index > 0 && button(t('moveUp'), () => move(-1), 'wide'),
             index < routine.items.length - 1 && button(t('moveDown'), () => move(1), 'wide'),
@@ -935,7 +945,7 @@ function routineScreen(id) {
             addSetButtons(
               () => { addWarmup(item.sets, { type: 'warmup', weight: null, reps: null }); redraw(); },
               () => { item.sets.push({ type: 'normal', weight: null, reps: null }); redraw(); })]), exercise.name, removeItem, CARD_ROWS);
-      }),
+      }), routine.items, redraw),
       button(t('addExercise'), () => pickExercises((exercises) => {
         routine.items.push(...exercises.map(newItem));
         redraw();
@@ -1840,7 +1850,7 @@ function sessionCards(session, live) {
   // The exercise they are on: the last one begun and not finished, or else the first with something left to do.
   const todo = (i) => i.sets.some((s) => s.type === 'normal' && !s.done);
   const doing = live && beginnerNow() ? session.items.findLast((i) => todo(i) && i.sets.some((s) => s.done)) || session.items.find(todo) : null;
-  return session.items.map((item) => {
+  const cards = session.items.map((item) => {
     const exercise = exerciseOf(item);
     const history = live ? historyOf(data.sessions, item) : null;
     const last = live ? lastTime(history, item.exerciseId, item.label) : null;
@@ -1974,6 +1984,7 @@ function sessionCards(session, live) {
     if (steps) for (const part of [row.querySelector('.tag'), adders, row.lastChild]) part.inert = true;
     return guided ? row : swipeAway(row, exercise.name, removeItem, CARD_ROWS);
   });
+  return guided ? cards : movable(cards, session.items, redraw);
 }
 
 // Several added together get one label, which can be changed on each afterwards.
@@ -1986,7 +1997,7 @@ const addToSession = (session, live) => pickExercises((exercises) => pickLabel(n
   }
   save('sessions', session);
   refresh();
-  app.querySelector(`[data-item="${session.items[first].id}"]`)?.scrollIntoView({ block: 'center' });
+  app.querySelector(`[data-item="${session.items[first].id}"] > .head`)?.scrollIntoView({ block: 'center' });
 }, exercises.length === 1 ? exercises[0] : null, exercises.length === 1 ? {} : { help: t('labelForAll', { n: exercises.length }) }));
 
 const workoutNote = (session) => h('label', { class: 'field' }, h('span', {}, t('workoutNote')),

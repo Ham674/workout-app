@@ -390,3 +390,14 @@ main [inert] [inert], .set.now .kind[inert], .set:has(.tick[aria-pressed=true]) 
 .fold svg { display: block; width: 22px; height: 22px; }
 .fold.open { transform: rotate(180deg); }
 .button.dim { background: none; border: 1px solid var(--line); color: var(--dust); }
+
+/* Moving an exercise: every one on a single line, over the page, while one is held (reorder.js). */
+.moves > .head, .moves > .head * { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.mover { position: fixed; inset: 0; z-index: 40; overflow: hidden; padding: calc(var(--top) + 24px) 0 calc(var(--bottom) + 24px); background: var(--floor); animation: mover .15s ease-out; -webkit-user-select: none; user-select: none; touch-action: none; }
+.line-up { position: absolute; top: 0; left: 16px; right: 16px; height: 58px; padding: 0 14px 0 8px; display: flex; gap: 12px; align-items: center; background: var(--card); border-bottom: 1px solid var(--line); transition: transform .16s ease-out; }
+.line-up strong { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.line-up .thumb-box, .line-up .thumb { width: 42px; height: 42px; }
+.line-up .thumb-box::after { display: none; }
+.line-up.held { z-index: 1; transition: none; left: 8px; right: 8px; border: 0; border-radius: 14px; background: color-mix(in srgb, var(--blue) 24%, var(--field)); box-shadow: 0 8px 24px rgb(0 0 0 / .6), inset 5px 0 var(--blue); }
+.line-up.settles { transition: transform .14s ease-out; }
+@keyframes mover { from { opacity: 0; } }
