@@ -285,8 +285,8 @@ export const EXERCISES = {
     ],
   },
   'dumbbell-bulgarian-split-squat': {
-    name: 'Dumbbell Bulgarian split squat', equipment: 'Dumbbell', muscles: ['Quads', 'Glutes', 'Hamstrings', 'Adductors', 'Lower back'],
-    main: 'quads and glutes of the front leg', helping: 'hamstrings, side glutes, adductors, erectors', ends: ['Down', 'Up'],
+    name: 'Dumbbell Bulgarian split squat', equipment: 'Dumbbell', muscles: ['Quads', 'Glutes', 'Hamstrings', 'Abductors', 'Adductors', 'Lower back'],
+    main: 'quads and glutes of the front leg', helping: 'hamstrings, abductors (side of the hips), adductors, erectors', ends: ['Down', 'Up'],
     steps: [
       'Stand a long step in front of a bench with a dumbbell at each side. Rest the top of your back foot on the bench.',
       'Breathe in and bend your front knee to lower straight down, leaning forward only slightly.',
@@ -295,8 +295,8 @@ export const EXERCISES = {
     ],
   },
   'dumbbell-reverse-lunge': {
-    name: 'Dumbbell reverse lunge', equipment: 'Dumbbell', muscles: ['Quads', 'Glutes', 'Hamstrings', 'Adductors', 'Lower back'],
-    main: 'quads and glutes of the front leg', helping: 'hamstrings, side glutes, adductors, erectors', ends: ['Down', 'Up'],
+    name: 'Dumbbell reverse lunge', equipment: 'Dumbbell', muscles: ['Quads', 'Glutes', 'Hamstrings', 'Abductors', 'Adductors', 'Lower back'],
+    main: 'quads and glutes of the front leg', helping: 'hamstrings, abductors (side of the hips), adductors, erectors', ends: ['Down', 'Up'],
     steps: [
       'Stand tall with your feet hip-width apart and a dumbbell at each side.',
       'Breathe in and take a long step back onto the ball of your foot. Lower until both knees are bent to about 90 degrees.',
@@ -305,8 +305,8 @@ export const EXERCISES = {
     ],
   },
   'dumbbell-hip-thrust': {
-    name: 'Dumbbell hip thrust', equipment: 'Dumbbell', muscles: ['Glutes', 'Hamstrings', 'Quads', 'Adductors', 'Lower back'],
-    main: 'glutes', helping: 'hamstrings, quads, adductors, erectors', ends: ['Down', 'Up'],
+    name: 'Dumbbell hip thrust', equipment: 'Dumbbell', muscles: ['Glutes', 'Hamstrings', 'Quads', 'Abductors', 'Adductors', 'Lower back'],
+    main: 'glutes', helping: 'hamstrings, quads, abductors (side of the hips), adductors, erectors', ends: ['Down', 'Up'],
     steps: [
       'Sit on the floor with the bottom of your shoulder blades against a bench, feet flat. Rest a dumbbell across your hips and hold it there.',
       'Breathe out and push through your heels to lift your hips.',
@@ -367,7 +367,7 @@ export const EXERCISES = {
   },
   'dumbbell-russian-twist': {
     name: 'Dumbbell Russian twist', equipment: 'Dumbbell', muscles: ['Core'],
-    main: 'obliques (sides of the waist)', helping: 'abs', ends: ['Left', 'Right'],
+    main: 'obliques (sides of the waist)', helping: 'abs', ends: ['Right', 'Left'],
     steps: [
       'Sit on the floor with your knees bent and feet flat. Hold one dumbbell by its ends in front of your chest.',
       'Lean back until your abs tighten, about 45 degrees, with your back straight.',
@@ -606,8 +606,8 @@ export const EXERCISES = {
     ],
   },
   'barbell-hip-thrust': {
-    name: 'Barbell hip thrust', equipment: 'Barbell', muscles: ['Glutes', 'Hamstrings', 'Quads', 'Adductors', 'Lower back'],
-    main: 'glutes', helping: 'hamstrings, quads, adductors, erectors', ends: ['Down', 'Up'],
+    name: 'Barbell hip thrust', equipment: 'Barbell', muscles: ['Glutes', 'Hamstrings', 'Quads', 'Abductors', 'Adductors', 'Lower back'],
+    main: 'glutes', helping: 'hamstrings, quads, abductors (side of the hips), adductors, erectors', ends: ['Down', 'Up'],
     steps: [
       'Sit against a bench that can’t slide, its edge at the bottom of your shoulder blades. Put a thick pad on the bar and roll it to the crease of your hips.',
       'Feet flat, about hip-width apart. Hold the bar still with both hands.',
@@ -617,8 +617,8 @@ export const EXERCISES = {
     ],
   },
   'barbell-reverse-lunge': {
-    name: 'Barbell reverse lunge', equipment: 'Barbell', muscles: ['Quads', 'Glutes', 'Hamstrings', 'Adductors', 'Lower back'],
-    main: 'quads and glutes of the front leg', helping: 'hamstrings, side glutes, adductors, erectors', ends: ['Down', 'Up'],
+    name: 'Barbell reverse lunge', equipment: 'Barbell', muscles: ['Quads', 'Glutes', 'Hamstrings', 'Abductors', 'Adductors', 'Lower back'],
+    main: 'quads and glutes of the front leg', helping: 'hamstrings, abductors (side of the hips), adductors, erectors', ends: ['Down', 'Up'],
     steps: [
       'Learn this with dumbbells first. Work inside a rack, its safety pins just below the bar’s lowest point.',
       'Rest the bar on the muscle across your upper back, never on your neck. Step back from the hooks and stand tall, feet hip-width apart.',
@@ -628,8 +628,8 @@ export const EXERCISES = {
     ],
   },
   'barbell-bulgarian-split-squat': {
-    name: 'Barbell Bulgarian split squat', equipment: 'Barbell', muscles: ['Quads', 'Glutes', 'Hamstrings', 'Adductors', 'Lower back'],
-    main: 'quads and glutes of the front leg', helping: 'hamstrings, side glutes, adductors, erectors', ends: ['Down', 'Up'],
+    name: 'Barbell Bulgarian split squat', equipment: 'Barbell', muscles: ['Quads', 'Glutes', 'Hamstrings', 'Abductors', 'Adductors', 'Lower back'],
+    main: 'quads and glutes of the front leg', helping: 'hamstrings, abductors (side of the hips), adductors, erectors', ends: ['Down', 'Up'],
     steps: [
       'Learn this with dumbbells first: it is hard to balance and to get out of. Use a rack with its safety pins just below the bar’s lowest point.',
       'Rest the bar on the muscle across your upper back, never on your neck. Stand a long step in front of a bench, the top of your back foot on it.',
@@ -639,8 +639,8 @@ export const EXERCISES = {
     ],
   },
   'barbell-step-up': {
-    name: 'Barbell step-up', equipment: 'Barbell', muscles: ['Quads', 'Glutes', 'Hamstrings', 'Adductors', 'Lower back'],
-    main: 'quads and glutes of the leg on the box', helping: 'hamstrings, side glutes, adductors, erectors', ends: ['Down', 'Up'],
+    name: 'Barbell step-up', equipment: 'Barbell', muscles: ['Quads', 'Glutes', 'Hamstrings', 'Abductors', 'Adductors', 'Lower back'],
+    main: 'quads and glutes of the leg on the box', helping: 'hamstrings, abductors (side of the hips), adductors, erectors', ends: ['Down', 'Up'],
     steps: [
       'Learn this with dumbbells first. Use a solid box or bench that can’t tip, no higher than your knee.',
       'Rest the bar on the muscle across your upper back, never on your neck. Put one whole foot on the box.',
@@ -1130,6 +1130,171 @@ export const EXERCISES = {
       'Breathe out and curl your upper back forward and down, bringing your ribs towards your hips. Squeeze your abs for a second.',
       'Breathe in and come back up slowly until you’re sitting tall. Don’t let the weights touch down between reps.',
       'Keep your grip loose and your hips still on the seat. Pull with your abs, not your arms. If you have to jerk, use less weight.',
+    ],
+  },
+  'cable-pull-through': {
+    name: 'Cable pull-through', equipment: 'Cable', muscles: ['Glutes', 'Hamstrings', 'Lower back', 'Adductors', 'Forearms'],
+    main: 'glutes, hamstrings (back of thighs)', helping: 'erectors, adductors, forearms', ends: ['Down', 'Up'],
+    steps: [
+      'Fix the rope to the lowest pulley. Stand with your back to it, feet wider than your hips, and take the rope from between your legs.',
+      'Walk forward until the cable pulls. Keep your knees slightly bent and your arms straight for the whole set.',
+      'Breathe in and push your hips straight back, letting the rope travel back between your thighs. Keep your back flat.',
+      'Stop at a strong hamstring stretch, then breathe out and drive your hips forward until you stand tall. Squeeze your glutes.',
+      'Your arms only hold on: your hips do the pulling. Don’t lean back at the top.',
+    ],
+  },
+  'cable-glute-kickback': {
+    name: 'Cable glute kickback', equipment: 'Cable', muscles: ['Glutes', 'Hamstrings', 'Abductors', 'Lower back'],
+    main: 'glutes', helping: 'hamstrings (back of thighs), abductors (side of the hips), erectors', ends: ['Forward', 'Back'],
+    steps: [
+      'Fix an ankle strap to the lowest pulley and put it round one ankle. Face the machine and hold on to it.',
+      'Lean forward a little with your back flat, and stand on the other leg with that knee slightly bent.',
+      'Breathe out and push the strapped leg back, almost straight, until your glute is squeezed tight.',
+      'Breathe in and bring it forward slowly, without letting the weights touch down.',
+      'Only your leg moves. If your lower back arches or you have to swing, use less weight. Finish all your reps, then switch legs.',
+    ],
+  },
+  'cable-pallof-press': {
+    name: 'Pallof press', equipment: 'Cable', muscles: ['Core', 'Shoulders', 'Lower back'],
+    main: 'obliques (sides of the waist)', helping: 'abs, front delts, erectors', ends: ['In', 'Out'],
+    steps: [
+      'Set the pulley to chest height with a single handle. Stand side-on to it and hold the handle against your chest with both hands.',
+      'Step away sideways until the cable pulls. Stand with your feet a bit wider than your hips and your knees soft.',
+      'Tighten your stomach, breathe out and press the handle straight out in front of your chest. Hold for a second or two.',
+      'Breathe in and bring it back to your chest slowly.',
+      'The cable tries to turn you towards the machine, and the exercise is not letting it. Finish all your reps, then face the other way.',
+    ],
+  },
+  'cable-crunch': {
+    name: 'Cable crunch', equipment: 'Cable', muscles: ['Core'],
+    main: 'abs', helping: 'obliques (sides of the waist)', ends: ['Up', 'Down'],
+    steps: [
+      'Fix the rope to a high pulley. Kneel facing the machine, on a mat if you have one, and hold an end of the rope beside each side of your head.',
+      'Start with your back almost straight and the weight lifted. Keep your hands beside your head for the whole set.',
+      'Breathe out and curl down, bringing your ribs towards your hips and rounding your back. Squeeze your abs for a second.',
+      'Breathe in and uncurl slowly until your back is almost straight again.',
+      'Keep your hips in one place, and don’t sit back on your heels. Pull with your abs, not your arms.',
+    ],
+  },
+  'machine-seated-row': {
+    name: 'Seated row machine', equipment: 'Machine', muscles: ['Lats', 'Traps', 'Upper back', 'Biceps', 'Forearms', 'Shoulders'],
+    main: 'lats, middle traps', helping: 'teres major, infraspinatus, rear delts, lower traps, biceps, forearms', ends: ['Out', 'In'],
+    steps: [
+      'Set the seat so the handles are level with your lower chest, and the chest pad so you can only just reach them with straight arms.',
+      'Sit tall with your chest against the pad and your feet flat. Take the handles with your palms facing each other.',
+      'Breathe out and pull the handles back beside your ribs. Keep your elbows close and squeeze your shoulder blades together.',
+      'Breathe in and let your arms straighten slowly, without letting the weights touch down.',
+      'Keep your chest on the pad and your shoulders down. If you have to lean back to pull, use less weight.',
+    ],
+  },
+  'machine-high-row': {
+    name: 'High row machine', equipment: 'Machine', muscles: ['Lats', 'Traps', 'Upper back', 'Biceps', 'Forearms', 'Shoulders'],
+    main: 'lats, middle traps', helping: 'teres major, infraspinatus, rear delts, lower traps, biceps, forearms', ends: ['Up', 'Down'],
+    steps: [
+      'Put the same weight on each side, and count both sides together. Set the seat so your feet are flat and the pad sits snugly on your thighs.',
+      'Stand up to take the handles with your palms facing forward, then sit down with your thighs under the pad and your arms straight.',
+      'Breathe out and pull the handles down and back to the sides of your chest. Lead with your elbows and squeeze your shoulder blades together.',
+      'Breathe in and let your arms go up slowly until they are straight.',
+      'Sit tall and don’t rock back to move the weight. Stand up with the handles to put them back.',
+    ],
+  },
+  'cable-wood-chop': {
+    name: 'Cable wood chop', equipment: 'Cable', muscles: ['Core', 'Shoulders'],
+    main: 'obliques (sides of the waist)', helping: 'abs, front delts', ends: ['Up', 'Down'],
+    steps: [
+      'Set the pulley to its highest position with a single handle. Stand side-on to it, a step away, with your feet wider than your hips.',
+      'Turn your chest towards the machine and take the handle with both hands. Keep your arms almost straight for the whole set.',
+      'Breathe out and turn away from the machine, sweeping the handle down across your body to the outside of your far hip. Let your knees bend a little.',
+      'Breathe in and come back up slowly the same way.',
+      'Turn your chest, not just your arms, and don’t round your lower back. Finish all your reps, then face the other way.',
+    ],
+  },
+  'machine-t-bar-row': {
+    name: 'T-bar row', equipment: 'Machine', muscles: ['Lats', 'Traps', 'Upper back', 'Biceps', 'Lower back', 'Forearms', 'Shoulders'],
+    main: 'lats, middle traps', helping: 'teres major, infraspinatus, rear delts, lower traps, biceps, erectors, forearms', ends: ['Down', 'Up'],
+    steps: [
+      'Put the weight on the end of the bar. Stand astride it, feet a bit wider than your hips, and take the handles with your palms facing back.',
+      'Bend your knees a little and lean forward from your hips to about 45 degrees, with a flat back. Lift the bar until your arms hang straight.',
+      'Breathe out and pull the handles to your stomach, elbows back past your body. Squeeze your shoulder blades together.',
+      'Breathe in and lower slowly until your arms are straight.',
+      'Your back stays flat and still. If you have to jerk or stand up to lift it, use less weight. Some machines have a chest pad to lean on.',
+    ],
+  },
+  'smith-bench-press': {
+    name: 'Smith machine bench press', equipment: 'Smith machine', muscles: ['Chest', 'Shoulders', 'Triceps'],
+    main: 'pecs', helping: 'front delts, triceps', ends: ['Down', 'Up'],
+    steps: [
+      'Put a flat bench in the machine so the bar comes down to your lower chest. Set the safety stops just below that, so they catch the bar if you can’t lift it.',
+      'Lie with your feet flat and your shoulder blades pulled back and down. Grip wider than your shoulders, thumbs wrapped round the bar.',
+      'Push the bar up a little and turn it to free its hooks. Start with your arms straight.',
+      'Breathe in and lower it slowly until it’s just above your chest. Breathe out and press up.',
+      'To finish, turn the bar until its hooks catch. Count only the plates you add, as these bars differ in weight.',
+    ],
+  },
+  'smith-incline-bench-press': {
+    name: 'Smith machine incline bench press', equipment: 'Smith machine', muscles: ['Chest', 'Shoulders', 'Triceps'],
+    main: 'pecs, mostly the upper part', helping: 'front delts, triceps', ends: ['Down', 'Up'],
+    steps: [
+      'Set a bench to about 30 degrees, placed so the bar comes down to your upper chest. Set the safety stops just below that, to catch the bar if you get stuck.',
+      'Sit back with your feet flat and your shoulder blades pulled back. Grip wider than your shoulders, thumbs wrapped round the bar.',
+      'Push the bar up a little and turn it to free its hooks. Start with your arms straight.',
+      'Breathe in and lower it slowly until it’s just above your upper chest. Breathe out and press up.',
+      'To finish, turn the bar until its hooks catch. Count only the plates you add, as these bars differ in weight.',
+    ],
+  },
+  'smith-shoulder-press': {
+    name: 'Smith machine shoulder press', equipment: 'Smith machine', muscles: ['Shoulders', 'Triceps', 'Traps', 'Chest'],
+    main: 'front and side delts', helping: 'triceps, upper traps, upper pecs, serratus (side of the ribs)', ends: ['Down', 'Up'],
+    steps: [
+      'Set a bench almost upright, placed so the bar passes just in front of your face. Set the safety stops just below your chin, to catch the bar if you get stuck.',
+      'Sit with your back against the bench and your feet flat. Grip just outside your shoulders, thumbs wrapped round the bar.',
+      'Push the bar up a little and turn it to free its hooks. Start with your arms straight.',
+      'Breathe in and lower it slowly to the level of your chin. Breathe out and press up, without arching your lower back.',
+      'To finish, turn the bar until its hooks catch. Count only the plates you add, as these bars differ in weight.',
+    ],
+  },
+  'smith-squat': {
+    name: 'Smith machine squat', equipment: 'Smith machine', muscles: ['Quads', 'Glutes', 'Adductors', 'Lower back', 'Hamstrings'],
+    main: 'quads (front of thighs), glutes', helping: 'adductors, erectors, hamstrings', ends: ['Down', 'Up'],
+    steps: [
+      'Set the bar at the height of your upper chest, and the safety stops just below your lowest point, so they catch the bar if you can’t get up.',
+      'Rest the bar on the muscle across your upper back, never on your neck. Put your feet shoulder-width apart, a little in front of the bar.',
+      'Stand up and turn the bar to free its hooks. Breathe in and sit down until your thighs are about level with the floor, knees in line with your toes.',
+      'Breathe out and push through your whole foot to stand up. Keep your heels down.',
+      'To finish, turn the bar until its hooks catch. Count only the plates you add, as these bars differ in weight.',
+    ],
+  },
+  'machine-assisted-pull-up': {
+    name: 'Assisted pull-up', equipment: 'Machine', muscles: ['Lats', 'Biceps', 'Upper back', 'Traps', 'Shoulders', 'Forearms'],
+    main: 'lats', helping: 'biceps, brachialis, teres major, infraspinatus, middle and lower traps, rear delts, forearms', ends: ['Down', 'Up'],
+    steps: [
+      'Choose how much help you want. On this machine the weight pushes you up, so more weight makes it easier. Start with about half of what you weigh.',
+      'Climb the steps and take the wide handles with your palms facing forward. Put one knee on the pad, then the other, and let your arms straighten.',
+      'Breathe out and pull until your chin is above your hands. Bring your elbows down towards your ribs.',
+      'Breathe in and lower slowly until your arms are straight.',
+      'Keep your body upright and don’t swing. As you get stronger, use less weight. Hold on and step off one foot at a time, as the pad springs up.',
+    ],
+  },
+  'machine-hip-abduction': {
+    name: 'Hip abduction machine', equipment: 'Machine', muscles: ['Abductors', 'Glutes'],
+    main: 'abductors (side of the hips)', helping: 'glutes', ends: ['In', 'Out'],
+    steps: [
+      'Set the machine so your legs start together, with the pads against the outside of your knees.',
+      'Sit with your back against the seat, feet on the rests, and hold the handles.',
+      'Breathe out and push your knees apart as far as you can without leaning or lifting off the seat.',
+      'Breathe in and let them come back together slowly. Stop just before the weights touch down.',
+      'Push with your knees, not your feet. If you have to jerk to start, use less weight.',
+    ],
+  },
+  'machine-hip-adduction': {
+    name: 'Hip adduction machine', equipment: 'Machine', muscles: ['Adductors'],
+    main: 'adductors (inner thighs)', ends: ['Out', 'In'],
+    steps: [
+      'Set the pads against the inside of your knees, and the width so you feel a light stretch in your inner thighs, never pain.',
+      'Sit with your back against the seat, feet on the rests, and hold the handles.',
+      'Breathe out and squeeze your knees together until the pads almost touch.',
+      'Breathe in and let them open slowly, back to that light stretch, without letting the weights touch down.',
+      'Start light and a little narrow, as these muscles are easily strained. Don’t let the weight pull your legs open.',
     ],
   },
 };

@@ -269,11 +269,11 @@ const MACHINES = {
     if (frame.rope) rope(base, body, end); else if (frame.ez) { ezBar(base.out, { ...ezHeld(body.hands[0], frame.ez), middle: [...body.barAt, 0], axis: [0, 0, 1] }, base.C); base.rod([...body.barAt, 0], end, 1); } else pulled(base, body.barAt, 24, 0, end);
   },
   // One tower on each side of him, or only one of them ("sides"), with a stirrup in each working hand. "along" is how far in front of him they stand, "x" how far
-  // out and "low" how high their wheels are. Each wheel hangs on its cable's way down and swings round towards the hand. "crossed": each hand holds the far cable.
-  sideCables({ base, tower }, { along, x, high, low, crossed, sides = [1, -1] }, body) {
+  // out and "low" how high their wheels are. Each wheel hangs on its cable's way down and swings round towards the hand. "crossed": each hand holds the far cable; "both": two hands on one handle.
+  sideCables({ base, tower }, { along, x, high, low, crossed, both, sides = [1, -1] }, body) {
     const down = x - 14; tower.starts = [];
     for (const s of sides) {
-      const hand = (hands) => hands[(crossed ? -s : s) > 0 ? 0 : 1], top = [along, low, s * down], now = hand(body.hands), from = hand(body.handsStart);
+      const hand = (hands) => (both ? { middle: hands[0].middle.map((v, i) => (v + hands[1].middle[i]) / 2), axis: hands[0].axis } : hands[(crossed ? -s : s) > 0 ? 0 : 1]), grip = both ? 10.5 : 6.5, top = [along, low, s * down], now = hand(body.hands), from = hand(body.handsStart);
       const flat = unit([now.middle[0] - top[0], 0, now.middle[2] - top[2]]), wheel = add(top, flat, LOW_WHEEL), line = add(now.middle, wheel, -1), far = Math.hypot(...line), level = line[0] * flat[0] + line[2] * flat[2];
       const lift = Math.max(0, far - Math.hypot(...add(from.middle, wheel, -1))), leaves = add(add(wheel, flat, line[1] / far * LOW_WHEEL), [0, 1, 0], -level / far * LOW_WHEEL), hook = add(now.middle, unit(line), -11);
       tower.starts.push({ from: tower.out.length / 9, way: unit([along, 0, s * x]) });
@@ -284,10 +284,10 @@ const MACHINES = {
       });
       const axle = [-flat[2], 0, flat[0]]; bar(base.out, wheel, axle, -1.6, 1.6, LOW_WHEEL, base.C.steel, base.C.steel, base.C.grip);
       for (const k of [-2.6, 2.6]) base.beam(add(add(top, [0, 1, 0], 7), axle, k), add(wheel, axle, k), 2.5, 0.7);
-      base.cable(leaves, hook); for (const k of [-6, 6]) base.rod(add(now.middle, now.axis, k), hook, 0.8); base.rod(add(now.middle, now.axis, -6.5), add(now.middle, now.axis, 6.5), 1.6);
+      base.cable(leaves, hook); for (const k of [0.5 - grip, grip - 0.5]) base.rod(add(now.middle, now.axis, k), hook, 0.8); base.rod(add(now.middle, now.axis, -grip), add(now.middle, now.axis, grip), 1.6);
     }
     // With one tower, his other hand holds a rail on its nearest post
-    if (sides.length === 1) {
+    if (sides.length === 1 && !both) {
       const [s] = sides, { middle: [hx, hy, hz], axis } = body.hands[(crossed ? s : -s) > 0 ? 0 : 1], post = [along + 21 * Math.sign(hx - along), hy, s * (x - 2)], at = (k) => [hx + axis[0] * k, hy + axis[1] * k, hz + axis[2] * k];
       base.rod(at(-10), at(10), 1.5); for (const k of [-9, 9]) base.rod(at(k), [post[0], hy + k, post[2]], 1.2);
     }
@@ -432,6 +432,86 @@ const MACHINES = {
     }
     tower.box([column, 2, 0], [3, 2, 30]); tower.beam([column, TOP, -24], [column, TOP, 24], 5, 2.5);
     drop(tower, { x, y: CAM_AT, high, lift, sides: [-5, 5], way });
+  },
+  // Facing a low cable that is fixed to a strap round his right ankle, both hands on a bar across the machine
+  ankleCable({ base, tower }, frame, body) {
+    const ring = ({ knee, ankle }) => { const way = unit(ankle.map((v, i) => v - knee[i])), front = unit([-way[1], way[0], 0]); return { way, middle: add(ankle, way, -4), hook: add(add(ankle, way, -4), front, 6.5) }; }, now = ring(body.hold), start = ring(body.holdStart), strap = [];
+    bar(strap, now.middle, now.way, -2.6, 2.6, 5.1, base.C.pad, base.C.padSide); base.out.push(...strap);
+    cableTower(tower, frame, now.hook, start.hook); base.cable([...leaving(frame, now.hook), 0], now.hook);
+    const [hx, hy] = body.hands[0].middle, near = frame.x; base.rod([hx, hy, -32], [hx, hy, 32], 1.6); for (const s of [-1, 1]) base.beam([hx, hy, s * 30], [near, hy, s * 22], 3, 1.5);
+  },
+  // Sitting with the chest against a pad, pulling two levers that turn on low pivots in front of him, each with an upright handle on its inner side
+  rowMachine({ base, tower, rest }, { at, pivot, wide, chest, x }, body) {
+    const t = body.t, [hx, hy] = at(t), turned = (k) => { const p = at(k); return Math.atan2(p[1] - pivot[1], p[0] - pivot[0]); }, OUT = wide + 12, lane = -OUT - 5, end = OUT + 8, way = unit([hx - pivot[0], hy - pivot[1], 0]), spot = (k, z) => [hx + way[0] * k, hy + way[1] * k, z], column = x - 26, mid = (chest[1] + chest[2]) / 2;
+    rest.face(-1.57); base.pad([-17, SEAT], [13, SEAT]); base.post(-4, SEAT - 7); base.foot(-4); base.beam([-4, 6.5], [x, 6.5], 5, 3);
+    rest.beam([chest[0], chest[1]], [chest[0], chest[2]], 7, 12, base.C.pad, base.C.padSide); rest.beam([chest[0] + 3, mid], [column, mid], 5, 2.5); tower.beam([column, 4], [column, mid + 2.5], 5, 2.5);
+    for (const s of [-1, 1]) {
+      base.beam([...pivot, s * OUT], spot(8, s * OUT), 5, 1.8); base.rod(spot(-9, s * wide), spot(9, s * wide), 1.6); for (const k of [-8, 7]) base.rod(spot(k, s * wide), spot(k, s * OUT), 1.3);
+      base.rod([...pivot, s * OUT], [...pivot, s * end], 2); base.beam([pivot[0], 4, s * end], [pivot[0], pivot[1] + 3, s * end], 5, 2.5); base.box([(pivot[0] + x) / 2, 2, s * end], [(x - pivot[0]) / 2 + 3, 2, 2.5]);
+    }
+    base.box([column, 2, 0], [3, 2, end + 2.5]); base.wheel(pivot, CAM, lane + 1);
+    floorCable({ base, tower }, { from: [pivot[0] + CAM, pivot[1]], x, high: 118, lift: (turned(t) - turned(0)) * CAM, lane: lane + 1, rail: true });
+  },
+  // Sitting under two levers that turn on pivots behind his head, with a roller over the thighs. Each carries round weights on its far end, which go up as he pulls
+  highRow({ base, tower, rest }, { at, pivot, wide, roller }, body) {
+    const [hx, hy] = at(body.t), OUT = wide + 11, IN = OUT - 6, way = unit([hx - pivot[0], hy - pivot[1], 0]), far = [pivot[0] - way[0] * 36, pivot[1] - way[1] * 36], foot = -62;
+    rest.face(); rest.pad([-17, SEAT], [15, SEAT]); rest.post(0, SEAT - 7); rest.foot(0); base.beam([foot, 6.5], [roller[0], 6.5], 5, 3); base.post(roller[0], roller[1]); base.roller(roller, 24, 5);
+    for (const s of [-1, 1]) {
+      base.beam([...far, s * OUT], [hx, hy, s * OUT], 5, 1.8); base.rod([hx, hy, s * (wide - 7)], [hx, hy, s * (OUT + 1.8)], 1.6); base.wheel(pivot, 5, s * (OUT + 2.4));
+      tower.beam([foot, 4, s * IN], [pivot[0], pivot[1] + 3, s * IN], 6, 2.5); base.rod([...far, s * OUT], [...far, s * (OUT + 13)], 2);
+      bar(tower.out, [...far, 0], [0, 0, 1], Math.min(s * (OUT + 3), s * (OUT + 10)), Math.max(s * (OUT + 3), s * (OUT + 10)), 16, tower.C.plateSide, tower.C.plate, tower.C.plateSide);
+    }
+    base.rod([...pivot, -OUT - 2], [...pivot, OUT + 2], 2); tower.box([foot, 2, 0], [4, 2, IN + 5]); tower.beam([foot + 11, 40, -IN], [foot + 11, 40, IN], 5, 2.5);
+  },
+  // Astride a long lever that turns on a pivot near the floor behind him. The handles stand up from it, so that the round weights beyond them clear his chest
+  tBar({ base, tower }, { pivot, wide }, body) {
+    const [hx, hy] = body.barAt, r = Math.hypot(hx - pivot[0], hy - pivot[1]), way = [(hx - pivot[0]) / r, (hy - pivot[1]) / r], spot = (k, v = 0, z = 0) => [hx + way[0] * k - way[1] * v, hy + way[1] * k + way[0] * v, z], LOW = -14;
+    base.beam([...pivot, 0], spot(16, LOW), 6, 2.5); base.beam(spot(0, LOW), spot(0, 1), 4, 2); base.rod(spot(0, 0, -wide - 9), spot(0, 0, wide + 9), 1.6);
+    const peg = spot(28, LOW); base.rod(spot(14, LOW), spot(47, LOW), 2.4);
+    for (const [k, r2] of [[24, 16], [30, 16]]) bar(base.out, spot(k, LOW), [...way, 0], -2.6, 2.6, r2, base.C.plateSide, base.C.plate, base.C.plateSide);
+    for (const s of [-1, 1]) tower.beam([pivot[0], 3, s * 6], [pivot[0], pivot[1] + 5, s * 6], 6, 2); tower.wheel(pivot, 5); base.rod([...pivot, -8], [...pivot, 8], 2);
+    base.beam([pivot[0] - 6, 2.5, 0], [62, 2.5, 0], 5, 3); for (const x of [pivot[0], 62]) base.box([x, 2, 0], [3, 2, 26]); base.box([35, 14, 0], [2.5, 12, 2.5]);
+  },
+  // The bar slides on two upright rails between his hands and the weights. "stop" is how high the safety stops are. It is drawn by barbell()
+  smith({ base, tower }, { stop, high = 208 }, body) {
+    const { middle: [x, y] } = body.barbell, Z = 57, starts = [];
+    for (const s of [1, -1]) {
+      starts.push({ from: tower.out.length / 9, way: [0, 0, s] });
+      tower.rod([x, 5, s * Z], [x, high, s * Z], 1.5); tower.box([x - 11, high / 2, s * Z], [3, high / 2, 3]); tower.box([x - 4, 2.5, s * Z], [42, 2.5, 3]); tower.box([x - 5, high, s * Z], [9, 2.5, 3]);
+      for (let h = 40; h < high - 20; h += 15) tower.rod([x - 8, h, s * Z], [x - 4.2, h, s * Z], 1.1);
+      tower.box([x, stop, s * Z], [3, 2.5, 3.2], tower.C.pad, tower.C.padSide); tower.beam([x - 3, stop, s * Z], [x - 9, stop, s * Z], 3, 1.5);
+      base.rod([x, y - 5, s * Z], [x, y + 5, s * Z], 3);
+    }
+    tower.starts = starts; base.box([x - 11, high, 0], [2.5, 2.5, Z - 3]); base.box([x - 42, 2.5, 0], [3, 2.5, Z]);
+  },
+  // Kneeling on a pad that slides up a column in front of him. Its cable goes over the top to the weights, which come down as he goes up
+  assisted({ base, tower }, { x, high, wide }, body) {
+    const { knee } = body.hold, pad = knee[1] - 5.8, rose = body.hips[1] - body.hipsStart[1], column = x - 34, [bx, by] = body.barAt, top = high + 8, r = 5;
+    base.pad([knee[0] - 30, pad], [knee[0] + 9, pad], 19); base.beam([knee[0] - 12, pad - 9], [column, pad - 9], 5, 3); tower.box([column, pad - 6, 0], [4.5, 9, 4.5]);
+    tower.beam([column, 4], [column, high], 5, 2.5); tower.box([column, 2, 0], [3, 2, 30]); base.beam([column - 24, 6.5], [x, 6.5], 5, 3); base.box([column - 24, 2, 0], [3, 2, 24]);
+    // The handles, each on its own arm, so that his head has room between them
+    tower.beam([column, high - 2, -wide - 9], [column, high - 2, wide + 9], 5, 2.5);
+    for (const s of [-1, 1]) { base.beam([column, high - 2, s * (wide + 9)], [bx, by, s * (wide + 9)], 4, 1.8); base.rod([bx, by, s * (wide - 9)], [bx, by, s * (wide + 9)], 1.7); base.box([column - 14, 27, s * 26], [9, 1.5, 7]); base.beam([column - 6, 26, s * 26], [column, 26, s * 3], 3, 1.5); }
+    // Two wheels at the top; the weights start lifted, by as much as he can rise
+    tower.cable([column + 6, pad - 6, 0], [column + 6, top, 0]); for (const at of [column + 6 + r, x - r]) { tower.wheel([at, top], r); for (const z of [-2.8, 2.8]) tower.beam([at, high, z], [at, top, z], 2.5, 0.8); }
+    tower.cable([column + 6 + r, top + r, 0], [x - r, top + r, 0]); tower.cable([x, top, 0], [x, high, 0]); tower.beam([column, high], [x, high], 5, 3);
+    tower.stack({ x, high, lift: 52 - rose });
+  },
+  // Sitting with a pad at the side of each knee, on two arms that swing level round pivots right under the hips. "pads" is 1 for pads outside the knees and -1 for inside
+  hips({ base, tower, rest }, { open, pads, hips, lean }, body) {
+    const a = open(body.t), HIP = 11.6, LOW = hips[1] - 21, column = -44, x = -78, cam = 9, lift = Math.abs(a - open(0)) * 24; seat(rest, { hips, lean, column });
+    for (const s of [-1, 1]) {
+      const along = [Math.cos(a), 0, Math.sin(a) * s], out = [-Math.sin(a) * pads, 0, Math.cos(a) * s * pads], spot = (k, o, y) => [along[0] * k + out[0] * o, y, s * HIP + along[2] * k + out[2] * o], OFF = 11.8, ARM = pads > 0 ? 14 : 9;
+      base.beam(spot(0, 0, LOW), spot(0, ARM, LOW), 5, 2); base.beam(spot(0, ARM, LOW), spot(42, ARM, LOW), 5, 1.6);
+      base.beam(spot(41, ARM, LOW), spot(41, ARM, hips[1] + 1), 3, 1.6); base.beam(spot(32, OFF, hips[1] + 1), spot(50, OFF, hips[1] + 1), 13, 2, base.C.pad, base.C.padSide);
+      // The rest for the foot, on the same arm
+      base.beam(spot(41, ARM, LOW), spot(48, ARM, 9), 4, 1.6); base.beam(spot(48, ARM, 7.6), spot(48, -5, 7.6), 2.5, 5);
+      bar(base.out, [0, LOW, s * HIP], [0, 1, 0], -1.4, 1.4, cam, base.C.steel, base.C.steel, base.C.grip); base.rod([0, 5, s * HIP], [0, LOW + 5, s * HIP], 2);
+      const [hx, hy, hz] = body.hands[s > 0 ? 0 : 1].middle; base.rod([hx - 7, hy, hz], [hx + 7, hy, hz], 1.5); base.beam([hx - 6, hy, hz], [hx - 6, LOW, s * 22], 2.5, 1.2); base.beam([hx - 6, LOW, s * 22], [column, LOW, s * 22], 4, 1.5);
+      tower.cable([-cam * 0.2, LOW, s * (HIP + cam)], [column - 5, LOW, s * 18]);
+    }
+    base.box([0, 2.5, 0], [3, 2.5, 17]); base.beam([column, LOW, -23], [column, LOW, 23], 4, 1.5);
+    floorCable({ base, tower }, { from: [column - 6, LOW], x, high: 118, lift, rail: true }); base.beam([column, LOW, 0], [column - 6, LOW, LANE], 3, 1.2); base.wheel([column - 6 + SMALL, LOW], SMALL, LANE); base.beam([column, 6], [x, 6], 5, 3);
   },
 };
 // A seat with a back rest, "lean" from lying flat, on a frame that joins the column behind it

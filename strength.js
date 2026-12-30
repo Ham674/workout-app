@@ -14,10 +14,14 @@ const MOST_REPS = 15;
 // Bodyweight exercises save only the weight added, so a typical body is added to compare one set with another.
 const BODY = 70;
 
+// Machines whose weight helps instead: more of it makes the exercise easier, so a heavier set isn't a stronger one.
+const HELPERS = ['machine-assisted-pull-up'];
+export const helps = (exercise) => HELPERS.includes(exercise?.drawing);
+
 // Sets with a weight can only be compared with each other, and sets without one only by their reps.
 function measure(set, exercise) {
   if (exercise.equipment === 'Bodyweight') return { kind: 'loaded', load: BODY + (set.weight || 0) };
-  return set.weight ? { kind: 'loaded', load: set.weight } : { kind: 'bare', load: 1 };
+  return set.weight && !helps(exercise) ? { kind: 'loaded', load: set.weight } : { kind: 'bare', load: 1 };
 }
 
 // The best of these sets, for each kind: { loaded, bare }.

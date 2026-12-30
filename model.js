@@ -1,5 +1,5 @@
 // Rules about the data itself: no screens and no storage in here.
-import { bestOf, mostReps, oneRepMax, shareFor } from './strength.js';
+import { bestOf, mostReps, helps, oneRepMax, shareFor } from './strength.js';
 import { showDay, showDecimal, nameOf, t } from './language.js';
 
 export const DATA_VERSION = 3;
@@ -9,11 +9,11 @@ export const SET_TYPES = ['normal', 'warmup', 'drop'];
 export const DEFAULT_LABELS = ['Build muscle', 'Strength', 'Maintenance', 'Light'];
 export const EQUIPMENT = ['Barbell', 'Dumbbell', 'Machine', 'Cable', 'Bodyweight', 'Smith machine', 'Kettlebell', 'Other'];
 export const MUSCLES = ['Chest', 'Shoulders', 'Triceps', 'Biceps', 'Forearms', 'Upper back', 'Lats', 'Traps',
-  'Lower back', 'Core', 'Glutes', 'Quads', 'Hamstrings', 'Adductors', 'Calves'];
+  'Lower back', 'Core', 'Glutes', 'Quads', 'Hamstrings', 'Adductors', 'Abductors', 'Calves'];
 // The headings on the exercise list, in order, and the muscles under each.
 export const SECTIONS = {
   Chest: ['Chest'], Back: ['Upper back', 'Lats', 'Traps', 'Lower back'], Shoulders: ['Shoulders'], Biceps: ['Biceps'], Triceps: ['Triceps'],
-  Forearms: ['Forearms'], Legs: ['Quads', 'Hamstrings', 'Glutes', 'Adductors', 'Calves'], Core: ['Core'],
+  Forearms: ['Forearms'], Legs: ['Quads', 'Hamstrings', 'Glutes', 'Adductors', 'Abductors', 'Calves'], Core: ['Core'],
 };
 export const NO_SECTION = 'No muscle chosen';
 // How the exercise list is headed: broad body areas, some split into parts by the main muscle. SECTIONS stays as the
@@ -23,7 +23,7 @@ export const AREAS = {
   Back: { 'Upper back': ['Lats', 'Upper back', 'Traps'], 'Lower back': ['Lower back'] },
   Shoulders: { Shoulders: ['Shoulders'] },
   Arms: { Biceps: ['Biceps'], Triceps: ['Triceps'], Forearms: ['Forearms'] },
-  Legs: { Quads: ['Quads'], Hamstrings: ['Hamstrings'], Glutes: ['Glutes', 'Adductors'], Calves: ['Calves'] },
+  Legs: { Quads: ['Quads'], Hamstrings: ['Hamstrings'], Glutes: ['Glutes', 'Adductors', 'Abductors'], Calves: ['Calves'] },
   Core: { Core: ['Core'] },
 };
 export const areaOf = (muscles) => Object.keys(AREAS).find((name) => Object.values(AREAS[name]).flat().includes(muscles[0])) || NO_SECTION;
@@ -223,7 +223,8 @@ function onRack(steps, value, how = Math.floor) {
 }
 
 // Labels with a rule get suggestions and the others don't, until switched for one exercise.
-export const suggestsFor = (exercise, label) => hasRule(label) !== (exercise.switched || []).includes(label);
+// Where the weight helps (see strength.js), none can be suggested.
+export const suggestsFor = (exercise, label) => !helps(exercise) && hasRule(label) !== (exercise.switched || []).includes(label);
 export function switchSuggestions(exercise, label) {
   const others = (exercise.switched || []).filter((l) => l !== label);
   exercise.switched = others.length === (exercise.switched || []).length ? [...others, label] : others;
@@ -485,6 +486,10 @@ export const WARMUP_WEIGHTS = {
   'cable-fly': 2.5, 'cable-low-to-high-fly': 2.5, 'cable-rear-delt-fly': 2.5, 'cable-lateral-raise': 2.5, 'cable-front-raise': 5, 'cable-face-pull': 5,
   'machine-chest-press': 5, 'machine-incline-chest-press': 5, 'machine-pec-deck': 5, 'machine-shoulder-press': 5, 'machine-reverse-pec-deck': 5,
   'machine-preacher-curl': 5, 'machine-triceps-extension': 5, 'machine-dip': 5, 'machine-ab-crunch': 5,
+  'cable-pull-through': 5, 'cable-glute-kickback': 2.5, 'cable-pallof-press': 2.5, 'cable-crunch': 5, 'machine-seated-row': 10, 'machine-high-row': 10, 'cable-wood-chop': 2.5, 'machine-t-bar-row': 5,
+  // Only the plates, as the bars of these machines differ in weight
+  'smith-bench-press': 5, 'smith-incline-bench-press': 5, 'smith-shoulder-press': 2.5, 'smith-squat': 5,
+  'machine-hip-abduction': 5, 'machine-hip-adduction': 5,
 };
 const OWN_WARMUPS = { Dumbbell: 2, Barbell: 10, Kettlebell: 4, Machine: 5, Cable: 5 }; // For exercises people make themselves.
 // Where the light bar above says too much about how strong the exercise is next to the others.
@@ -531,6 +536,7 @@ function strengthFor({ muscles, equipment }) {
 // In kg, or null where no weight can be suggested. Always down to a weight that gyms have.
 export function warmupWeight(exercise) {
   const { drawing, equipment } = exercise;
+  if (helps(exercise)) return null;
   const usual = WARMUP_WEIGHTS[drawing] || OWN_WARMUPS[equipment];
   if (!usual) return null;
   const times = WARMUP_WEIGHTS[drawing] ? strengthFor(exercise) : 1;
@@ -596,7 +602,7 @@ export const mainWeight = (plan) => plan?.goals[0]?.weight || null;
 // Typed numbers stay. `only` is the one set to fill, for one that was just added. A new lifter's reps come along, fewer as the
 // weight climbs. Anyone else keeps the reps they usually do.
 export function fillWarmups(sets, exercise, main, only = null) {
-  if (!moves || !main || !exercise || exercise.equipment === 'Bodyweight') return; // Bodyweight ones only save what is added.
+  if (!moves || !main || !exercise || exercise.equipment === 'Bodyweight' || helps(exercise)) return; // Bodyweight ones only save what is added.
   const { only: single, first, second, last } = WARMUP_SHARES;
   sets.filter((s) => s.type === 'warmup').forEach((set, i, all) => {
     if (set.done || (only && set !== only)) return;
@@ -810,7 +816,7 @@ export const takeGoal = (set, { weight, reps }) => { Object.assign(set, { weight
 // without suggestions have none. `set.usual` marks them, as with no weight typed the set isn't really filled in yet.
 export function fillUsual(sets, exercise, label) {
   if (!exercise) return sets;
-  const rule = suggestsFor(exercise, label) ? ruleOf(exercise, label) : null;
+  const rule = suggestsFor(exercise, label) || (helps(exercise) && hasRule(label)) ? ruleOf(exercise, label) : null;
   const normal = sets.filter((s) => s.type === 'normal');
   for (const set of sets) {
     if (set.done || (set.reps !== null && !set.usual)) continue;
@@ -973,30 +979,30 @@ export function startSession(template, sessions, exercises = []) {
 // movement with other equipment, and only those are offered (Ham's rule). The other lines of a group are variations of it: other grips,
 // angles and so on. Where a line has nothing else, the group's first line is offered. Every ready-made exercise is in here once (library.mjs checks).
 export const SIMILAR = [
-  ['barbell-bench-press dumbbell-bench-press machine-chest-press', 'close-grip-barbell-bench-press neutral-grip-dumbbell-press', 'barbell-floor-press',
-    'incline-barbell-bench-press incline-dumbbell-press machine-incline-chest-press', 'decline-barbell-bench-press decline-dumbbell-press'],
+  ['barbell-bench-press dumbbell-bench-press machine-chest-press smith-bench-press', 'close-grip-barbell-bench-press neutral-grip-dumbbell-press', 'barbell-floor-press',
+    'incline-barbell-bench-press incline-dumbbell-press machine-incline-chest-press smith-incline-bench-press', 'decline-barbell-bench-press decline-dumbbell-press'],
   ['dumbbell-flyes cable-fly machine-pec-deck', 'incline-dumbbell-flyes cable-low-to-high-fly'],
   ['barbell-pullover dumbbell-pullover cable-straight-arm-pulldown'],
-  ['barbell-overhead-press dumbbell-shoulder-press machine-shoulder-press', 'arnold-press'],
+  ['barbell-overhead-press dumbbell-shoulder-press machine-shoulder-press smith-shoulder-press', 'arnold-press'],
   ['dumbbell-lateral-raise cable-lateral-raise', 'barbell-upright-row dumbbell-upright-row'],
   ['barbell-front-raise dumbbell-front-raise cable-front-raise'],
   ['dumbbell-rear-delt-raise cable-rear-delt-fly machine-reverse-pec-deck', 'cable-face-pull', 'barbell-rear-delt-row'],
-  ['bent-over-barbell-row bent-over-dumbbell-row cable-seated-row', 'one-arm-dumbbell-row', 'chest-supported-barbell-row chest-supported-dumbbell-row'],
-  ['cable-lat-pulldown', 'cable-close-grip-pulldown'],
+  ['bent-over-barbell-row bent-over-dumbbell-row cable-seated-row machine-t-bar-row', 'one-arm-dumbbell-row', 'chest-supported-barbell-row chest-supported-dumbbell-row machine-seated-row'],
+  ['cable-lat-pulldown', 'cable-close-grip-pulldown', 'machine-high-row', 'machine-assisted-pull-up'],
   ['barbell-shrug dumbbell-shrug'],
   ['barbell-biceps-curl dumbbell-biceps-curl cable-biceps-curl', 'incline-dumbbell-curl', 'barbell-preacher-curl one-arm-dumbbell-preacher-curl machine-preacher-curl', 'dumbbell-concentration-curl'],
   ['dumbbell-hammer-curl cable-rope-hammer-curl', 'barbell-reverse-curl dumbbell-reverse-curl'],
   ['barbell-wrist-curl dumbbell-wrist-curl', 'barbell-reverse-wrist-curl dumbbell-reverse-wrist-curl'],
   ['cable-triceps-pushdown machine-triceps-extension', 'overhead-barbell-triceps-extension overhead-dumbbell-triceps-extension cable-overhead-triceps-extension',
     'lying-barbell-triceps-extension lying-dumbbell-triceps-extension', 'dumbbell-triceps-kickback', 'machine-dip'],
-  ['barbell-squat dumbbell-squat machine-leg-press', 'goblet-squat', 'machine-hack-squat', 'barbell-front-squat'],
+  ['barbell-squat dumbbell-squat machine-leg-press smith-squat', 'goblet-squat', 'machine-hack-squat', 'barbell-front-squat', 'machine-hip-adduction'],
   ['machine-leg-extension'],
   ['barbell-bulgarian-split-squat dumbbell-bulgarian-split-squat', 'barbell-reverse-lunge dumbbell-reverse-lunge', 'barbell-step-up'],
-  ['barbell-romanian-deadlift dumbbell-romanian-deadlift', 'barbell-deadlift', 'barbell-sumo-deadlift', 'barbell-good-morning'],
-  ['barbell-hip-thrust dumbbell-hip-thrust'],
+  ['barbell-romanian-deadlift dumbbell-romanian-deadlift', 'barbell-deadlift', 'barbell-sumo-deadlift', 'barbell-good-morning', 'cable-pull-through'],
+  ['barbell-hip-thrust dumbbell-hip-thrust', 'cable-glute-kickback', 'machine-hip-abduction'],
   ['machine-seated-leg-curl machine-lying-leg-curl machine-standing-leg-curl'],
   ['barbell-calf-raise dumbbell-calf-raise machine-standing-calf-raise', 'barbell-seated-calf-raise machine-seated-calf-raise'],
-  ['dumbbell-crunch machine-ab-crunch', 'barbell-ab-rollout', 'dumbbell-russian-twist', 'dumbbell-side-bend'],
+  ['dumbbell-crunch machine-ab-crunch cable-crunch', 'barbell-ab-rollout', 'dumbbell-russian-twist', 'cable-pallof-press', 'cable-wood-chop', 'dumbbell-side-bend'],
 ].map((group) => group.map((line) => line.split(' ')));
 // How close another exercise is, 0 for a direct equivalent, or null where it isn't similar. Only the closest there are get offered. One that people made themselves, or that is in a
 // group of its own, goes by the main muscle.

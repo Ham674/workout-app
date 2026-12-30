@@ -7,6 +7,7 @@ import {
   RULES, SHARES, hasRule, hasShare, moveShare, ownRule, planFor, repsLeft, sameRule, shareKey, shareNow, START_SPARE, useRules, useShare, RECOVERY, isRecovery, moveRecovery, HEAVY_REST, changeRules, isHeavyRule, moveRule, ruleNow, ruleOf,
   BODIES, DRAWN_BODIES, beginnerNow, beginnerSessions, emptyBar, lighterWay, growSets, keepSwap, forgetSwaps, likeness, SIMILAR, nextTry, nextStep, closest, noteMissing, noteThere, safeToFail, settled, takeGoal, useBeginner, fillUsual, stepsOf, warmReps, followWarmup, judge, moreWarmup, addHeavier, learnWeights, spreadWeights, mainWeight, fillWarmups, useWarmups, warmupsMove, asksWarmup, recheckWarmup,
 } from './model.js';
+import { helps } from './strength.js';
 import { compareNames, listOf, nameOf, t } from './language.js';
 import { FULL, PARTS, recoveryNow, roughWorks } from './recovery.js';
 import { swipeToRemove } from './swipe.js';
@@ -16,7 +17,7 @@ import { bodyView } from './body-view.js';
 import { keepScreenOn, readySound, ringAlarm, stopAlarm } from './device.js';
 import { AT_BOTTOM, LIBRARY, loadFigure, musclePicture, paintFigure, spinToSee, positionAt, readyMade, recoveryMap, tiredness, shapeOf, showStill } from './library.js';
 
-const APP_VERSION = '1.56.1'; // Set by tests/stamp.js.
+const APP_VERSION = '1.57.0'; // Set by tests/stamp.js.
 const app = document.getElementById('app');
 const sheet = document.getElementById('sheet');
 const toastBox = document.getElementById('toast');
@@ -76,7 +77,7 @@ function muscleGroups(exercise) {
 const NAMED_APART = {
   Chest: [['Upper chest'], ['Lower chest']], Shoulders: [['Front shoulders'], ['Side shoulders'], ['Rear shoulders']],
   Traps: [['Upper traps'], ['Middle traps'], ['Lower traps']], 'Upper back': [['Infraspinatus'], ['Teres major']],
-  Core: [['Upper abs', 'Lower abs'], ['Obliques']], Forearms: [['Outer forearm'], ['Inner forearm']], Glutes: [['Glutes'], ['Side glutes']],
+  Core: [['Upper abs', 'Lower abs'], ['Obliques']], Forearms: [['Outer forearm'], ['Inner forearm']], Abductors: [['Side glutes'], ['Outer hip']],
   Biceps: [['Biceps, outer', 'Biceps, inner'], ['Brachialis']], Calves: [['Outer calves', 'Inner calves'], ['Soleus']],
 };
 // Coloured parts that belong to none of the muscles above, such as the serratus.
@@ -239,6 +240,7 @@ const purpose = (label) => t({ 'Build muscle': 'infoMuscle', Strength: 'infoStre
 // What a built-in label does, with this exercise's own numbers if there is one.
 function labelInfo(label, exercise = null) {
   const name = nameOf('labels', label);
+  if (exercise && helps(exercise)) return [purpose(label), t('infoHelps', { step: showNumber(stepOf(exercise)), unit: unitName() })];
   if (!suggestsFor(exercise || {}, label)) {
     if (hasShare(label)) return [purpose(label), ...shareInfo(label), t('infoMaintainsNone', { label: name }), t('infoMaintainsChange')];
     return [purpose(label), t('infoRepeats', { label: name }), t('infoSwitchedOff')];
@@ -930,7 +932,7 @@ function routineScreen(id) {
           routineHead(exercise, item, isNew ? null : isOpen, isNew ? look : toggle, () => openSheet(exercise.name,
             index > 0 && button(t('moveUp'), () => move(-1), 'wide'),
             index < routine.items.length - 1 && button(t('moveDown'), () => move(1), 'wide'),
-            !isNew && [button(t('howTo'), look, 'wide'), button(t('changeLabel'), relabel, 'wide'), suggestionSwitch(exercise, item.label, refresh)],
+            !isNew && [button(t('howTo'), look, 'wide'), button(t('changeLabel'), relabel, 'wide'), !helps(exercise) && suggestionSwitch(exercise, item.label, refresh)],
             button(t('swapExercise'), () => pickExercise(t('swapFor'), (e) => { item.exerciseId = e.id; delete item.choice; delete item.filled; item.sets.forEach((s) => { s.weight = null; s.reps = null; }); redraw(); }, exercise), 'wide'),
             button(t('editExercise'), () => { closeSheet(); go(`exercise/${exercise.id}`); }, 'wide'),
             button(t('removeFromRoutine'), removeItem, 'danger wide')), look),
@@ -1915,7 +1917,7 @@ function sessionCards(session, live) {
       exerciseHead(exercise, item, () => openSheet(exercise.name,
         button(t('swapExercise'), swap, guide?.swap ? 'main wide' : 'wide'),
         !steps && button(t('changeLabel'), relabel, 'wide'),
-        live && !steps && suggestionSwitch(exercise, item.label, refresh),
+        live && !steps && !helps(exercise) && suggestionSwitch(exercise, item.label, refresh),
         !steps && button(t('editExercise'), () => { closeSheet(); go(`exercise/${exercise.id}`); }, 'wide'),
         button(t('removeExercise'), removeItem, 'danger wide')), relabel, () => pickChoice(exercise, choiceOf(item), choose), look),
       permanentNotes(exercise, look),

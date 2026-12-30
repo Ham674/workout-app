@@ -21,8 +21,8 @@ export const PARTS = {
   Chest: ['Upper chest', 'Lower chest'], Shoulders: ['Front shoulders', 'Side shoulders', 'Rear shoulders'],
   Triceps: ['Triceps, outer', 'Triceps, inner'], Biceps: ['Biceps, outer', 'Biceps, inner', 'Brachialis'], Forearms: ['Outer forearm', 'Inner forearm'],
   'Upper back': ['Infraspinatus', 'Teres major'], Lats: ['Lats'], Traps: ['Upper traps', 'Middle traps', 'Lower traps'], 'Lower back': ['Lower back'],
-  Core: ['Upper abs', 'Lower abs', 'Obliques'], Glutes: ['Glutes', 'Side glutes'], Quads: ['Middle quads', 'Outer quads', 'Inner quads'],
-  Hamstrings: ['Outer hamstrings', 'Inner hamstrings'], Adductors: ['Adductors'], Calves: ['Outer calves', 'Inner calves', 'Soleus'],
+  Core: ['Upper abs', 'Lower abs', 'Obliques'], Glutes: ['Glutes'], Quads: ['Middle quads', 'Outer quads', 'Inner quads'],
+  Hamstrings: ['Outer hamstrings', 'Inner hamstrings'], Adductors: ['Adductors'], Abductors: ['Side glutes', 'Outer hip'], Calves: ['Outer calves', 'Inner calves', 'Soleus'],
 };
 
 // Someone who picks this for an exercise of their own means the whole upper back, so its middle traps work too.

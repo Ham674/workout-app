@@ -365,6 +365,7 @@ export const TEXT = {
   infoMaintainsNone: 'If you haven’t done the exercise as either of those with a weight, it repeats your last {label} session.',
   infoMaintainsChange: 'You can change these numbers in Settings, under Targets and weights.',
   infoLight: 'For an easy day. Lighter than {maintenance}, with more reps.',
+  infoHelps: 'The weight on this machine helps lift you, so more of it makes the exercise easier. That’s why there are no targets here. Once you reach your reps easily, set {step} {unit} less next time.',
   infoRepeats: 'Your boxes start with the numbers from your last {label} session, and stay the same until you change them.',
   infoSwitchedOff: 'Suggestions are off for this exercise. To turn them on, tap ⋯ on the exercise.',
   targetsName: 'Targets',
@@ -578,23 +579,23 @@ export const NAMES = {
   },
   muscles: {
     Chest: 'Pecs', Shoulders: 'Delts', Triceps: 'Triceps', Biceps: 'Biceps', Forearms: 'Forearms', 'Upper back': 'Infraspinatus', Lats: 'Lats', Traps: 'Traps',
-    'Lower back': 'Erectors', Core: 'Abs', Glutes: 'Glutes', Quads: 'Quads', Hamstrings: 'Hamstrings', Adductors: 'Adductors', Calves: 'Calves',
+    'Lower back': 'Erectors', Core: 'Abs', Glutes: 'Glutes', Quads: 'Quads', Hamstrings: 'Hamstrings', Adductors: 'Adductors', Abductors: 'Abductors', Calves: 'Calves',
   },
   // Shown when a muscle is tapped: its full name, and the everyday words for it. Together short enough for one line on a phone.
   muscleFull: {
     Chest: 'Pectorals', Shoulders: 'Deltoids', Triceps: 'Triceps brachii', Biceps: 'Biceps brachii', Forearms: 'Wrist flexors, extensors',
     'Upper back': 'Infraspinatus and teres', Lats: 'Latissimus dorsi', Traps: 'Trapezius', 'Lower back': 'Erector spinae', Core: 'Abdominals',
-    Glutes: 'Gluteals', Quads: 'Quadriceps', Hamstrings: 'Hamstrings', Adductors: 'Adductors', Calves: 'Gastrocnemius, soleus',
+    Glutes: 'Gluteals', Quads: 'Quadriceps', Hamstrings: 'Hamstrings', Adductors: 'Adductors', Abductors: 'Hip abductors', Calves: 'Gastrocnemius, soleus',
   },
   muscleWhere: {
     Chest: 'chest', Shoulders: 'shoulders', Triceps: 'back of upper arm', Biceps: 'front of upper arm', Forearms: 'forearms', 'Upper back': 'shoulder blade',
     Lats: 'sides of your back', Traps: 'neck to mid-back', 'Lower back': 'lower back', Core: 'stomach and sides', Glutes: 'bum', Quads: 'front of thigh',
-    Hamstrings: 'back of thigh', Adductors: 'inner thigh', Calves: 'calves',
+    Hamstrings: 'back of thigh', Adductors: 'inner thigh', Abductors: 'side of the hip', Calves: 'calves',
   },
   // More words that find a muscle's exercises in the search, besides its names above.
   muscleSearch: {
     Chest: 'chest pectorals', Shoulders: 'shoulders', Triceps: 'arms', Biceps: 'arms', Forearms: 'arms wrists grip', 'Upper back': 'upper back teres shoulder blades', Lats: 'sides', Traps: 'trapezius neck',
-    'Lower back': 'lower back spinal', Core: 'core stomach belly obliques abdominals', Glutes: 'bum butt hips', Quads: 'thighs', Hamstrings: 'thighs', Adductors: 'inner thighs', Calves: 'calf',
+    'Lower back': 'lower back spinal', Core: 'core stomach belly obliques abdominals', Glutes: 'bum butt hips', Quads: 'thighs', Hamstrings: 'thighs', Adductors: 'inner thighs hips', Abductors: 'side glutes outer hips thighs medius', Calves: 'calf',
   },
   sections: {
     // The exercise list uses everyday words, not the proper muscle names.
@@ -606,7 +607,7 @@ export const NAMES = {
   // The muscles named under each exercise on that list.
   listMuscles: {
     Chest: 'Chest', Shoulders: 'Shoulders', Triceps: 'Triceps', Biceps: 'Biceps', Forearms: 'Forearms', 'Upper back': 'Upper back', Lats: 'Upper back', Traps: 'Upper back',
-    'Lower back': 'Lower back', Core: 'Core', Glutes: 'Glutes', Quads: 'Quads', Hamstrings: 'Hamstrings', Adductors: 'Inner thighs', Calves: 'Calves',
+    'Lower back': 'Lower back', Core: 'Core', Glutes: 'Glutes', Quads: 'Quads', Hamstrings: 'Hamstrings', Adductors: 'Inner thighs', Abductors: 'Outer hips', Calves: 'Calves',
   },
   fileParts: {
     exercises: 'exercises', images: 'images', templates: 'templates', sessions: 'sessions', bodyweight: 'bodyweight', meta: 'meta', 'body weight': 'body weight',
@@ -641,8 +642,8 @@ export const BODY_PARTS = {
   'Lower abs': { name: 'Lower abs', full: 'Rectus abdominis, lower part', where: 'lower stomach', does: 'Curls your hips towards your chest.' },
   'Obliques': { name: 'Obliques', full: 'External obliques', where: 'sides of the waist', does: 'Bends and turns your body.' },
   'Glutes': { name: 'Glutes', full: 'Gluteus maximus', where: 'bum', does: 'Drives your hips forward, as when you stand up from a squat.' },
-  'Side glutes': { name: 'Side glutes', full: 'Gluteus medius', where: 'side of the hip', does: 'Keeps your hips level when you’re on one leg.' },
-  'Outer hip': { name: 'Outer hip', full: 'Tensor fasciae latae', where: 'front of the hip', does: 'Helps lift your knee and move your leg out to the side.' },
+  'Side glutes': { name: 'Side abductors', full: 'Gluteus medius', where: 'side of the hip', does: 'Moves your leg out to the side and keeps your hips level when you’re on one leg.' },
+  'Outer hip': { name: 'Front abductors', full: 'Tensor fasciae latae', where: 'front of the hip', does: 'Helps lift your knee and move your leg out to the side.' },
   'Middle quads': { name: 'Middle quads', full: 'Rectus femoris', where: 'front of thigh', does: 'Straightens your knee and helps lift your leg.' },
   'Outer quads': { name: 'Outer quads', full: 'Vastus lateralis', where: 'outside of thigh', does: 'Straightens your knee. Works in squats and lunges.' },
   'Inner quads': { name: 'Inner quads', full: 'Vastus medialis', where: 'inside, above the knee', does: 'Straightens your knee and keeps your kneecap steady.' },

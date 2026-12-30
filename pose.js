@@ -93,7 +93,7 @@ export function pose(skeleton, movement, t, way = heldWay(skeleton, movement)) {
   const [thigh, shank] = reach('R'), ankleHigh = 7.7;
   const at = body.hips || (stand ? [HIP, ankleHigh + (thigh + shank) * 0.992] : [HIP, PAD + BACK + (movement.lift || 0)]);
   set('root', pitch(hips), add([at[0], at[1], 0], apply(pitch(hips), sub(rest('root'), joint))));
-  // "tilt" bends the trunk sideways towards his right and "twist" turns the chest to his left, in degrees. The hips stay still and the spine shares it:
+  // "tilt" bends the trunk sideways towards his right and "twist" turns the chest to his right, in degrees. The hips stay still and the spine shares it:
   // the lower back can bend but hardly twist, so most of a twist comes from higher up.
   const local = (share, turnShare) => times(about([1, 0, 0], degrees(body.twist || 0) * turnShare), about([0, 1, 0], degrees(body.tilt || 0) * share)), moved = body.tilt || body.twist;
   spine.forEach((name, i) => set(name, moved ? times(pitch(hips + round * SHARE[i]), local([0.2, 0.45, 0.65, 0.85, 1][i], [0.06, 0.16, 0.34, 0.66, 1][i])) : pitch(hips + round * share[i])));
@@ -280,7 +280,7 @@ export function pose(skeleton, movement, t, way = heldWay(skeleton, movement)) {
     const [x, y, z, w] = q, [a, b, c] = [3, 7, 11].map((k) => matrices[i * 12 + k] / 2);
     spins.set([...q, a * w + b * z - c * y, b * w + c * x - a * z, c * w + a * y - b * x, -a * x - b * y - c * z], i * 8);
   });
-  return { matrices, blades, bends, spins, dumbbells, barbell, places, strain, tense, flex, lengths, up, hold, hips: at, hipsStart: movement.body && t ? movement.body(0).hips : at, t, hands, handsStart, barAt, barStart };
+  return { matrices, blades, bends, spins, dumbbells, barbell, places, strain, tense, flex, lengths, up, hold, holdStart: hold && movement.machine?.kind === 'ankleCable' && t ? pose(skeleton, movement, 0, way).hold : hold, hips: at, hipsStart: movement.body && t ? movement.body(0).hips : at, t, hands, handsStart, barAt, barStart };
 }
 // Which way the front of the leg faces: the way the knee bends, or straight ahead when the leg is straight
 function forwardOf(knee, hip, ankle, forward) {
