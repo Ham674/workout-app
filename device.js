@@ -85,3 +85,33 @@ export async function keepScreenOn(on) {
     else lock = fresh;
   } catch { /* Not allowed, for example on low battery. */ }
 }
+
+// ---------- Only in the iPhone app ----------
+
+// The iPhone app is made from these same files, with its own storage.js and device.js in place of these two.
+export const inApp = false;
+
+// Tells the phone when the rest ends (or null), so it can alert while it's locked. A web app can't.
+export function alertAt() {}
+
+// The text of the problem log, where there is one.
+export const problemLog = null;
+
+// Opens the share sheet, or downloads where there is none. False if the person closed it without choosing.
+export async function shareFile(file) {
+  if (navigator.canShare?.({ files: [file] })) {
+    try { await navigator.share({ files: [file] }); } catch (error) {
+      if (error.name === 'AbortError') return false;
+      throw error;
+    }
+    return true;
+  }
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(file);
+  link.download = file.name;
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(link.href), 60000);
+  return true;
+}

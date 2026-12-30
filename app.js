@@ -14,10 +14,10 @@ import { swipeToRemove } from './swipe.js';
 import { holdToMove } from './reorder.js';
 import { BODY_PARTS, LOCALE } from './text.js';
 import { bodyView } from './body-view.js';
-import { keepScreenOn, readySound, ringAlarm, stopAlarm } from './device.js';
+import { alertAt, inApp, keepScreenOn, problemLog, readySound, ringAlarm, shareFile, stopAlarm } from './device.js';
 import { AT_BOTTOM, LIBRARY, loadFigure, musclePicture, paintFigure, spinToSee, positionAt, readyMade, recoveryMap, tiredness, shapeOf, showStill } from './library.js';
 
-const APP_VERSION = '1.64.1'; // Set by tests/stamp.js.
+const APP_VERSION = '1.64.2'; // Set by tests/stamp.js.
 const app = document.getElementById('app');
 const sheet = document.getElementById('sheet');
 const toastBox = document.getElementById('toast');
@@ -319,7 +319,7 @@ const fromHomeScreen = () => navigator.standalone === true || matchMedia('(displ
 // first is a routine.
 const firstScreen = () => (data.sessions.some((s) => s.finishedAt) ? recoveryScreen : homeScreen);
 
-const installCard = () => onIphone() && !fromHomeScreen() && h('section', { class: 'card' }, h('h2', {}, t('installTitle')), h('p', {}, t('installHelp')));
+const installCard = () => !inApp && onIphone() && !fromHomeScreen() && h('section', { class: 'card' }, h('h2', {}, t('installTitle')), h('p', {}, t('installHelp')));
 // On both of the first two tabs, so that nobody misses it.
 const updateCard = () => waitingUpdate && !activeSession() && h('section', { class: 'card' }, h('h2', {}, t('updateReady')),
   h('p', {}, t('updateHelp')), button(t('updateNow'), useUpdate, 'main'));
@@ -2116,6 +2116,8 @@ function restAfter(session, set, asked = false) {
 
 function followRest() {
   clearInterval(restTicker);
+  const rest = activeSession()?.rest;
+  alertAt(rest && !rest.stopped && rest.endsAt > Date.now() ? rest.endsAt : null, { title: t('restOver'), text: t('restOverNext'), sound: restSettings().sound });
   if (showRest()) restTicker = setInterval(() => { if (!showRest()) clearInterval(restTicker); }, 250);
 }
 
@@ -2196,9 +2198,9 @@ function restSheet(session) {
     setting('sound', 'soundAtEnd'),
     setting('onSilent', 'soundOnSilent'),
     button(t('tryAlarm'), () => { readySound(); ringAlarm(restSettings().onSilent); }, 'wide'),
-    h('p', { class: 'hint' }, t('silentHelp')),
+    h('p', { class: 'hint' }, t(inApp ? 'silentHelpApp' : 'silentHelp')),
     session && button(t('startRest'), () => { readySound(); closeSheet(); startRest(session); }, 'main wide'),
-    h('p', { class: 'hint' }, t('restHelp')));
+    h('p', { class: 'hint' }, t(inApp ? 'restHelpApp' : 'restHelp')));
 }
 
 function workoutScreen() {
@@ -2309,7 +2311,11 @@ function backupScreen() {
       h('section', { class: 'card' }, h('h2', {}, t('thisApp')), h('dl', { class: 'facts' },
         fact(t('version'), APP_VERSION),
         fact(t('worksOffline'), t(offlineReady ? 'yes' : 'notOffline')),
-        fact(t('storageProtected'), t(keepsData ? 'yes' : 'notConfirmed'))))),
+        fact(t('storageProtected'), t(keepsData ? 'yes' : 'notConfirmed')))),
+      problemLog && h('section', { class: 'card' }, h('h2', {}, t('problemLog')), h('p', { class: 'muted' }, t('problemLogHelp')),
+        button(t('shareProblemLog'), async () => {
+          try { await shareFile(new File([await problemLog(APP_VERSION)], 'workout-problems.txt', { type: 'text/plain' })); } catch { toast(t('shareFailed')); }
+        }, 'wide'))),
     tabs('backup'),
   ];
 }
@@ -2319,20 +2325,7 @@ async function exportBackup() {
   const now = new Date();
   const name = `workout-backup-${localDate(now)}-${String(now.getHours()).padStart(2, '0')}${String(now.getMinutes()).padStart(2, '0')}.json`;
   const file = new File([text], name, { type: 'application/json' });
-  if (navigator.canShare?.({ files: [file] })) {
-    try {
-      await navigator.share({ files: [file] });
-    } catch (error) {
-      if (error.name !== 'AbortError') toast(t('shareFailed'));
-      return;
-    }
-  } else {
-    const link = h('a', { href: URL.createObjectURL(file), download: name });
-    document.body.append(link);
-    link.click();
-    link.remove();
-    setTimeout(() => URL.revokeObjectURL(link.href), 60000);
-  }
+  try { if (!await shareFile(file)) return; } catch { toast(t('shareFailed')); return; }
   const record = { key: 'lastExport', value: now.toISOString() };
   data.meta = [...data.meta.filter((m) => m.key !== 'lastExport'), record];
   save('meta', record);
@@ -2384,6 +2377,7 @@ function useUpdate() {
 }
 
 async function setUpOffline() {
+  if (inApp) { offlineReady = true; return; } // Everything is inside the iPhone app, and the App Store updates it.
   if (!('serviceWorker' in navigator)) return;
   navigator.serviceWorker.addEventListener('controllerchange', () => { if (updating && !activeSession()) location.reload(); });
   try {

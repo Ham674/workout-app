@@ -558,8 +558,11 @@ export const TEXT = {
   soundOnSilent: 'Ring even on silent: {state}',
   tryAlarm: 'Try the alarm',
   silentHelp: 'If your iPhone is on silent, you only hear the alarm with “Ring even on silent” on. It may pause your music.',
+  silentHelpApp: 'With the app open and your iPhone on silent, you only hear the alarm with “Ring even on silent” on. It may pause your music.',
   startRest: 'Start a rest now',
   restHelp: 'The screen stays on while you rest. If you lock the phone there is no sound, but the time is right when you come back.',
+  restHelpApp: 'The screen stays on while you rest. If you lock the phone or use another app, you get a notification when the rest is over. It makes no sound on silent.',
+  restOverNext: 'Time for your next set.',
 
   // History
   noSessions: 'No sessions yet',
@@ -595,6 +598,9 @@ export const TEXT = {
   storageProtected: 'Storage protected',
   notConfirmed: 'Not confirmed',
   shareFailed: 'The share sheet didn’t open. Try again.',
+  problemLog: 'Problem log',
+  problemLogHelp: 'If something goes wrong, share this file to help fix it. It lists errors, not your workouts.',
+  shareProblemLog: 'Share problem log',
 
   // Importing a backup
   importStopped: 'Import stopped',
