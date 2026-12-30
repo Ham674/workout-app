@@ -139,9 +139,10 @@ export function pose(skeleton, movement, t, way = heldWay(skeleton, movement)) {
     set('foot' + s, foot, ankle); set('toe1-1' + s, toes ? times(foot, pitch(-degrees(toes))) : foot);
     // The leg muscles, only where the exercise works them, so legs that just stand there keep their relaxed shape. The quads are short with
     // the knee straight, the hamstrings with the knee bent and the hip straight, the calves on tiptoe, and the glutes with the hip straight.
+    // On a seat or a bench ("sits") his weight presses the glutes flat.
     const down = unit(sub(ankle, knee)), hipBent = Math.atan2(dot(legWay, apply(turns[index.root], [0, 1, 0])), dot(legWay, apply(turns[index.root], [1, 0, 0]))) / degrees(1), kneeBent = Math.acos(clamp(dot(legWay, down), -1, 1)) / degrees(1), tiptoe = 90 - Math.acos(clamp(dot(down, apply(foot, [0, 1, 0])), -1, 1)) / degrees(1);
     const drawnIn = [(55 - kneeBent) / 45, 0.5 - (hipBent - 0.8 * kneeBent) / 40, tiptoe / 32, Math.max(0, (40 - hipBent) / 35)], idle = side === 'L' && movement.oneSided;
-    flex.set(drawnIn.map((v, i) => { const w = clamp(v, -1, 1), much = w * (1.5 - 0.5 * w * w); return !leggy[i] || idle ? 0 : much * (w > 0 ? 0.4 + 0.6 * now : 1 - 0.4 * now); }), side === 'R' ? 24 : 36);
+    flex.set(drawnIn.map((v, i) => { const w = clamp(v, -1, 1), much = w * (1.5 - 0.5 * w * w); if (i === 3 && movement.sits) return -1; return !leggy[i] || idle ? 0 : much * (w > 0 ? 0.4 + 0.6 * now : 1 - 0.4 * now); }), side === 'R' ? 24 : 36);
 
     // Arms. Every bone keeps its length and only turns in its joint. The collarbone turns at its inner end, and the shoulder
     // socket goes only as far as that carries it: about 6 degrees up over the whole lift (Ludewig 2009), so 3 at shoulder height.

@@ -167,7 +167,7 @@ const braced = (body, curve = 12, up = 9) => { const far = body(0).angle - Math.
 
 // Barbell on the shoulders ("carries": its place on the resting body). On the back it lies on top of the upper traps, below the neck, the hands just
 // outside the shoulders and the elbows down. In front it lies on the front of the shoulders, close to the throat, the elbows well forward and a little below them, the forearms folded back and upright from the front (Ham's photos).
-const ON_BACK = [-66, -8.1], ON_FRONT = [-64, 12];
+const ON_BACK = [-66.2, -8.7], ON_FRONT = [-64, 12];
 const backHold = () => ({ wide: 36, grip: [0, 0, 1], elbow: [1, -0.35, 1] });
 const frontHold = () => ({ wide: 29, grip: [0, 0, 1], elbow: [0.5, 1, 0.58], bent: [0.77, -0.64, 0] });
 const FOOT = 6.5; // How far in front of the ankles the bar stays
@@ -1139,3 +1139,10 @@ choice('overhead-barbell-triceps-extension', 'ez', { barbell: { ez: EZ.slope, pl
   arms: barSwing([0.02, 1, 0.02], [4.8, 176.6], 18.4, -62, -168, -1, EZ.slope) });
 choice('cable-biceps-curl', 'ez', { machine: { ...MOVEMENTS['cable-biceps-curl'].machine, ez: EZ.slope }, alt: ['Standing at a low cable, arms almost straight, EZ bar in front of the thighs, palms facing forward', 'Elbows bent, EZ bar in front of the shoulders, elbows still at the sides'],
   arms: barSwing([0.12, -0.97, 0.14], [7.4, 120.4], 20, 22, 146, 1, EZ.slope) });
+
+// Sitting or lying on something presses the glutes flat ("sits" in pose.js): every bench exercise on his back, and these
+const SITTING = ['dumbbell-concentration-curl', 'one-arm-dumbbell-preacher-curl', 'overhead-dumbbell-triceps-extension', 'dumbbell-wrist-curl', 'dumbbell-reverse-wrist-curl', 'dumbbell-crunch', 'dumbbell-russian-twist',
+  'barbell-wrist-curl', 'barbell-reverse-wrist-curl', 'barbell-seated-calf-raise', 'barbell-floor-press', 'barbell-preacher-curl', 'machine-leg-press', 'machine-leg-extension', 'machine-hack-squat', 'machine-seated-leg-curl',
+  'cable-lat-pulldown', 'cable-close-grip-pulldown', 'cable-seated-row', 'machine-seated-calf-raise', 'machine-chest-press', 'machine-incline-chest-press', 'machine-shoulder-press', 'machine-pec-deck', 'machine-reverse-pec-deck',
+  'machine-preacher-curl', 'machine-triceps-extension', 'machine-dip', 'machine-ab-crunch', 'machine-seated-row', 'machine-high-row', 'smith-shoulder-press', 'machine-hip-abduction', 'machine-hip-adduction'];
+for (const [key, movement] of Object.entries(MOVEMENTS)) if (!movement.standing || SITTING.includes(key.split('--')[0])) movement.sits = true;
