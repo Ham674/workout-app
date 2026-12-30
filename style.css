@@ -56,6 +56,8 @@ nav.tabs, .actions {
   padding: 6px 10px calc(var(--bottom) + 6px); display: flex; gap: 6px; justify-content: center;
 }
 nav.tabs button { flex: 1; max-width: 150px; min-height: 56px; border-radius: 12px; font-size: 14px; font-weight: 600; color: var(--dust); display: grid; justify-items: center; align-content: center; gap: 3px; }
+@media (max-width: 420px) { nav.tabs { gap: 2px; padding-inline: 6px; } nav.tabs button { min-width: 0; font-size: 13px; } }
+@media (max-width: 350px) { nav.tabs button { font-size: 12px; } }
 nav.tabs svg { width: 25px; height: 25px; }
 nav.tabs button[aria-current] { color: var(--ink); background: var(--chalk); }
 .actions { padding-top: 10px; padding-bottom: calc(var(--bottom) + 10px); gap: 10px; }
@@ -200,6 +202,7 @@ h3 { margin: 8px 0 0; font-size: 19px; line-height: 1.2; }
 .sections section { display: grid; gap: 8px; }
 .sections h4 { margin: 6px 0 0; font-size: 15px; color: var(--dust); }
 /* Tall enough that the page doesn't move under the finger when a filter leaves only a few rows. */
+.swap-list { display: grid; gap: 12px; grid-template-columns: minmax(0, 1fr); }
 .filters ~ .sections { min-height: 100vh; align-content: start; }
 .filters { display: flex; flex-wrap: wrap; gap: 8px; }
 .filters .button { min-height: 40px; padding: 6px 14px; font-size: 15px; }
@@ -271,10 +274,10 @@ main, .sheet { overflow-x: clip; }
 .field .explained > span { font-weight: 650; }
 .field .explained h3 { margin: 0; }
 
-/* The recovery map on the Workout tab. The most room it takes is the screen without the title, the tabs and a strip
-   for what comes next. On a small phone the picture gives way, never the words. */
-.recovery { display: flex; flex-direction: column; gap: 10px; padding-block: 12px 14px; max-height: max(340px, calc(100vh - var(--top) - var(--bottom) - 214px)); }
-@supports (height: 1svh) { .recovery { max-height: max(340px, calc(100svh - var(--top) - var(--bottom) - 214px)); } }
+/* The recovery map on its own tab. The most room it takes is the screen without the title and the tabs. On a small phone the
+   picture gives way, never the words. */
+.recovery { display: flex; flex-direction: column; gap: 10px; padding-block: 12px 14px; max-height: max(340px, calc(100vh - var(--top) - var(--bottom) - 176px)); }
+@supports (height: 1svh) { .recovery { max-height: max(340px, calc(100svh - var(--top) - var(--bottom) - 176px)); } }
 .recovery > * { flex: none; }
 .recovery .map { flex: 0 1 auto; min-height: 0; width: 100%; aspect-ratio: 420 / 449; padding: 8px; }
 .recovery .map svg { height: 100%; }
@@ -342,9 +345,12 @@ main [inert] [inert], .set.now .kind[inert], .set:has(.tick[aria-pressed=true]) 
 .set.now .tick { border-color: var(--blue); animation: next 1.6s ease-in-out infinite; }
 .set.now .tick svg { opacity: .8; }
 @keyframes next { 50% { box-shadow: 0 0 0 6px rgba(125, 176, 255, .35); } }
+.icon.point { border: 3px solid var(--blue); animation: next 1.6s ease-in-out infinite; }
 .coach.nudge { animation: nudge .5s; }
 @keyframes nudge { 30% { transform: scale(1.03); box-shadow: 0 0 0 4px var(--blue); } }
-@media (prefers-reduced-motion: reduce) { .set.now .tick, .coach.nudge { animation: none; } .set.now .tick, .coach.nudge { box-shadow: 0 0 0 4px rgba(125, 176, 255, .35); } }
+@media (prefers-reduced-motion: reduce) { .set.now .tick, .icon.point { border: 3px solid var(--blue); animation: next 1.6s ease-in-out infinite; }
+.coach.nudge { animation: none; } .set.now .tick, .icon.point { border: 3px solid var(--blue); animation: next 1.6s ease-in-out infinite; }
+.coach.nudge { box-shadow: 0 0 0 4px rgba(125, 176, 255, .35); } }
 .feels { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; }
 .feels .button { min-height: 50px; padding: 6px 4px; font-size: 16px; }
 

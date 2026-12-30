@@ -5,7 +5,7 @@ import {
   localDate, makeBackup, matchingSet, fillTargets, newId, newSessionItem, newSet, newestFirst, filler, parseClock, parseReps, parseWeight, readFile,
   showClock, showDate, showNumber, showSet, showWeight, startSession, stepField, stepOf, suggestsFor, swapExercise, choiceOf, historyOf, nextChoice, switchChoice, switchLabel, switchSuggestions, toKg, UNITS, unitNow, usualStep, useUnit,
   RULES, SHARES, hasRule, hasShare, moveShare, ownRule, planFor, repsLeft, sameRule, shareKey, shareNow, START_SPARE, useRules, useShare, RECOVERY, isRecovery, moveRecovery, HEAVY_REST, changeRules, isHeavyRule, moveRule, ruleNow, ruleOf,
-  beginnerNow, beginnerSessions, nextTry, nextStep, closest, noteMissing, noteThere, safeToFail, settled, takeGoal, useBeginner, fillUsual, followWarmup, judge, moreWarmup, addHeavier, learnWeights, spreadWeights, mainWeight, fillWarmups, useWarmups, warmupsMove, asksWarmup, recheckWarmup,
+  beginnerNow, beginnerSessions, emptyBar, likeness, SIMILAR, nextTry, nextStep, closest, noteMissing, noteThere, safeToFail, settled, takeGoal, useBeginner, fillUsual, followWarmup, judge, moreWarmup, addHeavier, learnWeights, spreadWeights, mainWeight, fillWarmups, useWarmups, warmupsMove, asksWarmup, recheckWarmup,
 } from './model.js';
 import { compareNames, listOf, nameOf, t } from './language.js';
 import { FULL, PARTS, recoveryNow, roughWorks } from './recovery.js';
@@ -15,7 +15,7 @@ import { bodyView } from './body-view.js';
 import { keepScreenOn, readySound, ringAlarm, stopAlarm } from './device.js';
 import { AT_BOTTOM, LIBRARY, loadFigure, musclePicture, paintFigure, spinToSee, positionAt, readyMade, recoveryMap, tiredness, shapeOf, showStill } from './library.js';
 
-const APP_VERSION = '1.48.5'; // Set by tests/stamp.js.
+const APP_VERSION = '1.49.0'; // Set by tests/stamp.js.
 const app = document.getElementById('app');
 const sheet = document.getElementById('sheet');
 const toastBox = document.getElementById('toast');
@@ -51,6 +51,7 @@ const DRAWINGS = {
   info: '<circle cx="12" cy="12" r="9.5"/><path d="M12 11v6M12 7.200h.01"/>',
   down: '<path d="M6 9.5l6 6 6-6"/>',
   tick: '<path d="M4 12.5l5.5 5.5L20 6.5"/>',
+  recovery: '<circle cx="12" cy="4.5" r="2.5"/><path d="M5 11c2-1.5 4-2 7-2s5 .5 7 2M9 9.5V15l-1 6.5M15 9.5V15l1 6.5M9 15h6"/>',
   home: '<path d="M2 12h20M6 6v12M18 6v12M9.5 8v8M14.5 8v8"/>',
   exercises: '<path d="M9 6h12M9 12h12M9 18h12M4 6h.01M4 12h.01M4 18h.01"/>',
   history: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/>',
@@ -233,7 +234,7 @@ function back(fallback) {
 }
 
 const SCREENS = {
-  home: homeScreen, workout: workoutScreen, routine: routineScreen, exercises: exercisesScreen,
+  recovery: recoveryScreen, home: homeScreen, workout: workoutScreen, routine: routineScreen, exercises: exercisesScreen,
   exercise: exerciseScreen, history: historyScreen, session: pastScreen, backup: backupScreen,
 };
 
@@ -244,7 +245,7 @@ function render() {
   if (undoPlace !== null && undoPlace !== location.hash) hideToast();
   learnWeights(data.sessions, data.exercises);
   const [name, id] = location.hash.slice(1).split('/');
-  const screen = (SCREENS[name] || homeScreen)(id);
+  const screen = (SCREENS[name] || firstScreen())(id);
   if (!screen) { goInstead('home'); return; }
   app.replaceChildren(...screen);
   followRest();
@@ -259,7 +260,7 @@ function refresh() {
 }
 
 function tabs(current) {
-  const items = [['home', t('tabHome')], ['exercises', t('tabExercises')], ['history', t('tabHistory')], ['backup', t('tabSettings')]];
+  const items = [['recovery', t('tabRecovery')], ['home', t('tabHome')], ['exercises', t('tabExercises')], ['history', t('tabHistory')], ['backup', t('tabSettings')]];
   return h('nav', { class: 'tabs', 'aria-label': t('mainTabs') }, items.map(([key, text]) => h('button', {
     type: 'button', 'aria-current': key === current ? 'page' : null, onclick: () => { if (key !== current) go(key); },
   }, drawing(DRAWINGS[key]), text)));
@@ -274,6 +275,18 @@ const subBar = (title, fallback, extra) => h('header', { class: 'bar sub' },
 const onIphone = () => /iPhone|iPad|iPod/.test(navigator.userAgent);
 const fromHomeScreen = () => navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
 
+// The app opens on the first tab, the muscle map, once there is a finished workout to show. Until then it says nothing, and what comes
+// first is a routine.
+const firstScreen = () => (data.sessions.some((s) => s.finishedAt) ? recoveryScreen : homeScreen);
+
+// On both of the first two tabs, so that nobody misses it.
+const updateCard = () => waitingUpdate && !activeSession() && h('section', { class: 'card' }, h('h2', {}, t('updateReady')),
+  h('p', {}, t('updateHelp')), button(t('updateNow'), useUpdate, 'main'));
+
+function recoveryScreen() {
+  return [topBar(t('tabRecovery')), h('main', {}, updateCard(), recoveryCard()), tabs('recovery')];
+}
+
 function homeScreen() {
   const active = activeSession();
   const routines = [...data.templates].sort(byName);
@@ -283,14 +296,12 @@ function homeScreen() {
       onIphone() && !fromHomeScreen() && h('section', { class: 'card' }, h('h2', {}, t('installTitle')),
         h('p', {}, t('installHelp'))),
       beginnerQuestion(),
-      waitingUpdate && !active && h('section', { class: 'card' }, h('h2', {}, t('updateReady')),
-        h('p', {}, t('updateHelp')), button(t('updateNow'), useUpdate, 'main')),
+      updateCard(),
       active && h('section', { class: 'card live' },
         h('div', {}, h('h2', {}, active.templateName), h('p', { class: 'muted' }, t('inProgress', { logged: countSets(active).logged, n: countSets(active).total }))),
         button(t('resume'), () => go('workout'))),
       !routines.length && h('div', { class: 'empty' }, h('h2', {}, t('firstRoutine')),
         h('p', { class: 'muted' }, t('firstRoutineHelp'))),
-      recoveryCard(),
       routines.map(routineCard),
       button(t('newRoutine'), createRoutine, `wide ${routines.length ? '' : 'main'}`),
       h('p', { class: 'hint' }, t('versionLine', { version: APP_VERSION }))),
@@ -347,7 +358,6 @@ const noWeight = (exercise, weight, from, then) => button(t('findNone'), () => {
 const stayWords = (big, weight) => t(big ? 'findTooBig' : 'findNoneUp', { weight: showWeight(weight), unit: unitName() });
 const FEELS = { easy: 'feelEasy', right: 'feelRight', hard: 'feelHard' };
 const feelBox = (question, onFeel) => coachBox(t(question), Object.entries(FEELS).map(([feel, text]) => button(t(text), () => onFeel(feel))));
-const FULL_BAR = 20; // kg
 const TIP_SESSIONS = 3; // Tips that aren't put away stop after this many workouts.
 function putAway(tip) {
   const help = beginnerNow();
@@ -365,8 +375,8 @@ function showCoach() {
   const bar = app.querySelector('.actions');
   if (!box || !bar) return;
   // In a guided exercise the set to do comes into view as well, as long as the message above it stays there too.
-  const most = now ? card.querySelector('.coach').getBoundingClientRect().top - app.querySelector('header').getBoundingClientRect().bottom - 8 : Infinity;
-  window.scrollBy(0, Math.max(0, Math.min(most, box.getBoundingClientRect().bottom + 12 - bar.getBoundingClientRect().top)));
+  const most = now ? (card.querySelector('.icon.point') || card.querySelector('.coach')).getBoundingClientRect().top - app.querySelector('header').getBoundingClientRect().bottom - 8 : Infinity;
+  window.scrollBy(0, Math.min(most, Math.max(0, box.getBoundingClientRect().bottom + 12 - bar.getBoundingClientRect().top)));
 }
 
 // Puts what follows from the last set in the boxes that are still to do.
@@ -434,7 +444,7 @@ function pointAtGuide(event) {
 }
 
 // The one thing to say on this exercise now: { box, at, press }, where `at` is the set it belongs under, or null for the top of
-// the card, and `press` means that one of its buttons comes before anything else.
+// the card, `swap` that it offers another exercise: by pointing at the ⋯ button, or with a button of its own where that one is too far up, and `press` means that one of its buttons comes before anything else.
 function coach(session, item, exercise, plan, asks, guided) {
   const advice = plan?.advice;
   const help = beginnerNow();
@@ -452,6 +462,7 @@ function coach(session, item, exercise, plan, asks, guided) {
     showCoach();
   }, onward ? 'main' : ''));
   const careful = !safeToFail(exercise);
+  const atBar = (set) => Boolean(emptyBar(exercise) && set.weight && set.weight <= emptyBar(exercise) + 1e-6); // Nothing lighter to go to, but another exercise
   // With a main weight to go by, the warm-ups come first, before anything else is said.
   const main = item.label === 'Build muscle' && exercise.equipment !== 'Bodyweight' && !done.length && left.length > 0 && mainWeight(plan);
   if (main) {
@@ -477,11 +488,11 @@ function coach(session, item, exercise, plan, asks, guided) {
     const shown = readyMade(exercise.drawing) || exercise.description || imagesOf(exercise.id).length;
     const warmups = item.sets.filter((s) => s.type === 'warmup');
     const warm = warmups.filter((s) => s.done).length;
-    if (!warm && fresh('words')) return { box: tip('words', 'tipWords', 'tipStart'), at: null, press: true };
     if (shown && !item.looked && !advice.again && !warm) {
       const looked = () => { item.looked = true; redraw(); };
       return { box: coachBox(t('findLook'), !guided && button(t('notNow'), looked), button(t('findShow'), () => { looked(); showExercise(exercise, choiceOf(item)); }, 'main')), at: null, press: true };
     }
+    if (!warm && fresh('words')) return { box: tip('words', 'tipWords', 'tipStart'), at: null, press: true };
     if (advice.weight) {
       const before = lastTime(historyOf(data.sessions, item), exercise.id, item.label).sets.filter((s) => s.type === 'normal');
       const stay = nextTry([{ ...before.at(-1), none: true }], stepOf(exercise), ruleOf(exercise, item.label).early);
@@ -496,8 +507,8 @@ function coach(session, item, exercise, plan, asks, guided) {
     }
     const step = { reps: repsText(ruleOf(exercise, item.label).early), n: normals.length, unit: unitName() };
     if (!warm && warmups.length) {
-      const bar = exercise.equipment === 'Barbell' && !choiceOf(item) && !(warmups[0].weight >= FULL_BAR);
-      return { box: coachBox(t(bar ? 'findWarmupBar' : 'findWarmup')), at: null };
+      const bar = atBar(warmups[0]);
+      return { box: coachBox([t(bar && !choiceOf(item) ? 'findWarmupBar' : 'findWarmup'), bar && t('barTooHeavy')].filter(Boolean).join(' ')), at: null, swap: bar };
     }
     const last = warmups.filter((s) => s.done).at(-1);
     if (last && !last.feel) {
@@ -517,8 +528,9 @@ function coach(session, item, exercise, plan, asks, guided) {
     const none = last?.feel && weight && weight !== last.weight && !last.chose && noWeight(exercise, weight, last.weight, (answer) => { Object.assign(last, answer); followWarmup(item, exercise); redraw(); });
     // The first time only, as later there is a main weight to go by.
     const said = !next && last && [last.feel !== 'hard' ? t('warmGood') : weight < last.weight && t('warmHeavy'), warmupsMove() && t('warmNextTime')].filter(Boolean).join(' ');
-    const lines = [last?.big && stayWords(true, last.weight), words, last?.chose && last.over && t('findOver'), last?.feel === 'hard' && exercise.equipment === 'Barbell' && t('findLighterBar')];
-    return { box: coachBox([said && [said, h('br'), h('br')], lines.filter(Boolean).join(' ')], none), at: next || (last ? left[0] : null) };
+    const heavyBar = last?.feel === 'hard' && atBar(last);
+    const lines = [last?.big && stayWords(true, last.weight), words, last?.chose && last.over && t('findOver'), heavyBar && t('barStillHeavy')];
+    return { box: coachBox([said && [said, h('br'), h('br')], lines.filter(Boolean).join(' ')], none), at: next || (last ? left[0] : null), swap: heavyBar };
   }
   const last = done.at(-1);
   const { downBelow, early } = ruleOf(exercise, item.label);
@@ -533,10 +545,11 @@ function coach(session, item, exercise, plan, asks, guided) {
   const stays = change === 'more' && (last.none || none) && stayWords(last.big, last.weight);
   const line = stays ? `${stays} ${t('findAim', { reps: repsText(reps) })}` : t({ up: last.judged ? 'judgedLight' : 'findUp', down, more: 'findMore', fewer: 'findFewer', right: 'findRight' }[change],
     { weight: showWeight(weight), unit: unitName(), reps: repsText(reps), aim: repsText(early), done: repsText(last.reps) });
-  const words = [line, over && t('findOver'), last.calm && t('judgedCalm')].filter(Boolean).join(' ');
+  const heavyBar = change === 'fewer' && atBar(last);
+  const words = [line, over && t('findOver'), heavyBar && t('barStillHeavy'), last.calm && t('judgedCalm')].filter(Boolean).join(' ');
   const ending = left.length === 1 && change !== 'fewer' && t(careful ? 'findLastCareful' : 'findLast');
   const opening = !ending ? words : change === 'right' ? null : change === 'more' ? stays || t('findSame') : words;
-  return { box: coachBox([opening, ending].filter(Boolean).join(' '), ['up', 'down'].includes(change) && !last.chose && noWeight(exercise, weight, last.weight, answer)), at: left[0] };
+  return { box: coachBox([opening, ending].filter(Boolean).join(' '), ['up', 'down'].includes(change) && !last.chose && noWeight(exercise, weight, last.weight, answer)), at: left[0], swap: heavyBar };
 }
 
 // ---------- Recovery map ----------
@@ -627,7 +640,7 @@ function recoveryInfo() {
 }
 const recoveryHeading = () => h('div', { class: 'explained' }, h('h2', {}, t('recovery')), infoButton(t('recovery'), () => infoSheet(t('recovery'), recoveryInfo())));
 
-// Nearly fills the screen, but always leaves the top of what comes next in view (style.css).
+// Fills the screen of its tab, without scrolling on most phones (style.css).
 function recoveryCard() {
   const now = recovering();
   const { levels, waiting } = now;
@@ -664,6 +677,7 @@ function routineCard(routine) {
 function startWorkout(routine) {
   if (activeSession()) { toast(t('finishFirst')); return; }
   if (!routine.items.length) { toast(t('routineEmpty')); return; }
+  for (const { exerciseId, choice } of routine.items) if (choice !== undefined && choice !== (byId('exercises', exerciseId)?.choice || '')) rememberChoice(byId('exercises', exerciseId), choice);
   const session = startSession(routine, data.sessions, data.exercises);
   session.templateName ||= t('unnamedRoutine');
   data.sessions.push(session);
@@ -743,7 +757,7 @@ function routineScreen(id) {
             index > 0 && button(t('moveUp'), () => move(-1), 'wide'),
             index < routine.items.length - 1 && button(t('moveDown'), () => move(1), 'wide'),
             !isNew && [button(t('howTo'), look, 'wide'), button(t('changeLabel'), relabel, 'wide'), suggestionSwitch(exercise, item.label, refresh)],
-            button(t('swapExercise'), () => pickExercise(t('swapFor'), (e) => { item.exerciseId = e.id; delete item.choice; delete item.filled; item.sets.forEach((s) => { s.weight = null; s.reps = null; }); redraw(); }), 'wide'),
+            button(t('swapExercise'), () => pickExercise(t('swapFor'), (e) => { item.exerciseId = e.id; delete item.choice; delete item.filled; item.sets.forEach((s) => { s.weight = null; s.reps = null; }); redraw(); }, exercise), 'wide'),
             button(t('editExercise'), () => { closeSheet(); go(`exercise/${exercise.id}`); }, 'wide'),
             button(t('removeFromRoutine'), removeItem, 'danger wide'))),
           isOpen && [
@@ -1390,13 +1404,35 @@ function searchableList(onPick, onRemove, chosen = noFilters()) {
   return [filtering && search, rows, list];
 }
 
-function pickExercise(title, onPick) {
+// The ones like `exercise`, closest first and other equipment before the same, until the button above them is turned off.
+function similarList(exercise, onPick) {
+  const own = data.exercises.filter((e) => !e.archived), saved = new Set(own.map((e) => e.drawing));
+  const listed = SIMILAR.flat(2), order = (e) => (listed.includes(e.drawing) ? listed.indexOf(e.drawing) : listed.length);
+  const muscled = (e) => ({ ...e, muscles: e.muscles.length ? e.muscles : readyMade(e.drawing)?.muscles || [] });
+  const like = [...own, ...Object.keys(LIBRARY).filter((key) => !saved.has(key)).map(builtIn)]
+    .map((e) => ({ e, rank: likeness(muscled(exercise), muscled(e)), same: Number(e.equipment === exercise.equipment) }))
+    .filter(({ rank }) => rank !== null).sort((a, b) => a.rank - b.rank || a.same - b.same || order(a.e) - order(b.e) || byName(a.e, b.e));
+  const everything = searchableList(onPick);
+  if (!like.length) return everything;
+  const box = h('div', { class: 'swap-list' });
+  const chip = button(t('similar'), () => show(chip.getAttribute('aria-pressed') === 'false'));
+  const show = (on) => {
+    chip.setAttribute('aria-pressed', String(on));
+    chip.textContent = on ? `${t('similar')} ✕` : t('similar');
+    box.replaceChildren(...(on ? [h('p', { class: 'hint' }, t('similarHelp')), h('div', { class: 'list' }, like.map(({ e }) => exerciseRow(e, () => onPick(e))))] : everything.flat().filter(Boolean)));
+  };
+  show(true);
+  return [h('div', { class: 'filters' }, chip), box];
+}
+
+function pickExercise(title, onPick, swapping = null) {
+  const pick = (exercise) => { closeSheet(); onPick(keep(exercise)); };
   openSheet(title,
     button(t('createYourOwn'), () => {
       const form = exerciseForm(null);
       openSheet(t('newExercise'), form.fields, button(t('saveAndUse'), () => { const e = form.finish(); if (e) { closeSheet(); onPick(e); } }, 'main wide'));
     }, 'wide'),
-    searchableList((exercise) => { closeSheet(); onPick(keep(exercise)); }));
+    swapping ? similarList(swapping, pick) : searchableList(pick));
 }
 
 // ---------- Exercises ----------
@@ -1608,6 +1644,11 @@ function sessionCards(session, live) {
       if (item.sets.some((s) => s.done) || item.note.trim()) askFirst(t('removeExerciseAsk', { name: exercise.name }), t('removeExerciseHelp'), t('removeExercise'), remove);
       else remove();
     };
+    const swap = () => pickExercise(t('swapFor'), (e) => {
+      if (live) swapExercise(session, item.id, e, data.sessions);
+      else { item.exerciseId = e.id; delete item.choice; }
+      redraw();
+    }, exercise);
     const relabel = () => pickLabel(item.label, (label) => {
       if (label === item.label) return;
       if (!live) { item.label = label; delete item.filled; redraw(); return; }
@@ -1631,11 +1672,7 @@ function sessionCards(session, live) {
     const look = () => showExercise(exercise, choiceOf(item), choose);
     const row = h('section', { class: 'card', 'aria-label': exercise.name, 'data-item': item.id, inert: Boolean(guided && guided !== item) },
       exerciseHead(exercise, item, () => openSheet(exercise.name,
-        button(t('swapExercise'), () => pickExercise(t('swapFor'), (e) => {
-          if (live) swapExercise(session, item.id, e, data.sessions);
-          else { item.exerciseId = e.id; delete item.choice; }
-          redraw();
-        }), 'wide'),
+        button(t('swapExercise'), swap, guide?.swap ? 'main wide' : 'wide'),
         !steps && button(t('changeLabel'), relabel, 'wide'),
         live && !steps && suggestionSwitch(exercise, item.label, refresh),
         !steps && button(t('editExercise'), () => { closeSheet(); go(`exercise/${exercise.id}`); }, 'wide'),
@@ -1694,6 +1731,8 @@ function sessionCards(session, live) {
       h('label', { class: 'field' }, h('span', {}, t('sessionNote')),
         h('textarea', { rows: 2, value: item.note, placeholder: live ? t('sessionNoteHelp') : '', oninput: (e) => { item.note = e.target.value; changed(); } })));
     hideWarmup();
+    if (guide?.swap && !guide.at) row.querySelector('.head > .icon').classList.add('point');
+    if (guide?.swap && guide.at) guide.box.append(h('div', { class: 'feels' }, button(t('swapExercise'), swap)));
     if (steps) for (const part of [row.querySelector('.tag'), adders, row.lastChild]) part.inert = true;
     return guided ? row : swipeAway(row, exercise.name, removeItem, CARD_ROWS);
   });
@@ -2039,11 +2078,11 @@ async function importBackup(file) {
 
 // Shows a new status without closing anything that is open.
 function redrawIfIdle() {
-  if (!sheet.open && !document.querySelector('.body-screen') && ['', '#home', '#backup'].includes(location.hash)) refresh();
+  if (!sheet.open && !document.querySelector('.body-screen') && ['', '#recovery', '#home', '#backup'].includes(location.hash)) refresh();
 }
 
 // The colours fade by the hour, so they are redrawn when the app is opened again.
-document.addEventListener('visibilitychange', () => { if (!document.hidden && data && !sheet.open && !document.querySelector('.body-screen') && ['', '#home'].includes(location.hash)) refresh(); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden && data && !sheet.open && !document.querySelector('.body-screen') && ['', '#recovery', '#home'].includes(location.hash)) refresh(); });
 
 let updating = false;
 function useUpdate() {

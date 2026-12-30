@@ -376,8 +376,15 @@ export function noteThere(exercise, weight) {
   if (left.length) exercise.missing = left; else delete exercise.missing;
   return true;
 }
+// What a new lifter's bar weighs with nothing on it, in kg, or null for anything else. The EZ bar is the shorter, lighter one.
+const LONG_BAR = { kg: 20, lb: 45 };
+const EZ_BAR = { kg: 7.5, lb: 15 };
+export const emptyBar = ({ equipment, choice }) => (beginner && equipment === 'Barbell' ? toKg((choice ? EZ_BAR : LONG_BAR)[unit]) : null);
 // The weight to suggest where the first choice isn't there. Going up it may be a little more, or else stays where it was.
 function instead(exercise, weight, from = null) {
+  // A new lifter is never sent below an empty bar, unless a lighter one was used already.
+  const bar = emptyBar(exercise);
+  if (weight && bar && weight < bar - 1e-6 && !(from && weight > from)) weight = from && from < bar ? from : bar;
   const find = (w) => (exercise.missing || []).find((m) => isSame(m.weight, w));
   const entry = weight && find(weight);
   if (!entry || (from && isSame(weight, from))) return weight;
@@ -388,7 +395,7 @@ function instead(exercise, weight, from = null) {
 }
 // Today's targets without the weights that aren't there.
 function withoutMissing(plan, last, exercise) {
-  if (!exercise.missing?.length || !plan) return plan;
+  if (!plan || (!exercise.missing?.length && !emptyBar(exercise))) return plan;
   const { advice } = plan;
   const before = (last?.sets || []).filter((s) => s.type === 'normal').map((s) => s.weight);
   const froms = plan.goals.map((_, i) => (before.length ? before[last.find ? before.length - 1 : Math.min(i, before.length - 1)] : null));
@@ -435,7 +442,7 @@ export const WARMUP_WEIGHTS = {
   'overhead-dumbbell-triceps-extension': 4, 'lying-dumbbell-triceps-extension': 2, 'dumbbell-triceps-kickback': 2,
   'dumbbell-squat': 4, 'goblet-squat': 5, 'dumbbell-romanian-deadlift': 5, 'dumbbell-bulgarian-split-squat': 2, 'dumbbell-reverse-lunge': 2, 'dumbbell-hip-thrust': 5, 'dumbbell-calf-raise': 4,
   'dumbbell-wrist-curl': 2, 'dumbbell-reverse-wrist-curl': 1, 'dumbbell-reverse-curl': 2, 'dumbbell-crunch': 2, 'dumbbell-russian-twist': 2, 'dumbbell-side-bend': 4,
-  // A light bar. A full-size one is 20 kg, too heavy for many people's first warm-up.
+  // How they compare with the others. The warm-up itself is never lighter than an empty bar (see emptyBar).
   'barbell-bench-press': 10, 'incline-barbell-bench-press': 10, 'decline-barbell-bench-press': 10, 'barbell-overhead-press': 10, 'barbell-upright-row': 10,
   'barbell-deadlift': 10, 'bent-over-barbell-row': 10, 'barbell-shrug': 10,
   'close-grip-barbell-bench-press': 10, 'lying-barbell-triceps-extension': 5, 'barbell-biceps-curl': 7.5, 'barbell-reverse-curl': 5, 'barbell-wrist-curl': 5,
@@ -518,13 +525,15 @@ const WARMUP_REPS = { usual: 10, beginner: 15 };
 
 // What follows a warm-up, going by how it felt: the next warm-up and the first main set. `sets` are the finished warm-ups.
 // Too easy about doubles the next warm-up, or less from the second one on, with fewer reps, but takes the main set up by half at most.
-export function afterWarmup(sets, step) {
+export function afterWarmup(sets, step, bar = null) {
   const { weight, feel, none } = sets.at(-1);
   if (!weight) return null;
   if (none) return { weight, reps: feel === 'hard' ? WARMUP_REPS.usual : WARMUP_REPS.beginner, main: weight };
   const now = inUnit(weight).value;
+  // An empty bar is no light start for everyone, so what follows it goes up by half as much.
+  const gentle = bar && weight <= bar + 1e-6 ? 0.5 : 1;
   const steps = (share) => Math.max(1, Math.floor((now * share) / step + 1e-6));
-  if (feel === 'easy') return { weight: raise(weight, step, steps(sets.length > 1 ? 0.6 : 1)), reps: WARMUP_REPS.usual, main: now * 0.5 >= step ? raise(weight, step, steps(0.5)) : raise(weight, step, 1) };
+  if (feel === 'easy') return { weight: raise(weight, step, steps((sets.length > 1 ? 0.6 : 1) * gentle)), reps: WARMUP_REPS.usual, main: now * 0.5 >= step ? raise(weight, step, steps(0.5 * gentle)) : raise(weight, step, 1) };
   if (feel === 'hard') {
     const { weight: less } = nextTry([{ weight, reps: 1, feel }], step);
     return { weight: less, reps: WARMUP_REPS.usual, main: less };
@@ -537,7 +546,7 @@ const MOST_WARMUPS = 5;
 export function moreWarmup(item, exercise) {
   const done = item.sets.filter((s) => s.type === 'warmup');
   if (item.warmEnough || done.length >= MOST_WARMUPS || !done.length || done.some((s) => !s.done) || done.at(-1).feel !== 'easy' || done.at(-1).none) return null;
-  const next = afterWarmup(done, stepOf(exercise)), weight = instead(exercise, next.weight, done.at(-1).weight);
+  const next = afterWarmup(done, stepOf(exercise), emptyBar(exercise)), weight = instead(exercise, next.weight, done.at(-1).weight);
   return weight > done.at(-1).weight ? { ...next, weight } : null;
 }
 export function addHeavier(item, exercise) {
@@ -548,7 +557,6 @@ export function addHeavier(item, exercise) {
 // Warm-ups are worked out from today's main weight, whatever last time's were, unless that is switched off (meta 'warmups').
 // They climb evenly between these shares of it. Sources: the note on 1.30.0 in tests/README.md.
 const WARMUP_SHARES = { only: 0.55, first: 0.4, second: 0.6, last: 0.75 };
-const LONG_BAR = { kg: 20, lb: 45 };
 let moves = true;
 export function useWarmups(on) { moves = on !== false; }
 export const warmupsMove = () => moves;
@@ -602,7 +610,7 @@ export function recheckWarmup(item, exercise, plan) {
 // Puts that in the boxes that are still to do.
 export function followWarmup(item, exercise) {
   const done = item.sets.filter((s) => s.type === 'warmup' && s.done), last = done.at(-1);
-  const next = afterWarmup(done, stepOf(exercise));
+  const next = afterWarmup(done, stepOf(exercise), emptyBar(exercise));
   if (next && !last.none) {
     const more = item.sets.some((s) => s.type === 'warmup' && !s.done);
     next.weight = more && last.chose || instead(exercise, next.weight, last.weight);
@@ -875,6 +883,45 @@ export function startSession(template, sessions, exercises = []) {
     notes: '',
     items: template.items.map((item) => { const exercise = exercises.find((e) => e.id === item.exerciseId); return newSessionItem(sessions, item.exerciseId, item.label, item.sets, exercise, nextChoice(item, exercise)); }),
   };
+}
+
+// Exercises that can stand in for each other, for "Similar exercises" when swapping. Those on one line are the same movement with other
+// equipment, and come first. The other lines of a group are close to it. Every ready-made exercise is in here once (library.mjs checks).
+export const SIMILAR = [
+  ['barbell-bench-press dumbbell-bench-press machine-chest-press neutral-grip-dumbbell-press barbell-floor-press',
+    'incline-barbell-bench-press incline-dumbbell-press machine-incline-chest-press', 'decline-barbell-bench-press decline-dumbbell-press'],
+  ['dumbbell-flyes cable-fly machine-pec-deck', 'incline-dumbbell-flyes cable-low-to-high-fly'],
+  ['barbell-pullover dumbbell-pullover cable-straight-arm-pulldown'],
+  ['barbell-overhead-press dumbbell-shoulder-press machine-shoulder-press arnold-press'],
+  ['dumbbell-lateral-raise cable-lateral-raise', 'barbell-upright-row dumbbell-upright-row'],
+  ['barbell-front-raise dumbbell-front-raise cable-front-raise'],
+  ['dumbbell-rear-delt-raise cable-rear-delt-fly machine-reverse-pec-deck cable-face-pull barbell-rear-delt-row'],
+  ['bent-over-barbell-row bent-over-dumbbell-row cable-seated-row one-arm-dumbbell-row', 'chest-supported-barbell-row chest-supported-dumbbell-row'],
+  ['cable-lat-pulldown cable-close-grip-pulldown'],
+  ['barbell-shrug dumbbell-shrug'],
+  ['barbell-biceps-curl dumbbell-biceps-curl cable-biceps-curl incline-dumbbell-curl', 'barbell-preacher-curl one-arm-dumbbell-preacher-curl machine-preacher-curl dumbbell-concentration-curl'],
+  ['dumbbell-hammer-curl cable-rope-hammer-curl', 'barbell-reverse-curl dumbbell-reverse-curl'],
+  ['barbell-wrist-curl dumbbell-wrist-curl', 'barbell-reverse-wrist-curl dumbbell-reverse-wrist-curl'],
+  ['overhead-barbell-triceps-extension overhead-dumbbell-triceps-extension cable-overhead-triceps-extension', 'lying-barbell-triceps-extension lying-dumbbell-triceps-extension',
+    'cable-triceps-pushdown machine-triceps-extension dumbbell-triceps-kickback', 'close-grip-barbell-bench-press machine-dip'],
+  ['barbell-squat goblet-squat dumbbell-squat machine-hack-squat machine-leg-press barbell-front-squat'],
+  ['machine-leg-extension'],
+  ['barbell-bulgarian-split-squat dumbbell-bulgarian-split-squat', 'barbell-reverse-lunge dumbbell-reverse-lunge', 'barbell-step-up'],
+  ['barbell-romanian-deadlift dumbbell-romanian-deadlift barbell-good-morning', 'barbell-deadlift barbell-sumo-deadlift'],
+  ['barbell-hip-thrust dumbbell-hip-thrust'],
+  ['machine-seated-leg-curl machine-lying-leg-curl machine-standing-leg-curl'],
+  ['barbell-calf-raise dumbbell-calf-raise machine-standing-calf-raise', 'barbell-seated-calf-raise machine-seated-calf-raise'],
+  ['dumbbell-crunch machine-ab-crunch barbell-ab-rollout', 'dumbbell-russian-twist', 'dumbbell-side-bend'],
+].map((group) => group.map((line) => line.split(' ')));
+// How close another exercise is, 0 for the same movement, or null where it isn't similar. One that people made themselves, or that is in a
+// group of its own, goes by the main muscle.
+export function likeness(one, other) {
+  if (one.id ? one.id === other.id : one.drawing === other.drawing) return null;
+  const group = SIMILAR.find((lines) => lines.some((line) => line.includes(one.drawing)));
+  const line = group?.findIndex((keys) => keys.includes(other.drawing)) ?? -1;
+  if (line >= 0) return group[line].includes(one.drawing) ? 0 : 1;
+  const alone = !group || group.flat().length === 1 || !SIMILAR.flat(2).includes(other.drawing);
+  return alone && one.muscles[0] && one.muscles[0] === other.muscles[0] ? 2 : null;
 }
 
 // Swapping keeps anything already logged or noted under the old exercise.
