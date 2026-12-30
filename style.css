@@ -329,6 +329,15 @@ main, .sheet { overflow-x: clip; }
 .where { font-size: 16px; font-weight: 600; min-height: 22px; }
 @media (max-width: 350px) { .where { font-size: 14px; } }
 .row .line { display: block; }
+/* The photo is a button of its own, lying over the row. */
+.pick { position: relative; }
+.look { position: absolute; inset: 0 auto 0 0; width: 80px; }
+.photo { position: relative; z-index: 1; flex: none; }
+.photo .look { inset: -8px; width: auto; }
+/* Exercises picked to be added, and the button that counts them. */
+.row[aria-pressed=true] { background: color-mix(in srgb, var(--blue) 24%, var(--field)); box-shadow: inset 5px 0 var(--blue); }
+.row[aria-pressed=true]::after { content: '✓' / ''; flex: none; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: var(--blue); color: var(--ink); font-weight: 800; }
+.add-picked { position: sticky; bottom: 0; z-index: 3; margin: 0 -16px calc(var(--bottom) * -1 - 20px); padding: 10px 16px calc(var(--bottom) + 10px); background: var(--card); border-top: 1px solid var(--line); }
 .names p { margin: 0; }
 .names b { color: var(--chalk); font-weight: 650; }
 .names .link { padding-block: 6px; }

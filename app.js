@@ -15,7 +15,7 @@ import { bodyView } from './body-view.js';
 import { keepScreenOn, readySound, ringAlarm, stopAlarm } from './device.js';
 import { AT_BOTTOM, LIBRARY, loadFigure, musclePicture, paintFigure, spinToSee, positionAt, readyMade, recoveryMap, tiredness, shapeOf, showStill } from './library.js';
 
-const APP_VERSION = '1.54.0'; // Set by tests/stamp.js.
+const APP_VERSION = '1.55.0'; // Set by tests/stamp.js.
 const app = document.getElementById('app');
 const sheet = document.getElementById('sheet');
 const toastBox = document.getElementById('toast');
@@ -149,16 +149,19 @@ store.whenSavingFails((error) => {
   }
 });
 
+let beneath = null; // Goes back to the sheet this one was opened over, if there is one.
 function openSheet(title, ...content) {
+  beneath = null;
   const heading = h('h2', { id: 'sheet-title', tabindex: '-1', autofocus: true, class: 'grow' }, title);
   sheet.replaceChildren(h('div', { class: 'sheet' },
-    h('div', { class: 'head' }, heading, h('button', { type: 'button', class: 'icon', 'aria-label': t('close'), onclick: closeSheet }, '✕')),
+    h('div', { class: 'head' }, heading, h('button', { type: 'button', class: 'icon', 'aria-label': t('close'), onclick: leaveSheet }, '✕')),
     content));
   if (!sheet.open) sheet.showModal();
   sheet.scrollTop = 0;
   heading.focus({ preventScroll: true });
 }
 function closeSheet() { if (sheet.open) sheet.close(); }
+function leaveSheet() { if (beneath) beneath(); else closeSheet(); }
 // A sheet that has to be read first, up to and including `end`: until that has been in view there is no way to close it, and a line at the
 // bottom says to scroll. Then the button to close it appears, and pulses.
 let reading = null;
@@ -183,8 +186,8 @@ function readFirst(end) {
   look();
 }
 const mustRead = () => Boolean(reading?.isConnected);
-sheet.addEventListener('click', (event) => { if (event.target === sheet && !mustRead()) closeSheet(); });
-sheet.addEventListener('cancel', (event) => { if (mustRead()) event.preventDefault(); });
+sheet.addEventListener('click', (event) => { if (event.target === sheet && !mustRead()) leaveSheet(); });
+sheet.addEventListener('cancel', (event) => { if (mustRead()) event.preventDefault(); else if (beneath) { event.preventDefault(); beneath(); } });
 
 function askFirst(title, text, action, onYes) {
   openSheet(title, h('p', {}, text), button(action, () => { closeSheet(); onYes(); }, 'danger wide'), button(t('cancel'), closeSheet, 'wide'));
@@ -840,11 +843,12 @@ function startWorkout(routine) {
 let making = null; // The id of the routine being made.
 const unfolded = new Set(); // The ids of the exercises that are open.
 
-function routineHead(exercise, item, isOpen, onOpen, onMenu) {
-  const { choices } = readyMade(exercise.drawing) || {}, choice = nextChoice(item, exercise);
+// Its photo opens the how-to. The rest unfolds the exercise, or while the routine is being made, opens the how-to as well.
+function routineHead(exercise, item, isOpen, onOpen, onMenu, look) {
+  const { choices } = readyMade(exercise.drawing) || {}, choice = nextChoice(item, exercise), photo = thumbnail(exercise, choice);
   const count = (type) => item.sets.filter((s) => s.type === type).length;
   return h('div', { class: 'head' },
-    h('div', { class: 'grow head opens' }, thumbnail(exercise, choice),
+    h('div', { class: 'grow head opens' }, isOpen === null ? photo : photo && h('div', { class: 'photo' }, photo, h('button', { type: 'button', class: 'look', 'aria-label': t('aboutExercise', { name: exercise.name }), onclick: look })),
       h('div', { class: 'grow' }, h('h2', {}, h('button', { type: 'button', onclick: onOpen, 'aria-expanded': isOpen === null ? null : String(isOpen), 'aria-label': isOpen === null ? t('aboutExercise', { name: exercise.name }) : exercise.name }, exercise.name)),
         isOpen === false && h('p', { class: 'muted' }, choices && [choiceName(exercise, choice), t('comma')], t('routineItem', { label: nameOf('labels', item.label), warmups: t('warmups', { n: count('warmup') }), sets: t('sets', { n: count('normal') + count('drop') }) }))),
       isOpen !== null && h('span', { class: `fold ${isOpen ? 'open' : ''}` }, drawing(DRAWINGS.down))),
@@ -919,7 +923,7 @@ function routineScreen(id) {
             !isNew && [button(t('howTo'), look, 'wide'), button(t('changeLabel'), relabel, 'wide'), suggestionSwitch(exercise, item.label, refresh)],
             button(t('swapExercise'), () => pickExercise(t('swapFor'), (e) => { item.exerciseId = e.id; delete item.choice; delete item.filled; item.sets.forEach((s) => { s.weight = null; s.reps = null; }); redraw(); }, exercise), 'wide'),
             button(t('editExercise'), () => { closeSheet(); go(`exercise/${exercise.id}`); }, 'wide'),
-            button(t('removeFromRoutine'), removeItem, 'danger wide'))),
+            button(t('removeFromRoutine'), removeItem, 'danger wide')), look),
           isOpen && [
             permanentNotes(exercise, look),
             h('button', { type: 'button', class: 'button wide whole', 'aria-label': t('changeLabelFrom', { name: nameOf('labels', item.label) }), onclick: relabel },
@@ -932,8 +936,8 @@ function routineScreen(id) {
               () => { addWarmup(item.sets, { type: 'warmup', weight: null, reps: null }); redraw(); },
               () => { item.sets.push({ type: 'normal', weight: null, reps: null }); redraw(); })]), exercise.name, removeItem, CARD_ROWS);
       }),
-      button(t('addExercise'), () => pickExercise(t('addExercise'), (exercise) => {
-        routine.items.push(newItem(exercise));
+      button(t('addExercise'), () => pickExercises((exercises) => {
+        routine.items.push(...exercises.map(newItem));
         redraw();
       }), 'wide'),
       !isNew && routine.items.length > 0 && button(t('duplicateRoutine'), () => {
@@ -1146,7 +1150,7 @@ function howTo(entry, groups, where) {
 }
 
 // "onChoice" takes a choice made here to where the exercise was opened from. On the Exercises tab it is only remembered.
-function showExercise(exercise, choice = exercise.choice || '', onChoice = (to) => { rememberChoice(keep(exercise), to); refresh(); }, teach = false) {
+function showExercise(exercise, choice = exercise.choice || '', onChoice = (to) => { rememberChoice(keep(exercise), to); refresh(); }, teach = false, preview = null) {
   const images = imagesOf(exercise.id);
   const moving = readyMade(exercise.drawing, choice);
   const figure = moving && movingFigure(moving);
@@ -1171,14 +1175,24 @@ function showExercise(exercise, choice = exercise.choice || '', onChoice = (to) 
     names,
     exercise.pinned && h('p', { class: 'pinned' }, exercise.pinned),
     moving?.choices && h('div', { class: 'choices', role: 'group', 'aria-label': t('choiceAsk', { kind: nameOf('choiceKinds', moving.choices.kind) }) }, choiceButtons(exercise, choice, (to) => {
-      if (to !== choice && onChoice(to) !== false) showExercise(exercise.id ? exercise : keep(exercise), to, onChoice, teach);
+      if (to !== choice && onChoice(to) !== false) showExercise(exercise.id || preview ? exercise : keep(exercise), to, onChoice, teach, preview);
     })),
     figure?.box,
     exercise.description && h('p', { class: 'words' }, exercise.description),
     images.map((image, i) => h('img', { class: 'full', src: image.data, alt: t('imageOf', { name: exercise.name, n: i + 1 }) })),
     moving && howTo(moving, linesFor(true), whereBelow),
-    !teach && button(t('editExercise'), () => { closeSheet(); go(`exercise/${keep(exercise).id}`); }, 'wide'));
+    preview ? h('div', { class: 'add-picked' }, button(preview.action, preview.act, 'main wide')) : !teach && button(t('editExercise'), () => { closeSheet(); go(`exercise/${keep(exercise).id}`); }, 'wide'));
   if (teach && moving) readFirst(sheet.querySelector('.steps'));
+  if (preview) beneath = preview.back;
+}
+
+// Looks at an exercise from a list to pick from. Closing it, or its button, goes back to the same place in that list.
+function previewExercise(exercise, action, onAct) {
+  const list = sheet.firstChild, at = sheet.scrollTop, from = document.activeElement;
+  const back = () => { beneath = null; sheet.replaceChildren(list); sheet.scrollTop = at; from?.focus({ preventScroll: true }); };
+  // A built-in one is only saved once it is really added, and takes the choice along then.
+  const choose = (to) => { if (exercise.id) rememberChoice(exercise, to); else if (to) exercise.choice = to; else delete exercise.choice; };
+  showExercise(exercise, undefined, choose, false, { action, act: () => { back(); onAct(); }, back });
 }
 
 // In a workout, a number someone typed stays when the label changes. Sets in routines have no `done`.
@@ -1502,13 +1516,20 @@ function keep(exercise) {
   return added;
 }
 
+// A row to pick from: its photo shows the exercise moving, the rest of it picks. `action` names the preview's button.
+function pickRow(exercise, action, onPick) {
+  const row = exerciseRow(exercise, () => onPick(row));
+  return row.querySelector('.thumb-box') ? h('div', { class: 'pick' }, row,
+    h('button', { type: 'button', class: 'look', 'aria-label': t('previewOf', { name: exercise.name }), onclick: () => previewExercise(exercise, action(), () => onPick(row)) })) : row;
+}
+
 // Everything on the exercise list: the person's own, and the built-in ones they haven't got a copy of.
-function listEntries(onPick, onRemove) {
+function listEntries(rowFor) {
   const own = data.exercises.filter((e) => !e.archived);
   const saved = new Set(own.map((e) => e.drawing));
   return [...own, ...Object.keys(LIBRARY).filter((key) => !saved.has(key)).map(builtIn)]
     .map((e) => ({ name: e.name, equipment: e.equipment, muscles: e.muscles.length ? e.muscles : readyMade(e.drawing)?.muscles || [],
-      row: () => { const row = exerciseRow(e, () => onPick(e)); return onRemove && e.id ? swipeAway(row, e.name, () => onRemove(e)) : row; } }))
+      row: () => rowFor(e) }))
     .sort(byName);
 }
 
@@ -1516,8 +1537,8 @@ function listEntries(onPick, onRemove) {
 const noFilters = () => ({ areas: new Set(), equipment: new Set() });
 const tabFilters = noFilters();
 
-function searchableList(onPick, onRemove, chosen = noFilters()) {
-  const entries = listEntries(onPick, onRemove);
+function searchableList(rowFor, chosen = noFilters()) {
+  const entries = listEntries(rowFor);
   const list = h('div', { class: 'sections' });
   const filtering = entries.length > 5;
   let words = [];
@@ -1567,34 +1588,55 @@ function searchableList(onPick, onRemove, chosen = noFilters()) {
 }
 
 // The ones like `exercise`, closest first and other equipment before the same, until the button above them is turned off.
-function similarList(exercise, onPick) {
+function similarList(exercise, rowFor) {
   const own = data.exercises.filter((e) => !e.archived), saved = new Set(own.map((e) => e.drawing));
   const listed = SIMILAR.flat(2), order = (e) => (listed.includes(e.drawing) ? listed.indexOf(e.drawing) : listed.length);
   const muscled = (e) => ({ ...e, muscles: e.muscles.length ? e.muscles : readyMade(e.drawing)?.muscles || [] });
   const like = [...own, ...Object.keys(LIBRARY).filter((key) => !saved.has(key)).map(builtIn)]
     .map((e) => ({ e, rank: likeness(muscled(exercise), muscled(e)), same: Number(e.equipment === exercise.equipment) }))
     .filter(({ rank }, _, all) => rank !== null && rank === Math.min(...all.filter((one) => one.rank !== null).map((one) => one.rank))).sort((a, b) => a.rank - b.rank || a.same - b.same || order(a.e) - order(b.e) || byName(a.e, b.e));
-  const everything = searchableList(onPick);
+  const everything = searchableList(rowFor);
   if (!like.length) return everything;
   const box = h('div', { class: 'swap-list' });
   const chip = button(t('similar'), () => show(chip.getAttribute('aria-pressed') === 'false'));
   const show = (on) => {
     chip.setAttribute('aria-pressed', String(on));
     chip.textContent = on ? `${t('similar')} ✕` : t('similar');
-    box.replaceChildren(...(on ? [h('p', { class: 'hint' }, t(like[0].rank ? 'similarNear' : 'similarHelp')), h('div', { class: 'list' }, like.map(({ e }) => exerciseRow(e, () => onPick(e))))] : everything.flat().filter(Boolean)));
+    box.replaceChildren(...(on ? [h('p', { class: 'hint' }, t(like[0].rank ? 'similarNear' : 'similarHelp')), h('div', { class: 'list' }, like.map(({ e }) => rowFor(e)))] : everything.flat().filter(Boolean)));
   };
   show(true);
   return [h('div', { class: 'filters' }, chip), box];
 }
 
-function pickExercise(title, onPick, swapping = null) {
-  const pick = (exercise) => { closeSheet(); onPick(keep(exercise)); };
-  openSheet(title,
-    button(t('createYourOwn'), () => {
-      const form = exerciseForm(null);
-      openSheet(t('newExercise'), form.fields, button(t('saveAndUse'), () => { const e = form.finish(); if (e) { closeSheet(); onPick(e); } }, 'main wide'));
-    }, 'wide'),
-    swapping ? similarList(swapping, pick) : searchableList(pick));
+const createToUse = (onPick) => button(t('createYourOwn'), () => {
+  const form = exerciseForm(null);
+  openSheet(t('newExercise'), form.fields, button(t('saveAndUse'), () => { const e = form.finish(); if (e) { closeSheet(); onPick(e); } }, 'main wide'));
+}, 'wide');
+
+// One exercise to take the place of another.
+function pickExercise(title, onPick, swapping) {
+  openSheet(title, createToUse(onPick), similarList(swapping, (exercise) => pickRow(exercise, () => t('swapForThis'), () => { closeSheet(); onPick(keep(exercise)); })));
+}
+
+// Any number of exercises, added in the order they were tapped. Tapping one again takes it off, and searching or filtering keeps them.
+function pickExercises(onPick) {
+  const picked = new Set();
+  const finish = (...more) => { closeSheet(); onPick([...[...picked].map(keep), ...more]); };
+  const add = button('', () => finish(), 'main wide');
+  const bar = h('div', { class: 'add-picked', hidden: true }, add);
+  const toggle = (exercise, row) => {
+    if (!picked.delete(exercise)) picked.add(exercise);
+    row.setAttribute('aria-pressed', String(picked.has(exercise)));
+    add.textContent = t('addPicked', { n: picked.size });
+    bar.hidden = !picked.size;
+    document.activeElement?.matches('input') && document.activeElement.blur(); // The keyboard would cover the button.
+  };
+  const rowFor = (exercise) => {
+    const box = pickRow(exercise, () => t(picked.has(exercise) ? 'unpickThis' : 'pickThis'), (row) => toggle(exercise, row));
+    (box.querySelector('.row') || box).setAttribute('aria-pressed', String(picked.has(exercise)));
+    return box;
+  };
+  openSheet(t('addExercise'), h('p', { class: 'hint' }, t('pickSeveral')), createToUse(finish), searchableList(rowFor), bar);
 }
 
 // ---------- Exercises ----------
@@ -1602,7 +1644,8 @@ function pickExercise(title, onPick, swapping = null) {
 function exercisesScreen() {
   // One with a moving picture opens that first. It has its own Edit button.
   const open = (e) => (readyMade(e.drawing) ? showExercise(e) : go(`exercise/${e.id}`));
-  return [topBar(t('tabExercises')), h('main', {}, button(t('createYourOwn'), () => go('exercise/new'), 'wide main'), searchableList(open, (e) => deleteExercise(e, refresh), tabFilters)), tabs('exercises')];
+  const rowFor = (e) => { const row = exerciseRow(e, () => open(e)); return e.id ? swipeAway(row, e.name, () => deleteExercise(e, refresh)) : row; };
+  return [topBar(t('tabExercises')), h('main', {}, button(t('createYourOwn'), () => go('exercise/new'), 'wide main'), searchableList(rowFor, tabFilters)), tabs('exercises')];
 }
 
 // Shrinks a photo so that backups stay small enough to share.
@@ -1933,14 +1976,18 @@ function sessionCards(session, live) {
   });
 }
 
-const addToSession = (session, live) => pickExercise(t('addExercise'), (exercise) => pickLabel(null, (label) => {
-  const item = newSessionItem(live ? data.sessions : [], exercise.id, label, null, live ? exercise : null, exercise.choice);
-  if (!live) item.sets = [{ ...newSet(), done: true }];
-  session.items.push(item);
+// Several added together get one label, which can be changed on each afterwards.
+const addToSession = (session, live) => pickExercises((exercises) => pickLabel(null, (label) => {
+  const first = session.items.length;
+  for (const exercise of exercises) {
+    const item = newSessionItem(live ? data.sessions : [], exercise.id, label, null, live ? exercise : null, exercise.choice);
+    if (!live) item.sets = [{ ...newSet(), done: true }];
+    session.items.push(item);
+  }
   save('sessions', session);
   refresh();
-  app.querySelector('main').children[session.items.length]?.scrollIntoView({ block: 'center' });
-}, exercise));
+  app.querySelector(`[data-item="${session.items[first].id}"]`)?.scrollIntoView({ block: 'center' });
+}, exercises.length === 1 ? exercises[0] : null, exercises.length === 1 ? {} : { help: t('labelForAll', { n: exercises.length }) }));
 
 const workoutNote = (session) => h('label', { class: 'field' }, h('span', {}, t('workoutNote')),
   h('textarea', { rows: 2, value: session.notes, oninput: (e) => { session.notes = e.target.value; save('sessions', session); } }));
