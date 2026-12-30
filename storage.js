@@ -66,6 +66,8 @@ function write(stores, work) {
     tx.oncomplete = () => resolve();
     tx.onabort = () => reject(tx.error || new Error('The save was stopped.'));
     work(tx);
+    // Finished off here and now. Otherwise the last of several quick saves waits for the page, and is lost if the app closes just then.
+    tx.commit?.();
   });
   const first = db ? attemptSafely(attempt) : connect().then(attempt);
   return first
