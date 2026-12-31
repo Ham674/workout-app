@@ -1163,7 +1163,7 @@ export const MOVEMENTS = {
   'close-grip-push-up': {
     ...PUSH_UP, view: { ...PUSH_UP.view, box: [-70.9, -93.1, 136.4, 127.8] }, alt: ['Face down, hands close together under the chest, elbows bent and close to the sides, chest just above the hands', 'Arms straight, body in one straight line from head to heels'],
     works: { ...PUSHING, 'Triceps, outer': main(), 'Triceps, inner': main(), 'Lower chest': main(0.8), 'Upper chest': main(0.6, 0.35) },
-    body: plank({ ball: [-82, 0], slope: [4, 17.8], lift: [74, 68] }), arms: palms([44, 0, 13], [-1, 0.35, 0.45]),
+    body: plank({ ball: [-82, 0], slope: [4, 17.8], lift: [74, 68] }), arms: palms([44, 0, 15.5], [-1, 0.35, 0.45]),
   },
   'pull-up': {
     ...PULL_UP, view: { ...PULL_UP.view, box: [-137.2, -250.2, 284.3, 266.4] }, alt: ['Hanging from a bar with straight arms, hands wide, palms facing forward', 'Pulled up until the chin is above the bar'],

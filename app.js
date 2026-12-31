@@ -17,7 +17,7 @@ import { bodyView } from './body-view.js';
 import { alertAt, inApp, keepScreenOn, problemLog, readySound, ringAlarm, shareFile, stopAlarm } from './device.js';
 import { AT_BOTTOM, bodyMap, useBody, taller, LIBRARY, loadFigure, musclePicture, paintFigure, spinToSee, positionAt, readyMade, recoveryMap, tiredness, shapeOf, showStill } from './library.js';
 
-const APP_VERSION = '1.67.1'; // Set by tests/stamp.js.
+const APP_VERSION = '1.67.2'; // Set by tests/stamp.js.
 const app = document.getElementById('app');
 const sheet = document.getElementById('sheet');
 const toastBox = document.getElementById('toast');

@@ -16,11 +16,26 @@ const BAR = { 'barbell-reverse-curl': [1.2, 0], 'barbell-reverse-curl--ez': [1.2
   'machine-seated-row': [-0.8, 0, 0.2, 0], 'machine-high-row': [-0.8, 0], 'smith-bench-press': [0, 1.2, 0, -0.7], 'bent-over-barbell-row': [0, 0.3] };
 const CROSSING = ['cable-wood-chop']; // Both hands go from one side to the other, so there is no "further in"
 const ON_PALMS = /push-up$/; // Palms flat on the floor or a bench: further in, as with a bar
+// Hanging from a bar: her trunk and arms are longer, so the hips hang lower and a little further back. Forward, and up at the start and at the end, in centimetres
+const HANGS = { 'pull-up': [-1.5, -6.9, -5], 'chin-up': [-1, -6.7, -5.2], 'machine-assisted-pull-up': [-3, -5.5, -5] };
+// Push-ups: with those longer arms the body turns this much further round the toes or knees by the time the arms are straight, in degrees, and her toes need this much more room
+const TURNS = { 'push-up': 0.95, 'close-grip-push-up': 0.9, 'incline-push-up': 1.5, 'decline-push-up': 1.05, 'knee-push-up': 1.45 }, TOES = 0.9;
+function bodyOf(key, { body }) {
+  const hang = HANGS[key], more = TURNS[key];
+  if (hang) return (t) => { const b = body(t); return { ...b, hips: [b.hips[0] + hang[0], b.hips[1] + hang[1] + (hang[2] - hang[1]) * t] }; };
+  if (!more) return body;
+  return (t) => {
+    const b = body(t), { hooked, ankle } = b.legs, a = (more * t * Math.PI) / 180, c = Math.cos(a), s = Math.sin(a), up = ankle ? TOES : 0, spin = ([x, y]) => [x * c - y * s, x * s + y * c];
+    const from = ankle || b.hips.map((v, i) => v + hooked.thigh[i] * 45.2), [x, y] = spin([b.hips[0] - from[0], b.hips[1] - from[1]]);
+    return { ...b, angle: b.angle - a, hips: [from[0] + x, from[1] + y + up], legs: { ...b.legs, ...(ankle ? { ankle: [ankle[0], ankle[1] + up, ankle[2]] } : { hooked: { ...hooked, thigh: [...spin(hooked.thigh), hooked.thigh[2]] } }) } };
+  };
+}
 export function fit(key, movement) {
   const { machine } = movement, out = OUT[key], ahead = AHEAD[key] || 0, moved = BAR[key], fitted = { ...movement };
+  if (movement.body) fitted.body = bodyOf(key, movement);
   fitted.arms = (t, side) => {
     let arm = movement.arms(t, side);
-    if (ON_PALMS.test(key)) return { ...arm, lean: arm.lean.map((v, i) => (i === 2 ? v - Math.sign(v) * Math.min(IN, Math.abs(v) - 9.5) : v)) };
+    if (ON_PALMS.test(key)) return { ...arm, lean: arm.lean.map((v, i) => (i === 2 ? v - Math.sign(v) * Math.min(IN, Math.abs(v) - 12.5) : v)) };
     if (moved && arm.bar) arm = { ...arm, bar: arm.bar.map((v, i) => v + moved[i] + ((moved[i + 2] ?? moved[i]) - moved[i]) * t) };
     if (moved && arm.hang) arm = { ...arm, hang: [arm.hang[0] + moved[0], arm.hang[1]] };
     if ((arm.wide >= 14 && !CROSSING.includes(key)) || machine?.kind === 'pecDeck') return { ...arm, wide: arm.wide - IN };
