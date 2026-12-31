@@ -5,7 +5,7 @@ import {
   localDate, makeBackup, matchingSet, fillTargets, newId, newSessionItem, newSet, newestFirst, filler, parseClock, parseReps, parseWeight, readFile,
   showClock, showDate, showNumber, showSet, showWeight, startSession, stepField, stepOf, suggestsFor, swapExercise, choiceOf, historyOf, nextChoice, switchChoice, switchLabel, switchSuggestions, toKg, UNITS, unitNow, usualStep, useUnit,
   RULES, SHARES, hasRule, hasShare, moveShare, ownRule, planFor, repsLeft, sameRule, shareKey, shareNow, START_SPARE, useRules, useShare, RECOVERY, isRecovery, moveRecovery, HEAVY_REST, changeRules, isHeavyRule, moveRule, ruleNow, ruleOf,
-  BODIES, beginnerNow, beginnerSessions, emptyBar, lighterWay, growSets, keepSwap, forgetSwaps, otherVersion, stayOn, tookVersion, likeness, SIMILAR, nextTry, nextStep, closest, noteMissing, noteThere, safeToFail, settled, takeGoal, useBeginner, fillUsual, stepsOf, warmReps, followWarmup, judge, moreWarmup, addHeavier, learnWeights, spreadWeights, mainWeight, fillWarmups, useWarmups, warmupsMove, asksWarmup, recheckWarmup,
+  BODIES, beginnerNow, beginnerSessions, emptyBar, lighterWay, growSets, keepSwap, forgetSwaps, otherVersion, bareWarmup, stayOn, tookVersion, likeness, SIMILAR, nextTry, nextStep, closest, noteMissing, noteThere, safeToFail, settled, takeGoal, useBeginner, fillUsual, stepsOf, warmReps, followWarmup, judge, moreWarmup, addHeavier, learnWeights, spreadWeights, mainWeight, fillWarmups, useWarmups, warmupsMove, asksWarmup, recheckWarmup,
 } from './model.js';
 import { helps } from './strength.js';
 import { compareNames, listOf, nameOf, t } from './language.js';
@@ -17,7 +17,7 @@ import { bodyView } from './body-view.js';
 import { alertAt, inApp, keepScreenOn, problemLog, readySound, ringAlarm, shareFile, stopAlarm } from './device.js';
 import { AT_BOTTOM, bodyMap, useBody, taller, LIBRARY, loadFigure, musclePicture, paintFigure, spinToSee, positionAt, readyMade, recoveryMap, tiredness, shapeOf, showStill } from './library.js';
 
-const APP_VERSION = '1.69.0'; // Set by tests/stamp.js.
+const APP_VERSION = '1.70.0'; // Set by tests/stamp.js.
 const app = document.getElementById('app');
 const sheet = document.getElementById('sheet');
 const toastBox = document.getElementById('toast');
@@ -1895,7 +1895,10 @@ function sessionCards(session, live) {
     const note = live ? lastNote(data.sessions, item.exerciseId) : null;
     let adders;
     // Once the main sets have begun, there is no more warming up to do.
-    const hideWarmup = () => { if (live) adders.firstChild.hidden = normals.some((s) => s.done); };
+    const hideWarmup = () => {
+      if (live) adders.firstChild.hidden = normals.some((s) => s.done);
+      if (warmLine) warmLine.hidden = !warming();
+    };
     const removeItem = () => {
       const remove = () => removeFrom(session.items, item, exercise.name, redraw);
       if (item.sets.some((s) => s.done) || item.note.trim()) askFirst(t('removeExerciseAsk', { name: exercise.name }), t('removeExerciseHelp'), t('removeExercise'), remove);
@@ -1910,6 +1913,11 @@ function sessionCards(session, live) {
       redraw();
     };
     const swap = () => pickExercise(t('swapFor'), swapTo, exercise);
+    // How to warm up with no weight to take off, until the main sets begin.
+    const warming = () => !normals.some((s) => s.done || s.weight) && item.sets.some((s) => s.type === 'warmup' && !s.done);
+    const bare = live && warming() ? bareWarmup(exercise) : null;
+    const warmLine = bare && h('p', { class: 'hint warm-how' }, t(bare.machine ? 'bareWarmMachine' : bare.to ? 'bareWarmEasier' : 'bareWarmItself',
+      { name: bare.to && (data.exercises.find((e) => !e.archived && e.drawing === bare.to) || builtIn(bare.to)).name, reps: repsText(bare.reps), more: repsText(bare.machine || 0) }));
     const offer = () => {
       const to = data.exercises.find((e) => !e.archived && e.drawing === other.to) || builtIn(other.to);
       return coachBox(t(other.way === 'up' ? 'harderOffer' : 'easierOffer'), button(t('swapTo', { name: to.name }), () => {
@@ -1956,6 +1964,7 @@ function sessionCards(session, live) {
         : plan && !eased && h('p', { class: 'advice' }, advice ? suggestionText(live && advice.change === 'build' && !item.build ? { ...advice, change: 'same' } : advice, item.label, exercise, choiceOf(item)) : t('maintain', shareWords(item.label)), ' ', infoButton(t('targetsName'), () => showTargetInfo(item.label, exercise, advice))),
       !finding && guide && !guide.at && !guide.first && guide.box,
       other && offer(),
+      warmLine,
       h('div', { class: live ? 'sets' : 'sets plain' }, setHeadings(), item.sets.map((set, index) => {
         const box = guide?.at === set && guide.box;
         const row = setRow({

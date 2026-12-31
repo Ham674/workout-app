@@ -888,7 +888,7 @@ export function fillUsual(sets, exercise, label) {
   const normal = sets.filter((s) => s.type === 'normal');
   for (const set of sets) {
     if (set.done || (set.reps !== null && !set.usual)) continue;
-    const reps = set.type === 'warmup' ? WARMUP_REPS[beginner ? 'beginner' : 'usual'] : set.type !== 'normal' ? null
+    const reps = set.type === 'warmup' ? bareWarmup(exercise)?.reps || WARMUP_REPS[beginner ? 'beginner' : 'usual'] : set.type !== 'normal' ? null
       : rule ? (set === normal.at(-1) ? rule.aim : rule.early) : hasShare(label) ? shares[label].reps : null;
     if (!reps) continue;
     set.reps = reps;
@@ -1057,6 +1057,16 @@ export const VERSIONS = [
   { easier: 'machine-assisted-pull-up', harder: 'chin-up' },
   { easier: 'chin-up', harder: 'pull-up', at: 15 },
 ];
+// How to warm up without any weight to take off: { reps, to }, where `to` is an easier version to do instead. Where that needs a machine, the
+// reps are for the exercise itself, few enough for someone with only a bar, and `machine` is how many to do on the machine if there is one.
+const BARE_WARMUP = { easier: 10, itself: 5, hanging: 3 };
+export function bareWarmup({ equipment, drawing }) {
+  if (equipment !== 'Bodyweight') return null;
+  let to = easierVersion(drawing);
+  while (to && !to.startsWith('machine') && VERSIONS.some((v) => v.harder === to && v.easier.startsWith('machine'))) to = easierVersion(to);
+  if (to?.startsWith('machine')) return { reps: BARE_WARMUP.hanging, to, machine: BARE_WARMUP.easier };
+  return to ? { reps: BARE_WARMUP.easier, to } : { reps: BARE_WARMUP.itself };
+}
 // After "Stay on this one" it is offered again only this many reps further on.
 const ASK_AGAIN = { up: 5, down: 3 };
 const bareSets = (sets) => sets.filter((s) => s.type === 'normal' && isLogged(s));
