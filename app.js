@@ -5,7 +5,7 @@ import {
   localDate, makeBackup, matchingSet, fillTargets, newId, newSessionItem, newSet, newestFirst, filler, parseClock, parseReps, parseWeight, readFile,
   showClock, showDate, showNumber, showSet, showWeight, startSession, stepField, stepOf, suggestsFor, swapExercise, choiceOf, historyOf, nextChoice, switchChoice, switchLabel, switchSuggestions, toKg, UNITS, unitNow, usualStep, useUnit,
   RULES, SHARES, hasRule, hasShare, moveShare, ownRule, planFor, repsLeft, sameRule, shareKey, shareNow, START_SPARE, useRules, useShare, RECOVERY, isRecovery, moveRecovery, HEAVY_REST, changeRules, isHeavyRule, moveRule, ruleNow, ruleOf,
-  BODIES, beginnerNow, beginnerSessions, emptyBar, lighterWay, growSets, keepSwap, forgetSwaps, likeness, SIMILAR, nextTry, nextStep, closest, noteMissing, noteThere, safeToFail, settled, takeGoal, useBeginner, fillUsual, stepsOf, warmReps, followWarmup, judge, moreWarmup, addHeavier, learnWeights, spreadWeights, mainWeight, fillWarmups, useWarmups, warmupsMove, asksWarmup, recheckWarmup,
+  BODIES, beginnerNow, beginnerSessions, emptyBar, lighterWay, growSets, keepSwap, forgetSwaps, otherVersion, stayOn, tookVersion, likeness, SIMILAR, nextTry, nextStep, closest, noteMissing, noteThere, safeToFail, settled, takeGoal, useBeginner, fillUsual, stepsOf, warmReps, followWarmup, judge, moreWarmup, addHeavier, learnWeights, spreadWeights, mainWeight, fillWarmups, useWarmups, warmupsMove, asksWarmup, recheckWarmup,
 } from './model.js';
 import { helps } from './strength.js';
 import { compareNames, listOf, nameOf, t } from './language.js';
@@ -17,7 +17,7 @@ import { bodyView } from './body-view.js';
 import { alertAt, inApp, keepScreenOn, problemLog, readySound, ringAlarm, shareFile, stopAlarm } from './device.js';
 import { AT_BOTTOM, bodyMap, useBody, taller, LIBRARY, loadFigure, musclePicture, paintFigure, spinToSee, positionAt, readyMade, recoveryMap, tiredness, shapeOf, showStill } from './library.js';
 
-const APP_VERSION = '1.67.2'; // Set by tests/stamp.js.
+const APP_VERSION = '1.68.0'; // Set by tests/stamp.js.
 const app = document.getElementById('app');
 const sheet = document.getElementById('sheet');
 const toastBox = document.getElementById('toast');
@@ -261,7 +261,7 @@ function showTargetInfo(label, exercise, advice, count) {
   }
   if (!advice) { infoSheet(t('targetsName'), [...shareInfo(label), t('infoTargetBoxes'), t('infoMaintainsChange')]); return; }
   infoSheet(t('targetsName'), [advice.from === undefined && t(advice.change === 'start' ? 'infoTargetsStart' : 'infoTargets', { label: nameOf('labels', label), other: otherRule(label) }),
-    t('infoTargetReps', { early: repsText(ruleOf(exercise, label).early), aim: repsText(advice.aim) }), t('infoTargetBoxes')], changeForExercise(exercise));
+    advice.change === 'more' ? t('infoTargetMore') : t('infoTargetReps', { early: repsText(ruleOf(exercise, label).early), aim: repsText(advice.aim) }), t('infoTargetBoxes')], changeForExercise(exercise));
 }
 
 // ---------- Moving between screens ----------
@@ -401,8 +401,10 @@ const HELP_LINES = {
   judgedJump: ['helpJump'], judgedHeavy: ['helpHard'], judgedLight: ['helpEasy', 'helpEasyNone'], findRightNext: ['helpRightNext', 'helpRightNone'], lightest: ['helpMost'], closestAsk: ['helpClosest'], closestHelp: ['helpClosestSafe'], closestNoneDown: ['helpNoneMore'],
   findNoneUp: ['helpStay'], findTooBig: ['helpTooBig'], findOver: ['helpOver'], findDoneTired: ['helpDoneTired'], findDoneBuild: ['helpDoneBuild'],
 };
+// Without a weight, the same goes for what comes after more reps.
+const BARE_LINES = { infoSuggests: ['bareSuggests'], infoRuleUp: ['bareRuleUp'], infoRuleDown: ['bareRuleDown'] };
 function say(exercise, key, values = {}) {
-  const [some, none] = (helps(exercise) && HELP_LINES[key]) || [key];
+  const [some, none] = (helps(exercise) && HELP_LINES[key]) || (exercise?.equipment === 'Bodyweight' && BARE_LINES[key]) || [key];
   if (values.weight === '0' && none) return t(none, values);
   return t(some, some === key ? values : { ...values, help: values.weight === '0' ? t('noHelp') : t('someHelp', values) });
 }
@@ -611,7 +613,7 @@ function coach(session, item, exercise, plan, asks, guided, rated, swapTo) {
     const other = swap && (data.exercises.find((e) => !e.archived && e.drawing === swap) || builtIn(swap));
     const first = sofar.filter((s) => s.type === set.type && s.feel === 'hard' && s.weight === set.weight).length < 2;
     return {
-      words: first && [set.weight && say(exercise, 'lightest', atWeight(set)), way && t(LIGHTER_WORDS[way], { weight: showWeight(weight), unit: unitName() }), other && t('lighterSwap', { name: other.name })].filter(Boolean).join(' '),
+      words: first && [set.weight && say(exercise, 'lightest', atWeight(set)), way && t(LIGHTER_WORDS[way], { weight: showWeight(weight), unit: unitName() }), other && t(exercise.equipment === 'Bodyweight' ? 'lighterVersion' : 'lighterSwap', { name: other.name })].filter(Boolean).join(' '),
       buttons: [set.weight && !set.none && !helps(exercise) && lighterButton(set, then), other && button(t('swapTo', { name: other.name }), () => swapTo(keep(other)))],
     };
   };
@@ -1266,7 +1268,7 @@ function suggestionText({ change, reps, aim, position, weight, weights, from }, 
   if (change === 'start' && from !== undefined) return t('suggestFirstChoice', { name: choiceName(exercise, choice, 'choicesInside'), other: choiceName(exercise, from, 'choicesInside'), weight: showWeight(weight), unit: unitName() });
   if (change === 'start') return say(exercise, 'suggestStart', { label: nameOf('labels', label), other: otherRule(label), weight: showWeight(weight), unit: unitName() });
   if (change === 'level') return say(exercise, 'suggestLevel', { weight: showWeight(weights[0]), unit: unitName(), aim });
-  const key = { up: 'suggestUp', two: 'suggestTwo', every: 'suggestEvery', down: 'suggestDown', same: 'suggestSame', sameNoWeight: 'suggestSameNoWeight', beat: 'suggestBeat', build: 'suggestBuild' }[change];
+  const key = { up: 'suggestUp', two: 'suggestTwo', every: 'suggestEvery', down: 'suggestDown', same: 'suggestSame', sameNoWeight: 'suggestSameNoWeight', beat: 'suggestBeat', more: 'suggestMore', build: exercise.equipment === 'Bodyweight' && !weight ? 'helpBuild' : 'suggestBuild' }[change];
   return say(exercise, key, { n: reps, set: position + 1, weight: showWeight(weight), unit: unitName(), aim });
 }
 
@@ -1877,7 +1879,9 @@ function sessionCards(session, live) {
     // Also asked how the sets felt once there is a weight to go by, unless that is switched off.
     const rated = Boolean(live && !finding && advice && last && item.label === 'Build muscle' && asksFeel());
     const asks = Boolean(live && beginnerNow() && item.label === 'Build muscle' && (asksWarmup(plan, last, session.date) || (rated && mainWeight(plan))));
-    const guide = live && (!guided || guided === item) ? coach(session, item, exercise, plan, asks, guided === item, rated, (e) => swapTo(e)) : null;
+    // A harder or easier version to take instead, until the first set is ticked.
+    const other = live && !guided && !item.sets.some((s) => s.done) ? otherVersion(history, exercise, item.label) : null;
+    const guide = live && !other && (!guided || guided === item) ? coach(session, item, exercise, plan, asks, guided === item, rated, (e) => swapTo(e)) : null;
     if (guide?.asks) asked.add(guide.at.id);
     if (guide?.timer) timerTip = true;
     if (guide?.press && doing === item) guide.box.classList.add('press');
@@ -1906,6 +1910,15 @@ function sessionCards(session, live) {
       redraw();
     };
     const swap = () => pickExercise(t('swapFor'), swapTo, exercise);
+    const offer = () => {
+      const to = data.exercises.find((e) => !e.archived && e.drawing === other.to) || builtIn(other.to);
+      return coachBox(t(other.way === 'up' ? 'harderOffer' : 'easierOffer'), button(t('swapTo', { name: to.name }), () => {
+        const kept = keep(to);
+        tookVersion(data.sessions, kept, item.label, other.way);
+        save('exercises', kept);
+        swapTo(kept);
+      }, 'main'), button(t('stayOnThis'), () => { stayOn(exercise, other); save('exercises', exercise); refresh(); }));
+    };
     const swapped = live && item.swapped && byId('exercises', item.swapped);
     const relabel = () => pickLabel(item.label, (label) => {
       if (label === item.label) return;
@@ -1942,6 +1955,7 @@ function sessionCards(session, live) {
       finding ? !guide?.at && guide && (guided === item ? guide.box : h('div', { class: 'explained' }, guide.box, infoButton(t('beginner'), () => showTargetInfo(item.label, exercise, advice, normals.length))))
         : plan && !eased && h('p', { class: 'advice' }, advice ? suggestionText(live && advice.change === 'build' && !item.build ? { ...advice, change: 'same' } : advice, item.label, exercise, choiceOf(item)) : t('maintain', shareWords(item.label)), ' ', infoButton(t('targetsName'), () => showTargetInfo(item.label, exercise, advice))),
       !finding && guide && !guide.at && !guide.first && guide.box,
+      other && offer(),
       h('div', { class: live ? 'sets' : 'sets plain' }, setHeadings(), item.sets.map((set, index) => {
         const box = guide?.at === set && guide.box;
         const row = setRow({

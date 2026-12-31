@@ -857,7 +857,11 @@ function planWith(sessions, exercise, label, sets) {
     }
     const quick = Boolean(help) && !settled(sessions, exercise);
     const advice = suggest(last, sets, stepsOf(exercise), rule, quick);
-    if (advice) return { advice, goals: targets(last, sets, stepsOf(exercise), rule, quick) };
+    if (advice) {
+      const plan = { advice, goals: targets(last, sets, stepsOf(exercise), rule, quick) };
+      const bare = exercise.equipment === 'Bodyweight' && plan.goals.every((g) => !g.weight);
+      return bare && advice.change === 'beat' && !isHeavyRule(rule) ? moreReps(last, plan, rule) : plan;
+    }
     const start = hasRule(label) ? startAdvice(sessions, exercise, rule) : null;
     if (!start && help) return { advice: { change: 'find', aim: rule.aim, weight: null }, goals: normal.map((_, i) => ({ weight: null, reps: reps(i) })) };
     return start && { advice: start, goals: normal.map((_, i) => ({ weight: start.weight, reps: i === normal.length - 1 ? rule.aim : rule.early })) };
@@ -1040,6 +1044,50 @@ export function startSession(template, sessions, exercises = []) {
   };
 }
 
+// ---------- Bodyweight steps ----------
+
+// With no weight to add, reps go up first and then the exercise gets harder. Each line is one step between two ready-made exercises. `at` is
+// how many reps in the last set of the easier one bring the offer of the harder one, so that is the number to change. A big step in how
+// much of the body is lifted needs more of them (knees 49%, floor 64%, feet up 70 to 74%). Without `at` the step is only offered downwards.
+export const VERSIONS = [
+  { easier: 'knee-push-up', harder: 'push-up', at: 20 },
+  { easier: 'incline-push-up', harder: 'push-up', at: 20 },
+  { easier: 'push-up', harder: 'decline-push-up', at: 15 },
+  { easier: 'push-up', harder: 'close-grip-push-up' },
+  { easier: 'machine-assisted-pull-up', harder: 'chin-up' },
+  { easier: 'chin-up', harder: 'pull-up', at: 15 },
+];
+// After "Stay on this one" it is offered again only this many reps further on.
+const ASK_AGAIN = { up: 5, down: 3 };
+const bareSets = (sets) => sets.filter((s) => s.type === 'normal' && isLogged(s));
+export const easierVersion = (drawing) => VERSIONS.find((v) => v.harder === drawing)?.easier || null;
+
+// Today's targets where last time reached the usual ones: a rep more in each set. The earlier sets stay a little under the last one.
+function moreReps(last, plan, rule) {
+  const before = bareSets(last.sets), aim = Math.min(MOST_REPS, plan.advice.reps + 1), most = aim - (rule.aim - rule.early);
+  return { advice: { ...plan.advice, change: 'more', aim }, goals: plan.goals.map((goal, i, all) => ({ ...goal,
+    reps: i === all.length - 1 ? aim : Math.min(most, Math.max(rule.early, before[Math.min(i, before.length - 1)].reps + 1)) })) };
+}
+
+// Another version to offer today, going by the last set last time: { way: 'up' or 'down', to, reps }, or null. `to` is a ready-made exercise.
+export function otherVersion(sessions, exercise, label) {
+  if (exercise?.equipment !== 'Bodyweight' || !suggestsFor(exercise, label)) return null;
+  const last = lastTime(sessions, exercise.id, label), before = last ? bareSets(last.sets) : [];
+  if (!before.length || last.find === 'part' || before.some((s) => s.weight)) return null;
+  const { reps } = before.at(-1), rule = ruleOf(exercise, label), { up, down } = exercise.stayed || {};
+  const next = VERSIONS.find((v) => v.easier === exercise.drawing && v.at), easier = easierVersion(exercise.drawing);
+  if (next && reps >= Math.max(next.at, rule.aim, up ? up + ASK_AGAIN.up : 0)) return { way: 'up', to: next.harder, reps };
+  if (easier && reps < rule.downBelow && (down === undefined || reps <= down - ASK_AGAIN.down)) return { way: 'down', to: easier, reps };
+  return null;
+}
+export const stayOn = (exercise, { way, reps }) => { exercise.stayed = { ...exercise.stayed, [way]: reps }; };
+// After taking it, the way back isn't offered straight away: the first reps of a harder one are few, and those of an easier one many.
+export function tookVersion(sessions, exercise, label, way) {
+  if (way === 'up') { stayOn(exercise, { way: 'down', reps: ruleOf(exercise, label).downBelow }); return; }
+  const last = lastTime(sessions, exercise.id, label), reps = last && bareSets(last.sets).at(-1)?.reps;
+  if (reps) stayOn(exercise, { way: 'up', reps });
+}
+
 // Exercises that can stand in for each other, for "Similar exercises" when swapping. Those on one line are direct equivalents: the same
 // movement with other equipment, and only those are offered (Ham's rule). The other lines of a group are variations of it: other grips,
 // angles and so on. Where a line has nothing else, the group's first line is offered. Every ready-made exercise is in here once (library.mjs checks).
@@ -1087,7 +1135,10 @@ const LIGHTER_SWAPS = { 'machine-assisted-pull-up': 'cable-lat-pulldown', 'cable
 const SQUATS = ['machine-leg-press', 'machine-hack-squat', 'machine-leg-extension', 'dumbbell-squat', 'goblet-squat'];
 export function lighterWay({ drawing, equipment }, weight) {
   if (SQUATS.includes(drawing)) return { way: 'squat' };
-  if (equipment === 'Bodyweight') return { way: 'assisted' };
+  if (equipment === 'Bodyweight') {
+    const swap = easierVersion(drawing);
+    return { way: !swap || swap.startsWith('machine') ? 'assisted' : null, ...(swap && { swap }) };
+  }
   if (equipment === 'Dumbbell') return { way: 'bare' };
   const swap = LIGHTER_SWAPS[drawing] || SIMILAR.flat().find((line) => line.includes(drawing))?.find((key) => key.includes('dumbbell'));
   const bar = equipment === 'Barbell' && inUnit(weight || 0).value > FIXED_BAR[unit];
@@ -1362,6 +1413,7 @@ function checkData(data) {
     if (e.missing !== undefined && !(Array.isArray(e.missing) && e.missing.every((m) => m && isAmount(m.weight) && m.weight && isAmount(m.use) && m.use))) bad('exercises');
     if (e.rule !== undefined && !isRule(e.rule)) bad('exercises'); // Before version 3.
     if (e.rules !== undefined && !areRules(e.rules)) bad('exercises');
+    if (e.stayed !== undefined && !(e.stayed && Object.entries(e.stayed).every(([way, reps]) => Object.hasOwn(ASK_AGAIN, way) && Number.isInteger(reps) && reps >= 0))) bad('exercises');
     if (e.switched !== undefined && !(Array.isArray(e.switched) && e.switched.every(isText))) bad('exercises');
   }
   for (const i of data.images) {
