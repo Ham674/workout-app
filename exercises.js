@@ -1299,4 +1299,82 @@ export const EXERCISES = {
       'Start light and a little narrow, as these muscles are easily strained. Don’t let the weight pull your legs open.',
     ],
   },
+  // Calisthenics: only a body weight, so the numbers saved are the reps, and any weight added
+  'push-up': {
+    name: 'Push-up', equipment: 'Bodyweight', muscles: ['Chest', 'Triceps', 'Shoulders', 'Core'],
+    main: 'pecs', helping: 'triceps, front delts, serratus (side of the ribs), abs', ends: ['Down', 'Up'],
+    steps: [
+      'Put your hands flat on the floor, a little wider than your shoulders. Straighten your arms and stand on your toes with your legs out behind you.',
+      'Tighten your stomach and bottom, so your body makes one straight line from head to heels. Keep that line the whole time.',
+      'Breathe in and bend your elbows until your chest is just above the floor. Let them point halfway between straight back and straight out.',
+      'Breathe out and push the floor away until your arms are straight.',
+      'If your hips sag or you can’t get low, do the knee push-up, or put your hands on something higher, such as a bench.',
+    ],
+  },
+  'knee-push-up': {
+    name: 'Knee push-up', equipment: 'Bodyweight', muscles: ['Chest', 'Triceps', 'Shoulders', 'Core'],
+    main: 'pecs', helping: 'triceps, front delts, serratus (side of the ribs), abs', ends: ['Down', 'Up'],
+    steps: [
+      'Kneel on something soft and put your hands flat on the floor in front of you, a little wider than your shoulders.',
+      'Move your hands forward until your body makes one straight line from head to knees. Tighten your stomach and bottom to hold it there.',
+      'Breathe in and bend your elbows until your chest is just above the floor. Don’t leave your bottom up in the air.',
+      'Breathe out and push the floor away until your arms are straight.',
+      'You lift about half of your body weight this way, against about two thirds in a full push-up.',
+    ],
+  },
+  'incline-push-up': {
+    name: 'Incline push-up', equipment: 'Bodyweight', muscles: ['Chest', 'Triceps', 'Shoulders', 'Core'],
+    main: 'pecs', helping: 'triceps, front delts, serratus (side of the ribs), abs', ends: ['Down', 'Up'],
+    steps: [
+      'Find something firm that can’t slide or tip, such as a bench, a park wall or a kitchen worktop. The higher it is, the easier this gets.',
+      'Put your hands on it, a little wider than your shoulders, and walk your feet back until your body is one straight line.',
+      'Breathe in and bend your elbows until your chest is close to the edge. Keep your stomach and bottom tight.',
+      'Breathe out and push away until your arms are straight.',
+      'When it gets easy, use something lower, until you can do them on the floor.',
+    ],
+  },
+  'decline-push-up': {
+    name: 'Decline push-up', equipment: 'Bodyweight', muscles: ['Chest', 'Shoulders', 'Triceps', 'Core'],
+    main: 'pecs', helping: 'front delts, triceps, serratus (side of the ribs), abs', ends: ['Down', 'Up'],
+    steps: [
+      'This is harder than a normal push-up. Put your hands flat on the floor, a little wider than your shoulders.',
+      'Put your toes on a bench or step behind you, one foot at a time. Make sure it can’t slide.',
+      'Tighten your stomach and bottom so your body is one straight line, without a dip in your lower back.',
+      'Breathe in and bend your elbows until your face is just above the floor.',
+      'Breathe out and push the floor away until your arms are straight. A higher bench makes it harder.',
+    ],
+  },
+  'close-grip-push-up': {
+    name: 'Close-grip push-up', equipment: 'Bodyweight', muscles: ['Triceps', 'Chest', 'Shoulders', 'Core'],
+    main: 'triceps, pecs', helping: 'front delts, serratus (side of the ribs), abs', ends: ['Down', 'Up'],
+    steps: [
+      'Start as for a normal push-up, but with your hands closer together, under your chest and a little narrower than your shoulders.',
+      'Tighten your stomach and bottom, so your body makes one straight line from head to heels.',
+      'Breathe in and lower your chest towards your hands. Keep your elbows close to your sides, pointing back.',
+      'Breathe out and push up until your arms are straight.',
+      'If your wrists hurt, move your hands a little further apart. To make it easier, put your knees on the floor.',
+    ],
+  },
+  'pull-up': {
+    name: 'Pull-up', equipment: 'Bodyweight', muscles: ['Lats', 'Biceps', 'Upper back', 'Traps', 'Shoulders', 'Forearms'],
+    main: 'lats', helping: 'biceps, brachialis, teres major, infraspinatus, middle and lower traps, rear delts, forearms', ends: ['Down', 'Up'],
+    steps: [
+      'Hold a fixed bar with your palms facing away from you, hands a little wider than your shoulders. If it’s high, step up to it instead of jumping.',
+      'Hang with your arms straight and your feet off the floor. Tighten your stomach so you don’t swing.',
+      'Breathe out, draw your shoulders down, and pull your elbows down towards your ribs until your chin is above the bar.',
+      'Breathe in and lower slowly until your arms are straight again.',
+      'Can’t do one yet? Most people can’t at first. Use the assisted pull-up machine, or step up to the top and lower yourself as slowly as you can.',
+    ],
+  },
+  'chin-up': {
+    name: 'Chin-up', equipment: 'Bodyweight', muscles: ['Lats', 'Biceps', 'Upper back', 'Traps', 'Shoulders', 'Chest', 'Forearms'],
+    main: 'lats', helping: 'biceps, brachialis, teres major, infraspinatus, middle and lower traps, rear delts, pecs, forearms', ends: ['Down', 'Up'],
+    steps: [
+      'Hold a fixed bar with your palms facing you, hands about as wide as your shoulders. If it’s high, step up to it instead of jumping.',
+      'Hang with your arms straight and your feet off the floor. Tighten your stomach so you don’t swing.',
+      'Breathe out, draw your shoulders down, and pull your elbows down in front of you until your chin is above the bar.',
+      'Breathe in and lower slowly until your arms are straight again.',
+      'Your biceps help more than in a pull-up, so most people find this a bit easier. To build up to one, step up to the top and lower yourself slowly.',
+    ],
+  },
 };

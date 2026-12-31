@@ -488,6 +488,15 @@ const MACHINES = {
     }
     tower.starts = starts; base.box([x - 11, high, 0], [2.5, 2.5, Z - 3]); base.box([x - 42, 2.5, 0], [3, 2.5, Z]);
   },
+  // A bar to hang from, on a post at each side
+  pullUpBar({ base, tower }, { high }, body) {
+    const [x] = body.barAt, Z = 62, starts = [];
+    for (const s of [1, -1]) {
+      starts.push({ from: tower.out.length / 9, way: [0, 0, s] });
+      tower.box([x, high / 2 + 1, s * Z], [3, high / 2 + 1, 3]); tower.box([x, 2.5, s * Z], [36, 2.5, 3]);
+    }
+    tower.starts = starts; base.rod([x, high, 3 - Z], [x, high, Z - 3], 1.6);
+  },
   // Kneeling on a pad that slides up a column in front of him. Its cable goes over the top to the weights, which come down as he goes up
   assisted({ base, tower }, { x, high, wide }, body) {
     const { knee } = body.hold, pad = knee[1] - 5.8, rose = body.hips[1] - body.hipsStart[1], column = x - 34, [bx, by] = body.barAt, top = high + 8, r = 5;

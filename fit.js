@@ -14,10 +14,12 @@ const AHEAD = { 'dumbbell-reverse-curl': 4, 'incline-dumbbell-curl': 1 };
 const BAR = { 'barbell-reverse-curl': [1.2, 0], 'barbell-reverse-curl--ez': [1.2, 0], 'barbell-front-raise': [1.8, 0, 0, 0], 'barbell-romanian-deadlift': [0.8, 0], 'barbell-bench-press': [0, 1.2, 0, -0.4], 'incline-barbell-bench-press': [0, 0.4, 0, -0.4], 'close-grip-barbell-bench-press': [0, 0.4, 0, -0.6], 'lying-barbell-triceps-extension': [0, -0.6], 'lying-barbell-triceps-extension--ez': [0, -0.7], 'barbell-hip-thrust': [0, 0.6],
   'machine-seated-row': [-0.8, 0, 0.2, 0], 'machine-high-row': [-0.8, 0], 'smith-bench-press': [0, 1.2, 0, -0.7], 'bent-over-barbell-row': [0, 0.3] };
 const CROSSING = ['cable-wood-chop']; // Both hands go from one side to the other, so there is no "further in"
+const ON_PALMS = /push-up$/; // Palms flat on the floor or a bench: further in, as with a bar
 export function fit(key, movement) {
   const { machine } = movement, out = OUT[key], ahead = AHEAD[key] || 0, moved = BAR[key], fitted = { ...movement };
   fitted.arms = (t, side) => {
     let arm = movement.arms(t, side);
+    if (ON_PALMS.test(key)) return { ...arm, lean: arm.lean.map((v, i) => (i === 2 ? v - Math.sign(v) * Math.min(IN, Math.abs(v) - 9.5) : v)) };
     if (moved && arm.bar) arm = { ...arm, bar: arm.bar.map((v, i) => v + moved[i] + ((moved[i + 2] ?? moved[i]) - moved[i]) * t) };
     if (moved && arm.hang) arm = { ...arm, hang: [arm.hang[0] + moved[0], arm.hang[1]] };
     if ((arm.wide >= 14 && !CROSSING.includes(key)) || machine?.kind === 'pecDeck') return { ...arm, wide: arm.wide - IN };

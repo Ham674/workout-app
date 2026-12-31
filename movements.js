@@ -285,6 +285,27 @@ const CLIMB = pace(0.8, 0.7);
 const OUTWARD = (t) => degrees(blend(2, 40, t)), INWARD = (t) => degrees(blend(40, 4, t));
 const hipSeat = (a) => { const c = Math.cos(a), s = Math.sin(a); return { angle: degrees(78), hips: EXTEND_HIPS, look: degrees(8), legs: { knee: [0, 1, 0.02], hooked: { thigh: [c, 0.02, s], shin: [0.16 * c, -1, 0.16 * s], point: -6 } } }; };
 
+// Push-ups. The hands stay flat on the floor and the whole body turns as one piece round the balls of the feet, or round the knees. "ball" is where those are
+// and how high the floor is under them, "slope" how far the body slopes up towards the head with the arms bent and straight, "lift" the same for the heels, in degrees.
+const PUSH = pace(0.85, 0.5), LEG = 92.6, KNEEL = 45.2;
+const plank = ({ ball: [x, floor], slope, lift, look = -4 }) => (t) => {
+  const k = PUSH(t), a = degrees(blend(...slope, k)), heel = blend(...lift, k), [ax, ay] = tip(x, floor, heel);
+  return { angle: Math.PI - a, round: 0, hips: [ax + LEG * Math.cos(a), ay + LEG * Math.sin(a)], look: degrees(look), legs: { ankle: [ax, ay, 11], heel, out: 4, knee: [0.1, -1, 0.05] } };
+};
+const kneeling = ({ knee: [x, y], slope, look = -4 }) => (t) => {
+  const a = degrees(blend(...slope, PUSH(t))), c = Math.cos(a), s = Math.sin(a);
+  return { angle: Math.PI - a, round: 0, hips: [x + KNEEL * c, y + KNEEL * s], look: degrees(look), legs: { knee: [0.1, -1, 0.05], hooked: { thigh: [-c, -s, 0.03], shin: [-1, 0.03, 0], point: POINT } } };
+};
+// Both palms flat, fingers forward: how far forward the wrists are, how high the floor or bench under them, and how far out
+const palms = ([x, high, wide], elbow) => (t, side) => ({ lean: [x, high + 4, side === 'L' ? -wide : wide], elbow, palm: [1, 0, 0], grip: [0, 0, 1] });
+const PUSHING = { 'Lower chest': main(), 'Upper chest': main(0.7, 0.4), 'Front shoulders': help(0.5), ...triceps(0.9), Serratus: help(0.6), 'Upper abs': help(0.3), 'Lower abs': help(0.3) };
+const PUSH_UP = { ...STANDING, view: { turn: -0.95, tilt: 0.16, box: [-100, -140, 220, 206] }, floor: [-104, 96], effort: PRESSING, works: PUSHING };
+// Hanging from a bar that stays where it is, so that he moves. The legs stay almost straight, a little in front
+const HANG = 225, CLIMB_FREE = pace(0.45, 0.7);
+const hanging = (lean, x, rise) => (t) => { const k = CLIMB_FREE(t); return { angle: degrees(blend(90, lean, k)), round: 0, hips: [blend(x[0], x[1], k), HANG + blend(...rise, k)], look: degrees(blend(6, 2, k)), legs: { knee: [1, -0.2, 0.1], hooked: { thigh: [0.12, -1, 0.06], shin: [-0.16, -1, 0], point: 40 } } }; };
+const PULLING_UP = { Lats: main(), 'Teres major': help(0.8), 'Lower traps': help(0.7), 'Middle traps': help(0.5), 'Rear shoulders': help(0.5), ...biceps(0.8), Brachialis: help(0.8), Infraspinatus: help(0.6), 'Outer forearm': help(0.5), 'Inner forearm': help(0.4) };
+const PULL_UP = { ...STANDING, view: { turn: 0.6, tilt: 0.16, box: [-125, -265, 260, 270] }, floor: [-60, 60], effort: { peak: 0.75, start: 0.15, end: 0.95 }, machine: { kind: 'pullUpBar', high: HANG }, works: PULLING_UP };
+
 export const MOVEMENTS = {
   'dumbbell-bench-press': {
     alt: ['Dumbbells beside the chest, elbows bent', 'Arms straight, dumbbells above the shoulders'],
@@ -1121,6 +1142,40 @@ export const MOVEMENTS = {
     floor: [-98, 84], effort: RAISING, machine: { kind: 'hips', behind: true, open: INWARD, pads: -1, hips: EXTEND_HIPS, lean: degrees(78) },
     works: { Adductors: main() },
     body: (t) => hipSeat(INWARD(t)), arms: holding([-9, 62, 27]),
+  },
+  // Calisthenics
+  'push-up': {
+    ...PUSH_UP, view: { ...PUSH_UP.view, box: [-70.9, -93.2, 138.1, 129.4] }, alt: ['Face down with the body in one straight line, elbows bent, chest just above the floor', 'Arms straight, body still in one straight line from head to heels'],
+    body: plank({ ball: [-82, 0], slope: [3, 17.8], lift: [74, 68] }), arms: palms([46, 0, 26], [-1, 0.35, 0.95]),
+  },
+  'knee-push-up': {
+    ...PUSH_UP, view: { ...PUSH_UP.view, box: [-78.7, -101.4, 143.6, 134.6] }, alt: ['Knees on the floor, elbows bent, chest just above the floor', 'Arms straight, one straight line from head to knees'],
+    body: kneeling({ knee: [-38, 6.4], slope: [14.5, 36.6] }), arms: palms([42, 0, 26], [-1, 0.35, 0.95]),
+  },
+  'incline-push-up': {
+    ...PUSH_UP, view: { ...PUSH_UP.view, box: [-73.6, -125.9, 154.3, 144.6] }, across: [52, 45], alt: ['Hands on a bench, elbows bent, chest close to its edge, body in one straight line', 'Arms straight, body still in one straight line from head to heels'],
+    body: plank({ ball: [-82, 0], slope: [21, 36.8], lift: [60, 50] }), arms: palms([46, 45, 26], [-1, 0.2, 0.95]),
+  },
+  'decline-push-up': {
+    ...PUSH_UP, view: { ...PUSH_UP.view, box: [-98.1, -114.2, 166.6, 156.1] }, across: [-82, 45], alt: ['Feet on a bench, hands on the floor, elbows bent, head and chest just above the floor', 'Arms straight, body in one straight line from head to heels'],
+    body: plank({ ball: [-78, 45], slope: [-14.5, -1.6], lift: [78, 78], look: -12 }), arms: palms([48, 0, 26], [-1, 0.35, 0.95]),
+  },
+  'close-grip-push-up': {
+    ...PUSH_UP, view: { ...PUSH_UP.view, box: [-70.9, -93.1, 136.4, 127.8] }, alt: ['Face down, hands close together under the chest, elbows bent and close to the sides, chest just above the hands', 'Arms straight, body in one straight line from head to heels'],
+    works: { ...PUSHING, 'Triceps, outer': main(), 'Triceps, inner': main(), 'Lower chest': main(0.8), 'Upper chest': main(0.6, 0.35) },
+    body: plank({ ball: [-82, 0], slope: [4, 17.8], lift: [74, 68] }), arms: palms([44, 0, 13], [-1, 0.35, 0.45]),
+  },
+  'pull-up': {
+    ...PULL_UP, view: { ...PULL_UP.view, box: [-137.2, -250.2, 284.3, 266.4] }, alt: ['Hanging from a bar with straight arms, hands wide, palms facing forward', 'Pulled up until the chin is above the bar'],
+    body: hanging(79, [-4, -8], [-111, -61]),
+    arms: (t) => ({ bar: [6, HANG], wide: 34, grip: [0, 0, 1], elbow: turn([0, -0.25, 1], [-0.3, -1, 0.4])(CLIMB_FREE(t)), blade: DRAWN_BACK(t) }),
+  },
+  'chin-up': {
+    ahead: true,
+    ...PULL_UP, view: { ...PULL_UP.view, box: [-136.8, -249.5, 283.6, 265.8] }, held: 1, alt: ['Hanging from a bar with straight arms, hands at shoulder width, palms facing the face', 'Pulled up until the chin is above the bar'],
+    works: { ...PULLING_UP, ...biceps(1), 'Lower traps': help(0.5), 'Upper chest': help(0.35), 'Lower chest': help(0.35) },
+    body: hanging(78, [-4, -8], [-113, -61]),
+    arms: (t) => ({ bar: [6, HANG], wide: 19, grip: [0, 0, 1], elbow: turn([1, -0.25, 0.7], [0.45, -1, 0.3])(CLIMB_FREE(t)), blade: DRAWN_BACK(t) }),
   },
 };
 
