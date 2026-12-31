@@ -12,8 +12,9 @@ const APART = { 'dumbbell-bench-press': 1, 'incline-dumbbell-press': 1, 'decline
 // The same forwards, where the hands are in front of the thighs
 const AHEAD = { 'dumbbell-reverse-curl': 4, 'incline-dumbbell-curl': 1 };
 // Bars that have to pass a little further forward (or back) and up, in centimetres, mostly to clear the front of her thighs. Four numbers: at the start, then at the end
-const BAR = { 'barbell-reverse-curl': [1.2, 0], 'barbell-reverse-curl--ez': [1.2, 0], 'barbell-front-raise': [1.8, 0, 0, 0], 'barbell-romanian-deadlift': [0.8, 0], 'barbell-bench-press': [0, 1.2, 0, -0.4], 'incline-barbell-bench-press': [0, 0.4, 0, -0.4], 'close-grip-barbell-bench-press': [0, 0.4, 0, -0.6], 'lying-barbell-triceps-extension': [0, -0.6], 'lying-barbell-triceps-extension--ez': [0, -0.7], 'barbell-hip-thrust': [0, 0.6],
+const BAR = { 'barbell-reverse-curl': [1.2, 0], 'barbell-reverse-curl--ez': [1.2, 0], 'barbell-front-raise': [1.8, 0, 0, 0], 'barbell-romanian-deadlift': [0.8, 0], 'barbell-bench-press': [0, 2.4, 0, -0.4], 'incline-barbell-bench-press': [0, 0.4, 0, -0.4], 'close-grip-barbell-bench-press': [0, 1.8, 0, -0.6], 'barbell-rear-delt-row': [0, 0, 0, -1.3], 'lying-barbell-triceps-extension': [0, -0.6], 'lying-barbell-triceps-extension--ez': [0, -0.7], 'barbell-hip-thrust': [0, 0.6],
   'machine-seated-row': [-0.8, 0, 0.2, 0], 'machine-high-row': [-0.8, 0], 'smith-bench-press': [0, 1.2, 0, -0.7], 'bent-over-barbell-row': [0, 0.3] };
+const OFF_CHEST = { 'dumbbell-crunch': 3.2 }; // A weight held against the chest: this much further out, in centimetres
 const CROSSING = ['cable-wood-chop']; // Both hands go from one side to the other, so there is no "further in"
 const ON_PALMS = /push-up$/; // Palms flat on the floor or a bench: further in, as with a bar
 // Hanging from a bar: her trunk and arms are longer, so the hips hang lower and a little further back. Forward, and up at the start and at the end, in centimetres
@@ -33,7 +34,11 @@ function bodyOf(key, { body }) {
 export function fit(key, movement) {
   const { machine } = movement, out = OUT[key], ahead = AHEAD[key] || 0, moved = BAR[key], fitted = { ...movement };
   if (movement.body) fitted.body = bodyOf(key, movement);
-  fitted.arms = (t, side) => {
+  if (OFF_CHEST[key]) {
+    const off = (v) => [v[0], v[1] + OFF_CHEST[key], v[2]];
+    fitted.body = (t) => { const b = movement.body(t); return { ...b, weight: { ...b.weight, middle: off(b.weight.middle) } }; };
+    fitted.arms = (t, side) => { const arm = movement.arms(t, side); return { ...arm, lean: off(arm.lean) }; };
+  } else fitted.arms = (t, side) => {
     let arm = movement.arms(t, side);
     if (ON_PALMS.test(key)) return { ...arm, lean: arm.lean.map((v, i) => (i === 2 ? v - Math.sign(v) * Math.min(IN, Math.abs(v) - 12.5) : v)) };
     if (moved && arm.bar) arm = { ...arm, bar: arm.bar.map((v, i) => v + moved[i] + ((moved[i + 2] ?? moved[i]) - moved[i]) * t) };

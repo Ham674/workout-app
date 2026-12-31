@@ -18,7 +18,7 @@ const NEAR = 5;
 
 // The simple muscle names, and the muscles on the body that each one means.
 export const PARTS = {
-  Chest: ['Upper chest', 'Lower chest'], Shoulders: ['Front shoulders', 'Side shoulders', 'Rear shoulders'],
+  Chest: ['Upper chest', 'Middle chest', 'Lower chest'], Shoulders: ['Front shoulders', 'Side shoulders', 'Rear shoulders'],
   Triceps: ['Triceps, outer', 'Triceps, inner'], Biceps: ['Biceps, outer', 'Biceps, inner', 'Brachialis'], Forearms: ['Outer forearm', 'Inner forearm'],
   'Upper back': ['Infraspinatus', 'Teres major'], Lats: ['Lats'], Traps: ['Upper traps', 'Middle traps', 'Lower traps'], 'Lower back': ['Lower back'],
   Core: ['Upper abs', 'Lower abs', 'Obliques'], Glutes: ['Glutes'], Quads: ['Middle quads', 'Outer quads', 'Inner quads'],

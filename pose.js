@@ -36,7 +36,7 @@ function bend(root, end, a, b, towards) {
 
 const known = new WeakMap();
 export function skeleton(body) {
-  if (!known.has(body)) known.set(body, { list: body.bones.map(([name, parent, ...p]) => ({ name, parent, head: p.slice(0, 3) })), index: Object.fromEntries(body.bones.map(([name], i) => [name, i])), grip: body.grip, delts: body.delts, fingers: body.fingers, inward: body.inward || 0, sway: body.sway || 0 });
+  if (!known.has(body)) known.set(body, { list: body.bones.map(([name, parent, ...p]) => ({ name, parent, head: p.slice(0, 3) })), index: Object.fromEntries(body.bones.map(([name], i) => [name, i])), grip: body.grip, delts: body.delts, fingers: body.fingers, inward: body.inward || 0, sway: body.sway || 0, stance: body.stance || 0 });
   return known.get(body);
 }
 
@@ -123,12 +123,14 @@ export function pose(skeleton, movement, t, way = heldWay(skeleton, movement)) {
     // Legs: the foot stays on the floor and the knee goes where the leg lengths put it
     const hip = (set('pelvis' + s, turns[index.root]), set('upperleg01' + s, turns[index.root]));
     const both = body.legs || movement.legs || {}, legs = both[side] || both, hooked = legs.hooked, out = degrees(legs.out ?? 8);
+    // Her feet stand a little closer together; a stance that is wide on purpose stays as wide
+    const place = legs.ankle || [50, ankleHigh, 17], foothold = [place[0], place[1], place[2] - skeleton.stance * clamp((24 - place[2]) / 6, 0, 1)];
     const forward = mirror(legs.knee || (stand ? [Math.cos(out), 0, Math.sin(out)] : [1, 1, 0.12]));
     // Hooked legs lie along the bench and bend over its end; otherwise the feet are on the floor
-    const knee = hooked ? add(hip, unit(mirror(hooked.thigh)), thigh) : bend(hip, mirror(legs.ankle || [50, ankleHigh, 17]), thigh, shank, forward);
+    const knee = hooked ? add(hip, unit(mirror(hooked.thigh)), thigh) : bend(hip, mirror(foothold), thigh, shank, forward);
     // How far the hip is bent (0 to 1): the glutes flatten and the lower back fills out
     const folded = clamp((Math.acos(clamp(dot(unit(sub(knee, hip)), apply(turns[index.root], [1, 0, 0])), -1, 1)) - degrees(20)) / degrees(55), 0, 1); bends.push(folded * folded * (3 - 2 * folded));
-    const ankle = hooked ? add(knee, unit(mirror(hooked.shin)), shank) : mirror(legs.ankle || [50, ankleHigh, 17]);
+    const ankle = hooked ? add(knee, unit(mirror(hooked.shin)), shank) : mirror(foothold);
     if (hooked && side === 'R') hold = { knee, ankle };
     const legRest = [sub(rest('lowerleg01' + s), rest('upperleg01' + s)), sub(rest('foot' + s), rest('lowerleg01' + s))], front = [0, 1, 0.12 * z];
     const upperLeg = times(frame(sub(knee, hip), forwardOf(knee, hip, ankle, forward)), back(frame(legRest[0], front)));

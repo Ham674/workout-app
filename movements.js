@@ -37,7 +37,9 @@ const FROM_FRONT = { turn: -1.02, tilt: 0.34, box: [-113, -171, 230, 214.9] };
 // "main" muscles are red and "help" muscles yellow; 1 is the strongest colour that muscle reaches in the exercise.
 // "shown" makes a part's colour paler than its work alone would, so that a less worked part of the same muscle can be told apart.
 const main = (much = 1, shown = much) => ['main', much, shown], help = (much) => ['help', much];
-const CHEST = { 'Upper chest': main(), 'Lower chest': main() }, UPPER_CHEST = { 'Upper chest': main(), 'Lower chest': main(0.6, 0.4) };
+// Every chest exercise works all three parts, with a little more on one of them (Ham)
+const CHEST = { 'Upper chest': main(), 'Middle chest': main(), 'Lower chest': main() }, UPPER_CHEST = { 'Upper chest': main(), 'Middle chest': main(0.85, 0.75), 'Lower chest': main(0.7, 0.55) };
+const LOWER_CHEST = { 'Lower chest': main(), 'Middle chest': main(0.85, 0.75), 'Upper chest': main(0.7, 0.55) };
 const triceps = (much) => ({ 'Triceps, outer': help(much), 'Triceps, inner': help(much) });
 const biceps = (much) => ({ 'Biceps, outer': help(much * 0.8), 'Biceps, inner': help(much) });
 const OVERHEAD = { 'Front shoulders': main(), 'Side shoulders': main(0.9), ...triceps(0.8), 'Upper traps': help(0.6), Serratus: help(0.55), 'Upper chest': help(0.45) };
@@ -298,7 +300,7 @@ const kneeling = ({ knee: [x, y], slope, look = -4 }) => (t) => {
 };
 // Both palms flat, fingers forward: how far forward the wrists are, how high the floor or bench under them, and how far out
 const palms = ([x, high, wide], elbow) => (t, side) => ({ lean: [x, high + 4, side === 'L' ? -wide : wide], elbow, palm: [1, 0, 0], grip: [0, 0, 1] });
-const PUSHING = { 'Lower chest': main(), 'Upper chest': main(0.7, 0.4), 'Front shoulders': help(0.5), ...triceps(0.9), Serratus: help(0.6), 'Upper abs': help(0.3), 'Lower abs': help(0.3) };
+const PUSHING = { 'Lower chest': main(), 'Middle chest': main(), 'Upper chest': main(0.7, 0.55), 'Front shoulders': help(0.5), ...triceps(0.9), Serratus: help(0.6), 'Upper abs': help(0.3), 'Lower abs': help(0.3) };
 const PUSH_UP = { ...STANDING, view: { turn: -0.95, tilt: 0.16, box: [-100, -140, 220, 206] }, floor: [-104, 96], effort: PRESSING, works: PUSHING };
 // Hanging from a bar that stays where it is, so that he moves. The legs stay almost straight, a little in front
 const HANG = 225, CLIMB_FREE = pace(0.45, 0.7);
@@ -328,7 +330,7 @@ export const MOVEMENTS = {
   'decline-dumbbell-press': {
     alt: ['Head end of the bench down, dumbbells beside the lower chest', 'Arms straight, dumbbells above the chest'],
     view: FROM_HEAD, effort: PRESSING,
-    works: { 'Lower chest': main(), 'Upper chest': main(0.7, 0.4), 'Front shoulders': help(0.45), ...triceps(0.9) }, angle: degrees(-20), lift: 16, pad: [-97, 36], legs: { hooked: { thigh: [0.92, 0.39, 0.1], shin: [0.5, -0.86, 0.04] } },
+    works: { ...LOWER_CHEST, 'Front shoulders': help(0.45), ...triceps(0.9) }, angle: degrees(-20), lift: 16, pad: [-97, 36], legs: { hooked: { thigh: [0.92, 0.39, 0.1], shin: [0.5, -0.86, 0.04] } },
     arms: press([0.42, -0.2, 0.88], [0.22, 0.94, 0.24], [0.17, 0.96, -0.2], [0, 0, 1]),
   },
   'dumbbell-flyes': {
@@ -589,7 +591,7 @@ export const MOVEMENTS = {
   'decline-barbell-bench-press': {
     alt: ['Head end of the bench down, barbell touching the lower chest', 'Arms straight, barbell above the shoulders'],
     view: FROM_STANDS, effort: PRESSING, barbell: { plate: 16 }, stands: { at: [-62, 107], joined: true },
-    works: { 'Lower chest': main(), 'Upper chest': main(0.7, 0.4), 'Front shoulders': help(0.45), ...triceps(0.9) }, angle: degrees(-20), lift: 16, pad: [-97, 36], legs: { hooked: { thigh: [0.92, 0.39, 0.1], shin: [0.5, -0.86, 0.04] } },
+    works: { ...LOWER_CHEST, 'Front shoulders': help(0.45), ...triceps(0.9) }, angle: degrees(-20), lift: 16, pad: [-97, 36], legs: { hooked: { thigh: [0.92, 0.39, 0.1], shin: [0.5, -0.86, 0.04] } },
     arms: barPress([-28, 77], [-44, 117.4], 38, [-0.03, -0.87, 0.29], [0.51, -0.06, 2.01], [0.92, 0.45]),
   },
   'barbell-overhead-press': {
@@ -644,7 +646,7 @@ export const MOVEMENTS = {
   'close-grip-barbell-bench-press': {
     alt: ['Barbell touching just below the chest, elbows close to the sides', 'Arms straight, barbell above the shoulders'],
     view: { ...FROM_FEET, box: [-129.3, -166.2, 209.2, 196.1] }, effort: PRESSING, barbell: { plate: 16 }, stands: { at: [-62, 108], joined: true },
-    works: { 'Triceps, inner': main(), 'Triceps, outer': main(), 'Upper chest': help(0.8), 'Lower chest': help(0.8), 'Front shoulders': help(0.8) },
+    works: { 'Triceps, inner': main(), 'Triceps, outer': main(), 'Upper chest': help(0.8), 'Middle chest': help(0.8), 'Lower chest': help(0.8), 'Front shoulders': help(0.8) },
     arms: barPress([-26, 72], [-45, 122.8], 21, [0.5, -0.5, 0.2], [0.5, 0.1, 0.8], [0.9, 0.3]),
   },
   // The upper arms lean a little towards the head, so the bar passes behind the crown and the triceps never rest at the top
@@ -1021,7 +1023,7 @@ export const MOVEMENTS = {
   'machine-dip': {
     ...STANDING, view: { turn: -0.2, tilt: 0.16, box: [-110.6, -151.8, 182.8, 171.3] }, alt: ['Sitting in a dip machine, a handle at each side of the lower chest, elbows bent and pointing back', 'Arms almost straight, the handles pushed down beside the hips'],
     floor: [-120, 78], effort: PRESSING, machine: { kind: 'dipMachine', behind: true, ...DIP_PATH, wide: 35, lean: degrees(85), hips: PRESS_SEAT, cam: 14, column: -66, x: -99 },
-    works: { 'Triceps, outer': main(), 'Triceps, inner': main(), 'Lower chest': help(0.8), 'Front shoulders': help(0.6) },
+    works: { 'Triceps, outer': main(), 'Triceps, inner': main(), 'Lower chest': help(0.8), 'Middle chest': help(0.7), 'Front shoulders': help(0.6) },
     body: () => ({ angle: degrees(85), round: 0, hips: PRESS_SEAT, look: degrees(6), legs: PRESS_LEGS }),
     arms: dips,
   },
@@ -1162,7 +1164,7 @@ export const MOVEMENTS = {
   },
   'close-grip-push-up': {
     ...PUSH_UP, view: { ...PUSH_UP.view, box: [-70.9, -93.1, 136.4, 127.8] }, alt: ['Face down, hands close together under the chest, elbows bent and close to the sides, chest just above the hands', 'Arms straight, body in one straight line from head to heels'],
-    works: { ...PUSHING, 'Triceps, outer': main(), 'Triceps, inner': main(), 'Lower chest': main(0.8), 'Upper chest': main(0.6, 0.35) },
+    works: { ...PUSHING, 'Triceps, outer': main(), 'Triceps, inner': main(), 'Lower chest': main(0.8), 'Middle chest': main(0.8), 'Upper chest': main(0.6, 0.5) },
     body: plank({ ball: [-82, 0], slope: [4, 17.8], lift: [74, 68] }), arms: palms([44, 0, 15.5], [-1, 0.35, 0.45]),
   },
   'pull-up': {
@@ -1173,7 +1175,7 @@ export const MOVEMENTS = {
   'chin-up': {
     ahead: true,
     ...PULL_UP, view: { ...PULL_UP.view, box: [-136.8, -249.5, 283.6, 265.8] }, held: 1, alt: ['Hanging from a bar with straight arms, hands at shoulder width, palms facing the face', 'Pulled up until the chin is above the bar'],
-    works: { ...PULLING_UP, ...biceps(1), 'Lower traps': help(0.5), 'Upper chest': help(0.35), 'Lower chest': help(0.35) },
+    works: { ...PULLING_UP, ...biceps(1), 'Lower traps': help(0.5), 'Upper chest': help(0.35), 'Middle chest': help(0.35), 'Lower chest': help(0.35) },
     body: hanging(78, [-4, -8], [-113, -61]),
     arms: (t) => ({ bar: [6, HANG], wide: 19, grip: [0, 0, 1], elbow: turn([1, -0.25, 0.7], [0.45, -1, 0.3])(CLIMB_FREE(t)), blade: DRAWN_BACK(t) }),
   },

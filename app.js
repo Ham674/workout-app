@@ -17,7 +17,7 @@ import { bodyView } from './body-view.js';
 import { alertAt, inApp, keepScreenOn, problemLog, readySound, ringAlarm, shareFile, stopAlarm } from './device.js';
 import { AT_BOTTOM, bodyMap, useBody, taller, LIBRARY, loadFigure, musclePicture, paintFigure, spinToSee, positionAt, readyMade, recoveryMap, tiredness, shapeOf, showStill } from './library.js';
 
-const APP_VERSION = '1.68.0'; // Set by tests/stamp.js.
+const APP_VERSION = '1.69.0'; // Set by tests/stamp.js.
 const app = document.getElementById('app');
 const sheet = document.getElementById('sheet');
 const toastBox = document.getElementById('toast');
@@ -75,7 +75,7 @@ function muscleGroups(exercise) {
 // On an exercise's screen a muscle is named by the parts its moving picture works: front delts, upper pecs and so on. Every coloured part is
 // named (Ham's rule), by the muscle's usual name if that covers them all. Heads such as those of the triceps never are.
 const NAMED_APART = {
-  Chest: [['Upper chest'], ['Lower chest']], Shoulders: [['Front shoulders'], ['Side shoulders'], ['Rear shoulders']],
+  Chest: [['Upper chest'], ['Middle chest'], ['Lower chest']], Shoulders: [['Front shoulders'], ['Side shoulders'], ['Rear shoulders']],
   Traps: [['Upper traps'], ['Middle traps'], ['Lower traps']], 'Upper back': [['Infraspinatus'], ['Teres major']],
   Core: [['Upper abs', 'Lower abs'], ['Obliques']], Forearms: [['Outer forearm'], ['Inner forearm']], Abductors: [['Side glutes'], ['Outer hip']],
   Biceps: [['Biceps, outer', 'Biceps, inner'], ['Brachialis']], Calves: [['Outer calves', 'Inner calves'], ['Soleus']],
@@ -86,9 +86,9 @@ const looseParts = (works, role) => Object.keys(works).filter((part) => works[pa
 function namedParts(name, works, role) {
   const worked = (PARTS[name] || []).filter((part) => works[part]?.[0] === role);
   if (!worked.length) return [];
-  // The chest always has both parts named as main muscles, as one of them is hardly ever left out, with the one that works clearly more first and marked
+  // The chest always has its parts named as main muscles, as one of them is hardly ever left out, with the one that works more first and marked
   if (name === 'Chest' && role === 'main' && worked.length > 1) return worked.map((part) => ({ part, much: works[part][1] })).sort((a, b) => b.much - a.much)
-    .map(({ part, much }, i, all) => ({ label: BODY_PARTS[part].name, where: t('muscleWhere', { name: BODY_PARTS[part].full, where: BODY_PARTS[part].where }), parts: [part], most: !i && all[1].much < much * 0.8 }));
+    .map(({ part, much }, i, all) => ({ label: BODY_PARTS[part].name, where: t('muscleWhere', { name: BODY_PARTS[part].full, where: BODY_PARTS[part].where }), parts: [part], most: !i && all[1].much < much }));
   const apart = (NAMED_APART[name] || []).filter((some) => some.some((part) => worked.includes(part)));
   const whole = { label: nameOf('muscles', name), where: whereText(name), parts: PARTS[name] };
   // All of them, or for the biceps and calves the big muscle itself, go by the muscle's usual name. The upper back's is one of its parts, so there each is named.

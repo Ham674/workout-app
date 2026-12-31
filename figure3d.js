@@ -18,7 +18,7 @@ export const COLOURS = { body: '#5a5d54', muscle: '#8f9287', edge: '#161714', ma
 // Her hair is part of her outline, not a muscle
 const HAIR = { Hair: COLOURS.body, "Hair strands": "#4f5249" };
 const rgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
-const SOFT = 0.42; // How solid her bust is over the chest muscles
+const SOFT = 0.5; // How solid her bust is over the chest muscles
 const HAIRLINE = 0.35;
 const OUTLINE = 1.05; // Width of the dark outline
 // A working muscle keeps a faint tint when it is relaxed, so it can always be found, and fills with colour as it works.
@@ -247,7 +247,7 @@ export function draw(target, movement, t, find = null) {
     const skin = () => gl.drawElements(gl.TRIANGLES, shape.soft, gl.UNSIGNED_SHORT, count * 2);
     gl.uniform1f(at('edge'), 0); gl.disable(gl.CULL_FACE); gl.colorMask(false, false, false, false); skin(); gl.colorMask(true, true, true, true);
     gl.uniform1f(at('soft'), SOFT); gl.enable(gl.BLEND); gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA); skin(); gl.disable(gl.BLEND); gl.uniform1f(at('soft'), 0);
-    gl.uniform1f(at('edge'), OUTLINE); gl.uniform1f(at('deep'), 4); gl.enable(gl.CULL_FACE); gl.cullFace(gl.FRONT); skin(); gl.uniform1f(at('deep'), 0); // far back, so that its underside leaves no marks on the ribs
+    gl.uniform1f(at('edge'), OUTLINE); gl.uniform1f(at('deep'), 9); gl.enable(gl.CULL_FACE); gl.cullFace(gl.FRONT); skin(); gl.uniform1f(at('deep'), 0); // far back, so that its underside leaves no marks on the ribs
   }
   // What fades goes over him, the nearest last. First only how near it is, then its colour once, so its own parts don't show through each other
   const fade = (from, to, fill, line) => {

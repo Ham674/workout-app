@@ -1114,7 +1114,7 @@ export const EXERCISES = {
   },
   'machine-dip': {
     name: 'Dip machine', equipment: 'Machine', muscles: ['Triceps', 'Chest', 'Shoulders'],
-    main: 'triceps', helping: 'lower pecs, front delts', ends: ['Up', 'Down'],
+    main: 'triceps', helping: 'lower and mid pecs, front delts', ends: ['Up', 'Down'],
     steps: [
       'Sit with your back against the pad and your feet flat on the floor. If there’s a belt, fasten it so you don’t lift off the seat.',
       'Hold the handles with your palms facing in and your elbows bent, pointing straight back.',
