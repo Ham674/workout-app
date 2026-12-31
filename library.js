@@ -3,7 +3,7 @@
 // person typed is ever replaced. Never rename or remove a key once it is in use.
 import { EXERCISES } from './exercises.js';
 import { MOVEMENTS } from './movements.js';
-import { fitted } from './fit.js';
+import { fitted, TALLER } from './fit.js';
 import { muscleMap, recoveryMap, tiredness, useMap, MALE_MAP } from './muscle-map.js';
 import { FEMALE_MAP } from './muscle-map-female.js';
 import { EXERCISE_TEXT } from './text.js';
@@ -41,6 +41,7 @@ export function useBody(value) {
   figure = null;
   useMap(body === 'female' ? FEMALE_MAP : null);
 }
+export const taller = () => (body === 'female' ? TALLER : 1); // than his body
 export const bodyMap = (which) => recoveryMap({}, which === 'female' ? FEMALE_MAP : MALE_MAP);
 const moves = (entry) => (body === 'female' ? fitted(entry.movement) : entry.movement);
 

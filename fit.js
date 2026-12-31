@@ -2,6 +2,7 @@
 //   Bars, handles and machine arms: each hand holds on as much further in as her shoulder is, so her arms make the same angles as his.
 //   Dumbbells beside the body: the arms hang a little further out, clear of her thighs.
 const IN = 4.6; // How much narrower each shoulder is (female.py), in centimetres
+export const TALLER = 1.04; // How much taller she is than he is (female.py)
 const unit = (a) => { const l = Math.hypot(...a); return a.map((v) => v / l); };
 // How far out the hands go when the arms hang down, in centimetres; it fades as the forearms come up
 const OUT = { 'dumbbell-lateral-raise': 5, 'one-arm-dumbbell-row': 5, 'bent-over-dumbbell-row': 6.5, 'chest-supported-dumbbell-row': 1, 'dumbbell-shrug': 5, 'dumbbell-biceps-curl': 7.2, 'dumbbell-hammer-curl': 7,
@@ -29,6 +30,9 @@ export function fit(key, movement) {
     return { ...arm, upper: unit(unit(arm.upper).map((v, i) => v + (i === 2 ? out * (key === 'incline-dumbbell-curl' ? 0.02 : 0.01) : 0))), fore: unit(unit(arm.fore).map((v, i) => v + (i === 2 ? out * 0.0193 * down : i === 0 ? ahead * 0.026 * down : 0))) };
   };
   if (machine?.kind === 'pecDeck') fitted.machine = { ...machine, at: (t) => machine.at(t).map((v, i) => (i === 2 ? v - IN : v)), pivot: [machine.pivot[0], machine.pivot[1] - IN] };
+  // Her legs are shorter by being drawn as long as his with the rest of her larger, so she is a little taller than he is: the picture takes in a little more, with the floor where it was
+  const { box: [left, top, width, height] } = movement.view;
+  fitted.view = { ...movement.view, box: [left - (width * (TALLER - 1)) / 2, top - height * (TALLER - 1), width * TALLER, height * TALLER] };
   return fitted;
 }
 

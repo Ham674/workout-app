@@ -17,8 +17,10 @@ const STANCE = {
 };
 
 // `colours` gives each muscle's own colour as three numbers from 0 to 1, and `onPick` is told the name of a tapped muscle, or null.
+// `taller` is how much taller this body is than his, so that all of it shows.
 // `onMove` is told true while he is turned or zoomed, and false at the end.
-export function bodyView(canvas, draw, colours, onPick, onMove) {
+export function bodyView(canvas, draw, colours, onPick, onMove, taller = 1) {
+  const high = HIGH * taller, wide = WIDE * taller, home = [MIDDLE[0], MIDDLE[1] * taller];
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
   let turn, tilt, zoom, middle, picked = null, waiting = false, last = 0;
   const fingers = new Map();
@@ -28,7 +30,7 @@ export function bodyView(canvas, draw, colours, onPick, onMove) {
     const lit = picked && (calm.matches ? 1 : (1 - Math.cos((now % PULSE) / PULSE * 2 * Math.PI)) / 2);
     const paint = picked ? { ...colours, [picked]: (colours[picked]).map((v, i) => v + (BLUE[i] - v) * (0.25 + 0.75 * lit)) } : colours;
     const [x, y] = middle, across = x * Math.cos(turn), down = -x * Math.sin(turn) * Math.sin(tilt) - y * Math.cos(tilt);
-    return { ...STANCE, paint, view: { turn, tilt, box: [across - WIDE / zoom / 2, down - HIGH / zoom / 2, WIDE / zoom, HIGH / zoom] } };
+    return { ...STANCE, paint, view: { turn, tilt, box: [across - wide / zoom / 2, down - high / zoom / 2, wide / zoom, high / zoom] } };
   };
   const sharp = () => Math.min(devicePixelRatio || 1, 3);
   function paint(now) {
@@ -51,12 +53,12 @@ export function bodyView(canvas, draw, colours, onPick, onMove) {
       if (pulsing) repaint();
     });
   }
-  function reset() { turn = FRONT; tilt = TILT; zoom = 1; middle = [...MIDDLE]; repaint(); }
+  function reset() { turn = FRONT; tilt = TILT; zoom = 1; middle = [...home]; repaint(); }
 
   // How many centimetres one point on the screen is
-  const scale = () => { const { width, height } = canvas.getBoundingClientRect(); return Math.max(WIDE / width, HIGH / height) / zoom; };
-  function lift(points) { middle[1] = limit(middle[1] + points * scale(), zoom > 1 ? [8, 176] : [MIDDLE[1], MIDDLE[1]]); }
-  function zoomTo(value) { zoom = limit(value, [1, CLOSEST]); if (zoom === 1) middle = [...MIDDLE]; }
+  const scale = () => { const { width, height } = canvas.getBoundingClientRect(); return Math.max(wide / width, high / height) / zoom; };
+  function lift(points) { middle[1] = limit(middle[1] + points * scale(), zoom > 1 ? [8, 176] : [home[1], home[1]]); }
+  function zoomTo(value) { zoom = limit(value, [1, CLOSEST]); if (zoom === 1) middle = [...home]; }
   const spread = () => { const [a, b] = [...fingers.values()]; return { apart: Math.hypot(a.x - b.x, a.y - b.y), high: (a.y + b.y) / 2, along: (a.x + b.x) / 2 }; };
 
   canvas.addEventListener('pointerdown', (e) => {

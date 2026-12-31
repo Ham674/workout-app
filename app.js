@@ -15,9 +15,9 @@ import { holdToMove } from './reorder.js';
 import { BODY_PARTS, LOCALE } from './text.js';
 import { bodyView } from './body-view.js';
 import { alertAt, inApp, keepScreenOn, problemLog, readySound, ringAlarm, shareFile, stopAlarm } from './device.js';
-import { AT_BOTTOM, bodyMap, useBody, LIBRARY, loadFigure, musclePicture, paintFigure, spinToSee, positionAt, readyMade, recoveryMap, tiredness, shapeOf, showStill } from './library.js';
+import { AT_BOTTOM, bodyMap, useBody, taller, LIBRARY, loadFigure, musclePicture, paintFigure, spinToSee, positionAt, readyMade, recoveryMap, tiredness, shapeOf, showStill } from './library.js';
 
-const APP_VERSION = '1.67.0'; // Set by tests/stamp.js.
+const APP_VERSION = '1.67.1'; // Set by tests/stamp.js.
 const app = document.getElementById('app');
 const sheet = document.getElementById('sheet');
 const toastBox = document.getElementById('toast');
@@ -805,7 +805,7 @@ function openBody({ levels, days }) {
   document.body.append(screen);
   screen.showModal();
   const colours = Object.fromEntries(Object.keys(BODY_PARTS).map((name) => [name, tiredness(levels[name] || 0).map((v) => v / 255)]));
-  loadFigure().then(({ draw }) => { if (screen.open) view = bodyView(canvas, draw, colours, explain, (moving) => { stage.classList.toggle('turning', moving); if (moving) again.hidden = false; }); })
+  loadFigure().then(({ draw }) => { if (screen.open) view = bodyView(canvas, draw, colours, explain, (moving) => { stage.classList.toggle('turning', moving); if (moving) again.hidden = false; }, taller()); })
     .catch(() => { stage.replaceChildren(h('p', { class: 'muted' }, t('bodyFailed'))); about.replaceChildren(); })
     .finally(() => stage.removeAttribute('aria-busy'));
 }
